@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#7A1F3D">
+<title>Praavi Orders</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Tammudu+2:wght@500;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: one app, two views. #shop = customer catalog (grid + sticky cart bar). #orders = owner dashboard (counts, to-make list, order cards). Brand colours from the Praavi Candle website. */
+:root{
+  --bg:#F7F5F6; --surface:#FFFFFF; --surface-2:#FBEEF3; --fg:#1C1C1E; --muted:#66606A; --line:#ECE6EA;
+  --brand:#7A1F3D; --brand-ink:#FFFFFF; --accent:#7A1F3D; --accent-ink:#FFFFFF; --amber:#E0A526;
+  --wa:#1FA855; --wa-ink:#FFFFFF;
+  --st-new:#B85C00; --st-new-bg:#FFEBD2; --st-make:#7A4DB3; --st-make-bg:#EEE4FA; --st-ready:#1F7A4D; --st-ready-bg:#DCF2E5;
+  --st-done:#5A6B75; --st-done-bg:#E6ECEF; --st-cancel:#A33A35; --st-cancel-bg:#F8E1DF;
+  --shadow:0 2px 10px rgba(92,20,45,.08);
+  --f-body:"Noto Sans Telugu",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-head:"Baloo Tammudu 2","Noto Sans Telugu",system-ui,sans-serif;
+  --f-logo:Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#141013; --surface:#1F181C; --surface-2:#2C2026; --fg:#F3EAEE; --muted:#B8A9B0; --line:#3A2C33;
+  --brand:#3D0F20; --brand-ink:#F3EAEE; --accent:#E8A3BC; --accent-ink:#2A0A16; --amber:#E9B743;
+  --wa:#3CC873; --wa-ink:#06200F;
+  --st-new:#FFB86B; --st-new-bg:#3A2610; --st-make:#C7A6F2; --st-make-bg:#2C2140; --st-ready:#6FD69F; --st-ready-bg:#173527;
+  --st-done:#A9BAC4; --st-done-bg:#26303A; --st-cancel:#F19A93; --st-cancel-bg:#3D1E1C;
+  --shadow:0 2px 10px rgba(0,0,0,.4); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#141013; --surface:#1F181C; --surface-2:#2C2026; --fg:#F3EAEE; --muted:#B8A9B0; --line:#3A2C33;
+  --brand:#3D0F20; --brand-ink:#F3EAEE; --accent:#E8A3BC; --accent-ink:#2A0A16; --amber:#E9B743;
+  --wa:#3CC873; --wa-ink:#06200F;
+  --st-new:#FFB86B; --st-new-bg:#3A2610; --st-make:#C7A6F2; --st-make-bg:#2C2140; --st-ready:#6FD69F; --st-ready-bg:#173527;
+  --st-done:#A9BAC4; --st-done-bg:#26303A; --st-cancel:#F19A93; --st-cancel-bg:#3D1E1C;
+  --shadow:0 2px 10px rgba(0,0,0,.4); color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--brand)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+
+header{background:var(--brand);color:var(--brand-ink);position:sticky;top:env(safe-area-inset-top,0px);z-index:20}
+.head{display:flex;align-items:center;gap:12px;padding-block:10px;flex-wrap:wrap}
+.logo{font-family:var(--f-logo);font-size:1.3rem;line-height:1.1;flex:1;min-width:0}
+.logo small{display:block;font-family:var(--f-body);font-size:.7rem;opacity:.75;letter-spacing:.03em}
+.views{display:flex;background:rgba(255,255,255,.1);border-radius:999px;padding:3px}
+.views a{color:inherit;text-decoration:none;padding:6px 14px;border-radius:999px;font-size:.85rem;font-weight:600;white-space:nowrap;opacity:.8}
+.views a[aria-current="page"]{background:var(--amber);color:#2A1A00;opacity:1}
+.badge-n{display:inline-block;min-width:18px;padding:0 5px;margin-left:4px;border-radius:9px;background:#fff;color:#7A1F3D;font-size:.72rem;text-align:center}
+
+h1,h2,h3{font-family:var(--f-head);font-weight:700;line-height:1.2;margin:0;text-wrap:balance}
+
+/* ---------- catalog ---------- */
+.intro{padding-block:22px 6px;display:grid;gap:4px}
+.intro h1{font-size:1.6rem}
+.intro p{margin:0;color:var(--muted);font-size:.92rem}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-block:12px;scrollbar-width:none}
+.chips button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 14px;font-size:.84rem;white-space:nowrap}
+.chips button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+:root[data-theme="dark"] .chips button[aria-pressed="true"]{background:var(--amber);color:#1B110C}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .chips button[aria-pressed="true"]{background:var(--amber);color:#1B110C}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;padding-bottom:110px}
+.card{background:var(--surface);border-radius:14px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0}
+.pic{aspect-ratio:4/5;background:var(--surface-2);position:relative;max-width:100%}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pic .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--amber)}
+.pic .tag{position:absolute;top:8px;left:8px;background:var(--brand);color:var(--brand-ink);font-size:.68rem;padding:2px 8px;border-radius:8px}
+.card .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card h3{font-family:var(--f-body);font-size:.92rem;font-weight:600}
+.card .d{font-size:.76rem;color:var(--muted);flex:1}
+.card .row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+.price{font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums}
+.addbtn{background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:6px 14px;font-size:.82rem;font-weight:600}
+.stepper{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.stepper button{width:30px;height:30px;font-size:1.05rem;color:var(--accent)}
+.stepper span{min-width:22px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+@media (max-width:520px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.card .row{flex-wrap:wrap}}
+
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);
+  padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-top:10px}
+.cartbar .in{display:flex;align-items:center;gap:12px}
+.cartbar .sum{flex:1;min-width:0;line-height:1.25}
+.cartbar .sum b{font-size:1.1rem;font-variant-numeric:tabular-nums}
+.cartbar .sum span{display:block;font-size:.78rem;color:var(--muted)}
+.primary{background:var(--accent);color:var(--accent-ink);border-radius:12px;padding:12px 18px;font-weight:700}
+.primary:disabled{opacity:.45;cursor:default}
+.wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--wa);color:var(--wa-ink);border-radius:12px;padding:12px 18px;font-weight:700;text-decoration:none}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(20,12,8,.55);z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:min(560px,100%);max-height:92%;overflow-y:auto;border-radius:18px 18px 0 0;
+  padding:18px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px}
+@media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:18px}}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-head h2{font-size:1.25rem}
+.x{width:34px;height:34px;border-radius:50%;background:var(--surface-2);font-size:1.2rem;line-height:1}
+.lines{display:grid;gap:8px}
+.line{display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:10px;padding:8px}
+.line .th{width:42px;height:52px;border-radius:6px;overflow:hidden;flex:none;background:var(--surface-2);position:relative}
+.line .th img{width:100%;height:100%;object-fit:cover;display:block}
+.line .n{flex:1;min-width:0;font-size:.86rem;line-height:1.3}
+.line .n small{display:block;color:var(--muted)}
+.totalrow{display:flex;justify-content:space-between;font-weight:700;font-size:1.05rem;padding:4px 2px}
+.totalrow b{font-variant-numeric:tabular-nums}
+.field{display:grid;gap:4px}
+.field label{font-size:.82rem;font-weight:600}
+.field input,.field textarea,.field select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0}
+.field textarea{min-height:64px;resize:vertical}
+.err{color:var(--st-cancel);font-size:.8rem;margin:0}
+.small{font-size:.78rem;color:var(--muted);margin:0}
+.success{text-align:center;display:grid;gap:10px;justify-items:center}
+.success .ok{width:60px;height:60px;border-radius:50%;background:var(--st-ready-bg);color:var(--st-ready);display:grid;place-items:center}
+.code{font-family:ui-monospace,Menlo,monospace;font-weight:700;background:var(--surface-2);padding:2px 10px;border-radius:8px}
+
+/* ---------- dashboard ---------- */
+.dash{padding-block:16px 40px;display:grid;gap:16px}
+.dash-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dash-top h1{font-size:1.5rem;flex:1;min-width:0}
+.mode{font-size:.74rem;padding:3px 10px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.mode.live{background:var(--st-ready-bg);color:var(--st-ready)}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.kpi{background:var(--surface);border-radius:14px;padding:12px;box-shadow:var(--shadow);display:grid;gap:2px;border-top:4px solid var(--line)}
+.kpi b{font-size:1.6rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.kpi span{font-size:.78rem;color:var(--muted)}
+.kpi.k-make{border-top-color:var(--st-new)} .kpi.k-ready{border-top-color:var(--st-ready)} .kpi.k-done{border-top-color:var(--st-done)} .kpi.k-money{border-top-color:var(--amber)}
+@media (max-width:760px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi.k-money{grid-column:1/-1}}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+@media (max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}.tomake{order:-1}}
+.panel{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:14px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;min-width:0}
+.toolbar>.ghost{flex:none}
+.panel h2{font-size:1.1rem}
+.tm{display:flex;align-items:center;gap:10px;font-size:.88rem}
+.tm .th{width:36px;height:44px;border-radius:6px;overflow:hidden;flex:none;background:var(--surface-2);position:relative}
+.tm .th img{width:100%;height:100%;object-fit:cover;display:block}
+.tm .n{flex:1;min-width:0;line-height:1.3}
+.tm .q{font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--st-new)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.toolbar .chips{flex:1;min-width:0;padding:0}
+.ghost{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;font-size:.84rem;font-weight:600;white-space:nowrap}
+.orders{display:grid;gap:10px}
+.order{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:grid;gap:8px;border-left:5px solid var(--line);min-width:0}
+.order.s-new{border-left-color:var(--st-new)} .order.s-making{border-left-color:var(--st-make)} .order.s-ready{border-left-color:var(--st-ready)}
+.order.s-delivered{border-left-color:var(--st-done)} .order.s-cancelled{border-left-color:var(--st-cancel);opacity:.75}
+.o-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.o-top .who{flex:1;min-width:0;font-weight:700}
+.o-top .who small{font-weight:400;color:var(--muted);margin-left:6px}
+.pill{font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.p-new{background:var(--st-new-bg);color:var(--st-new)} .p-making{background:var(--st-make-bg);color:var(--st-make)} .p-ready{background:var(--st-ready-bg);color:var(--st-ready)}
+.p-delivered{background:var(--st-done-bg);color:var(--st-done)} .p-cancelled{background:var(--st-cancel-bg);color:var(--st-cancel)} .p-sample{background:var(--surface-2);color:var(--muted)}
+.o-meta{font-size:.8rem;color:var(--muted);display:flex;gap:4px 14px;flex-wrap:wrap}
+.o-items{margin:0;padding-left:18px;font-size:.86rem}
+.o-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.o-foot .tot{font-weight:700;font-variant-numeric:tabular-nums;flex:1}
+.act{background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:7px 12px;font-size:.82rem;font-weight:700}
+.act.wa{background:var(--wa);color:var(--wa-ink);text-decoration:none}
+.act.link{background:none;color:var(--muted);padding:7px 6px;font-weight:600}
+.empty{text-align:center;color:var(--muted);padding:24px 12px;border:1px dashed var(--line);border-radius:14px;display:grid;gap:10px;justify-items:center}
+.note-box{font-size:.8rem;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:10px 12px;margin:0}
+.preview{background:var(--surface);border-radius:10px;padding:10px;font-size:.85rem;display:grid;gap:4px}
+
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:999px;font-size:.86rem;z-index:40;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style>
+body{margin:0}
+.login{min-height:80vh;display:grid;place-items:center;padding:24px 16px}
+.login form{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:22px;display:grid;gap:12px;width:100%;max-width:360px}
+.login h1{margin:0;font-family:var(--f-head);color:var(--brand)}
+.login input{font-size:1.25rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
+.head .out{margin-left:auto;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
+</style>
+</head>
+<body>
+<header class="gut">
+  <div class="wrap head">
+    <div class="logo">Praavi Candles<small>Orders app · owner</small></div>
+    <button class="ghost out" id="logout" type="button" hidden>Logout</button>
+  </div>
+</header>
+
+<main id="view-login" class="gut login" hidden>
+  <form id="login" novalidate>
+    <h1>Praavi Orders</h1>
+    <p class="small" style="margin:0">ఇది owner కి మాత్రమే. మీ passcode type చేయండి. ఒక్కసారి చేస్తే చాలు, ఈ phone గుర్తుపెట్టుకుంటుంది.</p>
+    <div class="field"><label for="pass">Passcode</label><input id="pass" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>
+    <p class="err" id="l-err" hidden></p>
+    <button class="primary" type="submit" id="l-btn">Open చేయి</button>
+  </form>
+</main>
+
+<main id="view-orders" class="gut" hidden>
+  <div class="wrap dash">
+    <div class="dash-top">
+      <h1>ఈరోజు orders</h1>
+      <span class="mode" id="mode">లోడ్ అవుతోంది…</span>
+      <button class="ghost" id="sb-refresh" type="button">Refresh</button>
+    </div>
+    <p class="note-box" id="sb-bar" hidden><span id="sb-msg"></span> <button class="ghost" id="sb-retry" type="button">మళ్ళీ ప్రయత్నించు</button></p>
+    <div class="kpis" id="kpis"></div>
+    <div class="cols">
+      <section class="panel" aria-label="Orders">
+        <div class="toolbar">
+          <div class="chips" id="filters" role="group" aria-label="Status filter"></div>
+          <button class="ghost" id="open-paste" type="button">+ WhatsApp order జోడించు</button>
+        </div>
+        <div class="orders" id="orders"></div>
+      </section>
+      <aside class="panel tomake" aria-label="ఇంకా తయారు చేయాల్సినవి">
+        <h2>ఇంకా తయారు చేయాల్సినవి</h2>
+        <div id="tomake" style="display:grid;gap:8px"></div>
+        <p class="small">కొత్త + తయారవుతున్న orders లోని candles అన్నీ కలిపి.</p>
+      </aside>
+    </div>
+    <p class="note-box" id="howto"></p>
+  </div>
+</main>
+
+<div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+/* ===== Settings (from the Praavi Candle website) ===== */
+const WHATSAPP="919493735855";
+const PRODUCTS=[{"id": 1, "name": "Terracotta Divya – Pink Flower", "cat": "Terracotta Diyas", "price": 20, "img": "../images/candle-01.jpg", "d": "Eco-friendly terracotta diya with flower", "tag": ""}, {"id": 2, "name": "Colourful Flower Diyas", "cat": "Terracotta Diyas", "price": 20, "img": "../images/candle-02.jpg", "d": "Terracotta diyas in blue, pink, green, yellow & purple", "tag": ""}, {"id": 3, "name": "Pink Lotus Candle", "cat": "Lotus & Flower", "price": 100, "img": "../images/candle-03.jpg", "d": "Pure soya wax • Lavender • ~5 hrs burn", "tag": ""}, {"id": 4, "name": "Shell Candle", "cat": "Urli & Bowl", "price": 110, "img": "../images/candle-04.jpg", "d": "Shell design • Pure soya wax • 10–12 hrs burn", "tag": ""}, {"id": 5, "name": "Flower Tealight Strip", "cat": "Tealight Sets", "price": 50, "img": "../images/candle-05.jpg", "d": "Pack of flower tealights • many colours", "tag": ""}, {"id": 6, "name": "Floral Tealight Box (10 designs)", "cat": "Tealight Sets", "price": 119, "img": "../images/candle-06.jpg", "d": "10 unique floral designs • Lavender • ~2 hrs each", "tag": ""}, {"id": 7, "name": "Baby Feet Tealight Box", "cat": "Tealight Sets", "price": 110, "img": "../images/candle-07.jpg", "d": "Cute baby-feet design • Lavender • ~2 hrs each", "tag": ""}, {"id": 8, "name": "Lotus Bowl Candle", "cat": "Urli & Bowl", "price": 100, "img": "../images/candle-08.jpg", "d": "Pure soya wax • Lavender • ~5 hrs burn", "tag": ""}, {"id": 9, "name": "Round Diya Candle Set", "cat": "Diya Sets", "price": 200, "img": "../images/candle-09.jpg", "d": "7 diyas, middle flower design • Lavender", "tag": "Deal"}, {"id": 10, "name": "White Lotus Candle", "cat": "Lotus & Flower", "price": 80, "img": "../images/candle-10.jpg", "d": "Elegant white lotus with gold edges", "tag": ""}, {"id": 11, "name": "Round Bowl Urli Candle", "cat": "Urli & Bowl", "price": 110, "img": "../images/candle-11.jpg", "d": "Floral design • Lavender • 10–12 hrs burn", "tag": ""}, {"id": 12, "name": "Royal Peacock Urli", "cat": "Urli & Bowl", "price": 350, "img": "../images/candle-12.jpg", "d": "Royal peacock urli with 6 flower diyas", "tag": "Premium"}, {"id": 13, "name": "Tulip Bouquet Candle", "cat": "Lotus & Flower", "price": 80, "img": "../images/candle-13.jpg", "d": "Natural soy wax • Perfect for gifts & décor", "tag": ""}, {"id": 14, "name": "Terracotta Divya – Yellow", "cat": "Terracotta Diyas", "price": 18, "img": "../images/candle-14.jpg", "d": "Eco-friendly terracotta • Handmade", "tag": ""}, {"id": 15, "name": "Terracotta Divya – Red Flower", "cat": "Terracotta Diyas", "price": 15, "img": "../images/candle-15.jpg", "d": "Eco-friendly terracotta • Handmade", "tag": ""}, {"id": 16, "name": "Terracotta Divya – Blue", "cat": "Terracotta Diyas", "price": 18, "img": "../images/candle-16.jpg", "d": "Eco-friendly terracotta • Handmade", "tag": ""}, {"id": 17, "name": "Terracotta Divya – White", "cat": "Terracotta Diyas", "price": 18, "img": "../images/candle-17.jpg", "d": "Eco-friendly terracotta • Handmade", "tag": ""}, {"id": 18, "name": "Floral Urli – Gold", "cat": "Urli & Bowl", "price": 95, "img": "../images/candle-18.jpg", "d": "Festive flower urli • Long burn time", "tag": ""}, {"id": 19, "name": "Green Flower Tealights (Set of 8)", "cat": "Tealight Sets", "price": 99, "img": "../images/candle-19.jpg", "d": "8 tealights + flower top • Smokeless", "tag": ""}, {"id": 20, "name": "Sunflower Tealights (Set of 8)", "cat": "Tealight Sets", "price": 99, "img": "../images/candle-20.jpg", "d": "8 sunflower tealights • Smokeless", "tag": ""}, {"id": 21, "name": "Pink Flower Tealights (Set of 8)", "cat": "Tealight Sets", "price": 99, "img": "../images/candle-21.jpg", "d": "8 pink flower tealights", "tag": ""}, {"id": 22, "name": "Red Flower Tealights (Set of 8)", "cat": "Tealight Sets", "price": 99, "img": "../images/candle-22.jpg", "d": "8 red flower tealights", "tag": ""}, {"id": 23, "name": "Yellow Flower Tealights (Set of 8)", "cat": "Tealight Sets", "price": 99, "img": "../images/candle-23.jpg", "d": "8 yellow flower tealights", "tag": ""}, {"id": 24, "name": "Colourful Diya Set", "cat": "Diya Sets", "price": 190, "img": "../images/candle-24.jpg", "d": "Golden diyas with colourful flower candles", "tag": ""}, {"id": 25, "name": "Glass Jar Candle", "cat": "Gift & Festive", "price": 40, "img": "../images/candle-25.jpg", "d": "Colourful glass jar candle • price per jar", "tag": ""}, {"id": 26, "name": "Laddu Candle (Single)", "cat": "Gift & Festive", "price": 20, "img": "../images/candle-26.jpg", "d": "Sweet laddu-shaped candle in a box", "tag": ""}, {"id": 27, "name": "Laddu Candle Box (4 pcs)", "cat": "Gift & Festive", "price": 80, "img": "../images/candle-26.jpg", "d": "4 laddu candles in a gift box", "tag": "Gift"}, {"id": 28, "name": "White Lotus with Leaves", "cat": "Lotus & Flower", "price": 80, "img": "../images/candle-27.jpg", "d": "White lotus on green leaves", "tag": ""}, {"id": 29, "name": "Rose Urli Candle", "cat": "Urli & Bowl", "price": 199, "img": "../images/candle-28.jpg", "d": "Gold-edged urli with rose & leaves", "tag": ""}, {"id": 30, "name": "Mixed Flower Tealight Box", "cat": "Tealight Sets", "price": 99, "img": "../images/candle-29.jpg", "d": "Box of colourful flower tealights", "tag": ""}, {"id": 31, "name": "Red Flower Urli", "cat": "Urli & Bowl", "price": 95, "img": "../images/candle-30.jpg", "d": "Red flower in a gold-edged urli", "tag": ""}, {"id": 32, "name": "Sunflower Urli", "cat": "Urli & Bowl", "price": 95, "img": "../images/candle-31.jpg", "d": "Bright sunflower in a gold-edged urli", "tag": ""}, {"id": 33, "name": "Flower Candles", "cat": "Lotus & Flower", "price": 16, "img": "../images/candle-32.jpg", "d": "Small flower candles, many colours • price each", "tag": ""}, {"id": 34, "name": "Festive Sweet Candles Box", "cat": "Gift & Festive", "price": 85, "img": "../images/candle-33.jpg", "d": "Sweet-shaped candles • price per box", "tag": "Gift"}, {"id": 35, "name": "Pink Flower Tealights", "cat": "Tealight Sets", "price": 99, "img": "../images/candle-34.jpg", "d": "8 pink flower tealights + flower top", "tag": ""}, {"id": 36, "name": "Floral Urli Candle – Rose", "cat": "Urli & Bowl", "price": 130, "img": "../images/candle-35.jpg", "d": "Red rose on green leaves in a gold urli", "tag": ""}, {"id": 37, "name": "Red Lotus Candle", "cat": "Lotus & Flower", "price": 95, "img": "../images/candle-36.jpg", "d": "Symbol of peace & positivity", "tag": ""}, {"id": 38, "name": "Floating Urli – Red Rose", "cat": "Urli & Bowl", "price": 180, "img": "../images/candle-37.jpg", "d": "Blue water-look urli with red rose", "tag": ""}, {"id": 39, "name": "Floating Urli – Lotus Pond", "cat": "Urli & Bowl", "price": 180, "img": "../images/candle-38.jpg", "d": "Lotus pond design with boat & leaves", "tag": ""}, {"id": 40, "name": "Scented Bowl Candles", "cat": "Urli & Bowl", "price": 110, "img": "../images/candle-39.jpg", "d": "Golden bowl candles • scented", "tag": ""}, {"id": 41, "name": "Lotus Peacock Urli", "cat": "Urli & Bowl", "price": 350, "img": "../images/candle-40.jpg", "d": "Peacock urli with lotus & 6 diyas", "tag": "Premium"}];
+const byId=Object.fromEntries(PRODUCTS.map(p=>[p.id,p]));
+
+const STATUS={
+  new:{te:"కొత్తది",next:"making",btn:"తయారీ మొదలు"},
+  making:{te:"తయారవుతోంది",next:"ready",btn:"Ready అయింది"},
+  ready:{te:"Ready",next:"delivered",btn:"Delivered"},
+  delivered:{te:"Delivered"},
+  cancelled:{te:"Cancelled"}
+};
+
+/* ===== helpers ===== */
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const rs=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+const waLink=(num,msg)=>"https://wa.me/"+num+"?text="+encodeURIComponent(msg);
+const FLAME='<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 2c4 6 9 9 9 16a9 9 0 0 1-18 0c0-5 4-7 5-12 2 3 2 5 4 6 0-4-1-7 0-10z" fill="currentColor" opacity=".8"/><rect x="9" y="28" width="12" height="9" rx="2" fill="currentColor" opacity=".45"/></svg>';
+function thumb(p){return p&&p.img?`<img src="${p.img}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',innerHTML:'${FLAME.replace(/"/g,"&quot;")}'}))">`:`<span class="ph">${FLAME}</span>`}
+let tt;function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2200)}
+function ago(ms){const s=(Date.now()-ms)/1000;if(s<60)return"ఇప్పుడే";if(s<3600)return Math.floor(s/60)+" ని. క్రితం";if(s<86400)return Math.floor(s/3600)+" గం. క్రితం";
+  const d=new Date(ms);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
+
+
+/* ===== Supabase (owner passcode RPCs; tables are not readable without it) ===== */
+const SUPABASE_URL="https://detnfqaqdiptorozexpg.supabase.co";
+const SUPABASE_KEY="sb_publishable_bkVW-0vuZdhFSVJTuOnNow_ZTIIrTZs";
+const PASS_KEY="praaviOwnerPass";
+const store={orders:[]};
+const api={pass:"",err:"",at:0,busy:false,timer:null};
+function getPass(){try{return localStorage.getItem(PASS_KEY)||""}catch(e){return""}}
+function setPass(p){try{p?localStorage.setItem(PASS_KEY,p):localStorage.removeItem(PASS_KEY)}catch(e){}}
+async function rpc(fn,args){
+  const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify(args)});
+  if(!r.ok)throw{code:"http",status:r.status};
+  return r.json();
+}
+const ERR={bad:"Passcode తప్పు.",locked:"చాలా సార్లు తప్పు passcode వచ్చింది. 10 నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి."};
+const newCode=()=>"PC-W"+String(Date.now()).slice(-6);
+function show(v){$("#view-login").hidden=v!=="login";$("#view-orders").hidden=v!=="orders";$("#logout").hidden=v!=="orders"}
+async function load(){
+  if(api.busy)return;api.busy=true;
+  try{
+    const j=await rpc("owner_orders",{p_pass:api.pass});
+    if(!j.ok){api.busy=false;if(j.err==="bad"){logout();$("#l-err").textContent=ERR.bad;$("#l-err").hidden=false}else{api.err=ERR[j.err]||"Error";renderDash()}return}
+    store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
+    api.err="";api.at=Date.now();
+  }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
+  api.busy=false;renderDash();
+}
+function startPolling(){if(!api.timer)api.timer=setInterval(()=>{if(!document.hidden)load()},30000)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&api.pass)load()});
+async function login(){
+  const p=$("#pass").value.trim().toUpperCase();const er=$("#l-err");er.hidden=true;
+  if(!p){er.textContent="Passcode type చేయండి.";er.hidden=false;return}
+  const btn=$("#l-btn");btn.disabled=true;btn.textContent="చూస్తోంది…";
+  try{
+    const j=await rpc("owner_orders",{p_pass:p});
+    if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
+    else{api.pass=p;setPass(p);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";show("orders");renderDash();startPolling()}
+  }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
+  btn.disabled=false;btn.textContent="Open చేయి";
+}
+function confirmLogout(b){if(b.dataset.armed)return true;b.dataset.armed="1";b.textContent="నిజంగా logout?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Logout"}},3000);return false}
+function logout(){api.pass="";setPass("");store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
+async function saveOrder(o){
+  const ph=String(o.phone||"").replace(/\D/g,"").slice(-10);
+  if(ph.length!==10){toast("10 అంకెల ఫోన్ నంబర్ కావాలి.");throw{code:"phone"}}
+  const items=(o.items||[]).map(i=>({id:i.id??null,name:String(i.name),price:+i.price||0,qty:+i.qty||1}));
+  let j;try{j=await rpc("owner_add_order",{p_pass:api.pass,p_code:o.code,p_name:String(o.name).slice(0,80),p_phone:ph,p_addr:String(o.addr||"").slice(0,300),p_note:String(o.note||"").slice(0,300),p_items:items,p_total:Math.round(+o.total||0)})}
+  catch(e){toast("Save కాలేదు. Internet చూడండి.");throw e}
+  if(!j.ok){toast(ERR[j.err]||"Save కాలేదు.");throw j}
+  o.code=j.code;await load();
+}
+async function setStatus(o,status){
+  try{const j=await rpc("owner_set_status",{p_pass:api.pass,p_code:o.code,p_status:status});if(!j.ok)throw j;await load()}
+  catch(e){toast("మార్చలేకపోయాం. మళ్ళీ ప్రయత్నించండి.")}
+}
+function boot(){
+  api.pass=getPass();
+  if(api.pass){show("orders");renderDash();load();startPolling()}else show("login");
+  if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+
+let sheetKind="";
+function openSheet(kind,html){sheetKind=kind;$("#sheet").innerHTML=html;$("#scrim").hidden=false}
+function closeSheet(){$("#scrim").hidden=true;sheetKind=""}
+
+/* ===== dashboard ===== */
+let filter="open";
+const FILTERS=[["open","చేయాల్సినవి"],["new","కొత్తవి"],["making","తయారవుతోంది"],["ready","Ready"],["delivered","Delivered"],["all","అన్నీ"]];
+function renderDash(){
+  const os=store.orders, live=os.filter(o=>o.status!=="cancelled");
+  const open=os.filter(o=>o.status==="new"||o.status==="making");
+  const cnt=s=>os.filter(o=>o.status===s).length;
+  const today=new Date();today.setHours(0,0,0,0);
+  const todayN=os.filter(o=>o.createdAt>=today.getTime()).length;
+    $("#mode").className="mode"+(api.err?"":" live");
+  $("#mode").textContent=api.err?"Offline · పాత data":"Live · "+(api.at?ago(api.at):"");
+  $("#sb-bar").hidden=!api.err;$("#sb-msg").textContent=api.err;
+  $("#kpis").innerHTML=`
+    <div class="kpi"><b>${os.length}</b><span>మొత్తం orders · ఈరోజు ${todayN}</span></div>
+    <div class="kpi k-make"><b>${open.length}</b><span>తయారు చేయాలి (కొత్త ${cnt("new")} · తయారీలో ${cnt("making")})</span></div>
+    <div class="kpi k-ready"><b>${cnt("ready")}</b><span>Ready · ఇవ్వాలి</span></div>
+    <div class="kpi k-done"><b>${cnt("delivered")}</b><span>Delivered</span></div>
+    <div class="kpi k-money"><b>${rs(live.reduce((a,o)=>a+(+o.total||0),0))}</b><span>మొత్తం అమ్మకం (cancel తప్ప)</span></div>`;
+  // to make
+  const agg={};open.forEach(o=>(o.items||[]).forEach(it=>{const k=it.id||it.name;agg[k]=agg[k]||{name:it.name,id:it.id,q:0};agg[k].q+=+it.qty||0}));
+  const tm=Object.values(agg).sort((a,b)=>b.q-a.q);
+  $("#tomake").innerHTML=tm.length?tm.map(x=>`<div class="tm"><span class="th">${thumb(byId[x.id])}</span><span class="n">${esc(x.name)}</span><span class="q">× ${x.q}</span></div>`).join("")
+    :`<p class="small" style="margin:0">ఇప్పుడు తయారు చేయాల్సినవి ఏమీ లేవు.</p>`;
+  $("#filters").innerHTML=FILTERS.map(([k,l])=>{const n=k==="open"?open.length:k==="all"?os.length:cnt(k);return`<button type="button" data-filter="${k}" aria-pressed="${k===filter}">${l} ${n}</button>`}).join("");
+  const list=os.filter(o=>filter==="all"?true:filter==="open"?(o.status==="new"||o.status==="making"):o.status===filter);
+  if(!os.length){
+    $("#orders").innerHTML=`<div class="empty"><b>ఇంకా orders లేవు</b><span>Website లో order వస్తే, లేదా WhatsApp order paste చేస్తే ఇక్కడ కనిపిస్తుంది.</span>
+      </div>`;
+  } else if(!list.length){$("#orders").innerHTML=`<div class="empty">ఈ filter లో orders లేవు.</div>`}
+  else $("#orders").innerHTML=list.map(orderCard).join("");
+  document.title=(open.length?"("+open.length+") ":"")+"Praavi Orders";
+  $("#howto").innerHTML="మీ website (praavicandles.github.io) లో కస్టమర్ పెట్టే ప్రతి order, custom request ఇక్కడ నేరుగా వస్తుంది. App open గా ఉంటే ప్రతి 30 సెకన్లకు తనంతట అదే refresh అవుతుంది.";
+}
+function orderCard(o){
+  const st=STATUS[o.status]||STATUS.new, id=esc(o._id||o.code);
+  const ph=String(o.phone||"").replace(/\D/g,"");
+  const readyMsg=`నమస్తే ${o.name||""}, మీ Praavi Candles order ${o.code} Ready అయింది. మొత్తం ${rs(o.total)}. ధన్యవాదాలు!`;
+  return `<article class="order s-${esc(o.status)}">
+   <div class="o-top"><span class="who">${esc(o.name||"కస్టమర్")}<small>${esc(o.code||"")}</small></span>${o.sample?'<span class="pill p-sample">Sample</span>':""}${o.kind==="custom"?'<span class="pill p-making">Custom request</span>':""}<span class="pill p-${esc(o.status)}">${esc(st.te)}</span></div>
+   <div class="o-meta"><span>${esc(ago(+o.createdAt||Date.now()))}</span>${ph?`<span>📞 ${esc(ph)}</span>`:""}${o.addr?`<span>${esc(o.addr)}</span>`:""}<span>${o.source==="whatsapp"?"WhatsApp నుంచి":o.source==="website"?"Website నుంచి":"Catalog నుంచి"}</span></div>
+   <ul class="o-items">${(o.items||[]).map(it=>`<li>${esc(it.name)} × ${esc(it.qty)}</li>`).join("")}</ul>
+   ${o.note?`<div class="o-meta">Note: ${esc(o.note)}</div>`:""}
+   <div class="o-foot"><span class="tot">${rs(o.total)}</span>
+    ${st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
+    ${o.status==="ready"&&ph.length>=10?`<a class="act wa" href="${waLink("91"+ph.slice(-10),readyMsg)}" target="_blank" rel="noopener">Ready msg</a>`:""}
+    ${o.status==="new"||o.status==="making"?`<button class="act link" type="button" data-cancel="${id}">Cancel</button>`:""}
+   </div></article>`;
+}
+function findOrder(id){return store.orders.find(o=>(o._id||o.code)===id)}
+
+/* WhatsApp paste */
+function parseWA(text){
+  const items=[];let m;
+  const re=/^\s*\d+[.)]\s*(.+?)\s*[×xX*]\s*(\d+)(?:\s*=\s*₹?\s*([\d,]+))?/gm;
+  while((m=re.exec(text))){
+    const raw=m[1].trim(),qty=+m[2];
+    const p=PRODUCTS.find(p=>p.name.toLowerCase()===raw.toLowerCase())||PRODUCTS.find(p=>raw.toLowerCase().includes(p.name.toLowerCase())||p.name.toLowerCase().includes(raw.toLowerCase()));
+    const price=p?p.price:(m[3]?Math.round(+m[3].replace(/,/g,"")/qty):0);
+    items.push({id:p?p.id:null,name:p?p.name:raw,price,qty});
+  }
+  const g=r=>{const x=text.match(r);return x?x[1].replace(/^[*\s]+|[*\s]+$/g,""):""};
+  return{items,code:g(/(?:Order|Request)(?:\s*ID)?\s*[:*]*\s*(PC-[0-9A-Z]+)/i).toUpperCase(),name:g(/Name:\s*(.+)/i),phone:g(/Phone:[*\s]*([+\d\s-]+)/i).replace(/\D/g,"").slice(-10),addr:g(/Address:\s*(.+)/i),note:g(/Note:\s*(.+)/i)};
+}
+const PASTE_EXAMPLE=`Hello Praavi Candles! Order PC-000123\n\n1. Pink Lotus Candle × 2 = ₹200\n2. Round Diya Candle Set × 1 = ₹200\n\nTotal: ₹400\n\nName: Swathi\nPhone: 98480 12345\nAddress: Guntur`;
+function openPaste(){
+  openSheet("paste",`<div class="sheet-head"><h2>WhatsApp order జోడించు</h2><button class="x" type="button" data-close aria-label="మూసివేయి">×</button></div>
+   <p class="small">కస్టమర్ పంపిన WhatsApp order message ని long-press చేసి Copy చేయండి, ఇక్కడ Paste చేయండి.</p>
+   <div class="field"><label for="p-text">Order message</label><textarea id="p-text" style="min-height:150px" placeholder="${esc(PASTE_EXAMPLE)}"></textarea></div>
+   <button class="ghost" type="button" id="p-example">ఉదాహరణ message పెట్టి చూడు</button>
+   <div class="preview" id="p-prev"><span class="small">Paste చేయగానే ఇక్కడ items కనిపిస్తాయి.</span></div>
+   <button class="primary" type="button" id="p-save" disabled>Order గా save చేయి</button>`);
+}
+function previewPaste(){
+  const r=parseWA($("#p-text").value);const t=r.items.reduce((a,i)=>a+i.price*i.qty,0);
+  $("#p-prev").innerHTML=r.items.length?`<b>${esc(r.name||"పేరు లేదు")}</b>${r.phone?` · ${esc(r.phone)}`:""}${r.items.map(i=>`<span>${esc(i.name)} × ${i.qty}${i.id?"":" <span class='pill p-new'>catalog లో లేదు</span>"}</span>`).join("")}<b>మొత్తం ${rs(t)}</b>`
+    :`<span class="small">Items దొరకలేదు. "1. Candle పేరు × 2" లాంటి lines ఉండాలి.</span>`;
+  $("#p-save").disabled=!r.items.length;return r;
+}
+async function savePaste(){
+  const r=previewPaste();if(!r.items.length)return;
+  if(r.code&&store.orders.some(o=>o.code===r.code)){toast(`${r.code} ఇప్పటికే ఉంది.`);return}
+  const o={code:r.code||newCode(),name:r.name||"WhatsApp కస్టమర్",phone:r.phone,addr:r.addr,note:r.note,items:r.items,total:r.items.reduce((a,i)=>a+i.price*i.qty,0),status:"new",source:"whatsapp",createdAt:Date.now()};
+  try{await saveOrder(o)}catch(e){$("#p-save").disabled=false;return}
+  closeSheet();filter="open";renderDash();toast(`Order ${o.code} జోడించాం`);
+}
+
+
+document.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.close!==undefined){closeSheet();return}
+  if(b.id==="open-paste"){openPaste();return}
+  if(b.id==="p-example"){$("#p-text").value=PASTE_EXAMPLE;previewPaste();return}
+  if(b.id==="p-save"){b.disabled=true;await savePaste();return}
+  if(b.id==="sb-refresh"){await load();toast("Refresh అయింది");return}
+  if(b.id==="sb-retry"){await load();return}
+  if(b.id==="logout"){if(confirmLogout(b))logout();return}
+  if(d.filter){filter=d.filter;renderDash();return}
+  if(d.next){const o=findOrder(d.next);if(o){const n=STATUS[o.status].next;await setStatus(o,n);toast(`${o.code}: ${STATUS[n].te}`)}return}
+  if(d.cancel){const o=findOrder(d.cancel);if(!o)return;if(b.dataset.armed){await setStatus(o,"cancelled");return}b.dataset.armed="1";b.textContent="నిజంగా cancel?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Cancel"}},3000);return}
+});
+document.addEventListener("submit",e=>{if(e.target.id==="login"){e.preventDefault();login()}});
+document.addEventListener("input",e=>{if(e.target.id==="p-text")previewPaste()});
+$("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim")closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#scrim").hidden)closeSheet()});
+
+
+boot();
+})();
+</script>
+</body>
+</html>

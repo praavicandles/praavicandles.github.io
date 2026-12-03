@@ -1,0 +1,32 @@
+name: Build Praavi Orders APK
+on:
+  push:
+    branches: [main]
+    paths: ["android-orders/**", ".github/workflows/android-orders.yml"]
+  pull_request:
+    paths: ["android-orders/**", ".github/workflows/android-orders.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Build
+        working-directory: android-orders
+        run: gradle --no-daemon assembleRelease
+      - name: Rename
+        run: cp android-orders/app/build/outputs/apk/release/app-release.apk praavi-orders.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: praavi-orders-apk, path: praavi-orders.apk }
+      - name: Publish release
+        if: github.ref == 'refs/heads/main'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete orders-app --yes --cleanup-tag 2>/dev/null || true
+          gh release create orders-app praavi-orders.apk --title "Praavi Orders app" --notes "Owner orders app for Android. Install praavi-orders.apk on your phone."
