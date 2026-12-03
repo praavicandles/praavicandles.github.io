@@ -486,9 +486,10 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
    ✏️ EDIT HERE — WhatsApp number, products and prices
    ========================================================= */
 const WHATSAPP = "919493735855";   // 91 + 10-digit number
-// Every order is also saved to the owner's private Google Sheet via this Google Form
-const ORDER_FORM = "https://docs.google.com/forms/d/e/1FAIpQLSeCfefLRLdJTQV-QDnEWM15WJSnn1XsxTOsnw5hsdnZgK0BYw/formResponse";
-const FORM_FIELDS = {type:"entry.55946066", name:"entry.1541501929", phone:"entry.1068752824", address:"entry.197774279", items:"entry.1782694485", total:"entry.1290923239"};
+// Every order is also saved to the Praavi Orders app (free Supabase database).
+// This is the public "publishable" key: it can only place orders, never read them.
+const SUPABASE_URL = "https://detnfqaqdiptorozexpg.supabase.co";
+const SUPABASE_KEY = "sb_publishable_bkVW-0vuZdhFSVJTuOnNow_ZTIIrTZs";
 
 // id, name, category, price (₹), image, short description, tag (optional)
 const PRODUCTS = [
@@ -728,11 +729,14 @@ function renderCart(){
   <div style="height:20px"></div></div>`;
   showPage("pg-cart");
 }
-function logOrder(o){
-  if(!ORDER_FORM) return;
-  const body=new URLSearchParams();
-  for(const k in FORM_FIELDS) body.append(FORM_FIELDS[k], String(o[k]==null?"":o[k]).slice(0,1500));
-  try{ fetch(ORDER_FORM,{method:"POST",mode:"no-cors",keepalive:true,body}); }catch(e){}
+function newOrderCode(){
+  const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s="";
+  try{ crypto.getRandomValues(new Uint8Array(6)).forEach(x=>s+=abc[x%abc.length]); }catch(e){ s=String(Date.now()).slice(-6); }
+  return "PC-"+s;
+}
+function saveToApp(fn,args){
+  if(!SUPABASE_URL) return;
+  try{ fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",keepalive:true,headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(args)}); }catch(e){}
 }
 function checkout(){
   const v=id=>($("#"+id)?.value||"").trim();
@@ -747,10 +751,11 @@ function checkout(){
   const lines=Object.entries(cart).map(([id,q])=>({p:byId(id),q})).filter(l=>l.p);
   const total=cartTotal();
   const fullAddr=`${d.addr}, ${d.city}, ${d.state} - ${d.pin}`;
-  let msg="🕯️ *New Order — Praavi Candles*\n\n";
+  const code=newOrderCode();
+  let msg=`🕯️ *New Order — Praavi Candles*\n*Order ID:* ${code}\n\n`;
   lines.forEach(({p,q},i)=>{ msg+=`${i+1}. ${p.name} × ${q} = ${rs(p.price*q)}\n`; });
   msg+=`\n*Total: ${rs(total)}* (+ delivery)\n\n*Name:* ${d.name}\n*Phone:* ${d.phone}\n*Address:* ${fullAddr}\n\nPlease confirm delivery charges and share UPI details.`;
-  logOrder({type:"Order",name:d.name,phone:d.phone,address:fullAddr,items:lines.map(({p,q})=>`${p.name} × ${q} = ${rs(p.price*q)}`).join("\n"),total});
+  saveToApp("place_order",{p_code:code,p_name:d.name,p_phone:d.phone,p_addr:fullAddr,p_note:"",p_items:lines.map(({p,q})=>({id:p.id,qty:q}))});
   window.open(waLink(msg),"_blank");
   toast("✓ Order sent! We'll confirm on WhatsApp");
 }
@@ -784,8 +789,9 @@ document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ $("#lb").style.di
 $("#cform").addEventListener("submit",e=>{
   e.preventDefault();
   const g=id=>$("#"+id).value.trim();
-  const msg=`🎨 *Custom Candle Request — Praavi Candles*\n\n*Name:* ${g("cname")}\n*Phone:* ${g("cphone")}\n*Occasion:* ${g("cocc")}\n*Quantity:* ${g("cqty")}\n*Design / message:* ${g("cmsg")||"-"}\n*Needed by:* ${g("cdate")||"-"}\n\nPlease share price and details.`;
-  logOrder({type:"Custom",name:g("cname"),phone:g("cphone"),address:"",items:`${g("cocc")} • Qty ${g("cqty")} • ${g("cmsg")||"-"} • Needed by ${g("cdate")||"-"}`,total:""});
+  const code=newOrderCode();
+  const msg=`🎨 *Custom Candle Request — Praavi Candles*\n*Request ID:* ${code}\n\n*Name:* ${g("cname")}\n*Phone:* ${g("cphone")}\n*Occasion:* ${g("cocc")}\n*Quantity:* ${g("cqty")}\n*Design / message:* ${g("cmsg")||"-"}\n*Needed by:* ${g("cdate")||"-"}\n\nPlease share price and details.`;
+  saveToApp("place_custom",{p_code:code,p_name:g("cname"),p_phone:g("cphone"),p_note:`${g("cocc")} • Qty ${g("cqty")} • ${g("cmsg")||"-"} • Needed by ${g("cdate")||"-"}`});
   window.open(waLink(msg),"_blank");
   toast("✓ Request sent on WhatsApp");
 });
