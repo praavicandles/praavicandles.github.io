@@ -43,6 +43,11 @@ input,select,textarea{font-family:inherit;font-size:15px}
 /* ===== Top strip ===== */
 .strip{background:var(--brand-d);color:#ffe6ef;font-size:12px;text-align:center;padding:6px 10px;letter-spacing:.2px}
 .strip b{color:#fff}
+.offer{background:linear-gradient(90deg,#fff4d6,#ffe3ee);color:var(--brand-d);font-size:13.5px;font-weight:700;text-align:center;padding:8px 12px}
+.pc.oos .im img{filter:grayscale(.65) opacity(.75)}
+.pc .oosb{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(28,28,30,.82);color:#fff;font-size:12px;font-weight:800;letter-spacing:.4px;padding:6px 12px;border-radius:999px;white-space:nowrap;text-transform:uppercase}
+.pc .add:disabled,.btn:disabled{opacity:.5;cursor:not-allowed;border-color:#bbb;color:#888;background:#f3f3f3}
+.ci.oos{opacity:.7}.ci .oosn{color:#b3261e;font-size:12px;font-weight:700}
 
 /* ===== Header ===== */
 header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:60;box-shadow:0 2px 12px #0002}
@@ -332,7 +337,8 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 </head>
 <body>
 
-<div class="strip">🚚 <b>Delivery across India</b> &nbsp;•&nbsp; 💳 Pay by UPI / Google Pay &nbsp;•&nbsp; 🤲 100% Handmade</div>
+<div class="strip" id="strip">🚚 <b>Delivery across India</b> &nbsp;•&nbsp; 💳 Pay by UPI / Google Pay &nbsp;•&nbsp; 🤲 100% Handmade</div>
+<div class="offer" id="offer" hidden></div>
 
 <header>
   <div class="wrap">
@@ -449,7 +455,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
       <div><h5>🕯️ Praavi Candles</h5><p>Handmade diyas, urli candles, lotus candles, tealights and festive gift sets — made with love in Dimmidijola, Nandigam mandal, Srikakulam, Andhra Pradesh.</p></div>
       <div><h5>Shop</h5><div id="fcats"></div></div>
       <div><h5>Help</h5><a href="#how">How to order</a><a href="#faq">FAQs</a><a href="#custom">Custom orders</a><a href="#cart">My cart</a></div>
-      <div><h5>Contact</h5><a id="fwa" href="#" target="_blank" rel="noopener">WhatsApp: +91 94937 35855</a><a href="tel:+919493735855">Call: +91 94937 35855</a><a href="https://www.google.com/maps/search/?api=1&query=Praavi+Candles+Dimmidijola" target="_blank" rel="noopener">📍 Find us on Google Maps</a></div>
+      <div><h5>Contact</h5><a id="fwa" href="#" target="_blank" rel="noopener">WhatsApp: +91 94937 35855</a><a id="ftel" href="tel:+919493735855">Call: +91 94937 35855</a><a href="https://www.google.com/maps/search/?api=1&query=Praavi+Candles+Dimmidijola" target="_blank" rel="noopener">📍 Find us on Google Maps</a></div>
     </div>
     <div class="cp">© <span id="yr"></span> Praavi Candles • All prices in ₹ (INR)</div>
   </div>
@@ -485,14 +491,15 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 /* =========================================================
    ✏️ EDIT HERE — WhatsApp number, products and prices
    ========================================================= */
-const WHATSAPP = "919493735855";   // 91 + 10-digit number
+let WHATSAPP = "919493735855";   // 91 + 10-digit number
 // Every order is also saved to the Praavi Orders app (free Supabase database).
 // This is the public "publishable" key: it can only place orders, never read them.
 const SUPABASE_URL = "https://detnfqaqdiptorozexpg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_bkVW-0vuZdhFSVJTuOnNow_ZTIIrTZs";
 
+// Products now come from the dashboard (Supabase). This list is only a backup if the internet is slow.
 // id, name, category, price (₹), image, short description, tag (optional)
-const PRODUCTS = [
+let PRODUCTS = [
   {"id": 1, "name": "Terracotta Divya – Pink Flower", "cat": "Terracotta Diyas", "price": 20, "img": "images/candle-01.jpg", "d": "Eco-friendly terracotta diya with flower", "tag": ""},
   {"id": 2, "name": "Colourful Flower Diyas", "cat": "Terracotta Diyas", "price": 20, "img": "images/candle-02.jpg", "d": "Terracotta diyas in blue, pink, green, yellow & purple", "tag": ""},
   {"id": 3, "name": "Pink Lotus Candle", "cat": "Lotus & Flower", "price": 100, "img": "images/candle-03.jpg", "d": "Pure soya wax • Lavender • ~5 hrs burn", "tag": ""},
@@ -537,8 +544,8 @@ const PRODUCTS = [
 ];
 /* ========================================================= */
 
-const CAT_ORDER = ["Terracotta Diyas","Diya Sets","Urli & Bowl","Lotus & Flower","Tealight Sets","Gift & Festive"];
-const CAT_ICON = {"Terracotta Diyas":"🪔","Diya Sets":"✨","Urli & Bowl":"🌸","Lotus & Flower":"🪷","Tealight Sets":"🕯️","Gift & Festive":"🎁"};
+let CAT_ORDER = ["Terracotta Diyas","Diya Sets","Urli & Bowl","Lotus & Flower","Tealight Sets","Gift & Festive"];
+let CAT_ICON = {"Terracotta Diyas":"🪔","Diya Sets":"✨","Urli & Bowl":"🌸","Lotus & Flower":"🪷","Tealight Sets":"🕯️","Gift & Festive":"🎁"};
 const PRICE_BANDS = [["0-50","Under ₹50"],["50-100","₹50 – ₹100"],["100-200","₹100 – ₹200"],["200-9999","₹200 & above"]];
 
 const $ = s => document.querySelector(s);
@@ -555,7 +562,7 @@ let F = {cat:"All", price:"", q:"", sort:"pop"};
 /* ---------- helpers ---------- */
 function toast(html){ const t=$("#toast"); t.innerHTML=html; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); }
 function cartCount(){ return Object.values(cart).reduce((a,b)=>a+b,0); }
-function cartTotal(){ return Object.entries(cart).reduce((a,[id,q])=>a+(byId(id)?.price||0)*q,0); }
+function cartTotal(){ return Object.entries(cart).reduce((a,[id,q])=>a+(inStock(byId(id))?byId(id).price:0)*q,0); }
 function saveCart(){ store.set("pc_cart",cart); badges(); }
 function saveWish(){ store.set("pc_wish",wish); badges(); }
 function badges(){
@@ -568,15 +575,16 @@ const heartSvg = '<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8
 const backSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M15 5l-7 7 7 7"/></svg>';
 
 /* ---------- cart ops ---------- */
-function add(id,q=1,silent){ cart[id]=(cart[id]||0)+q; saveCart(); refreshCards(id); if(!silent) toast(`✓ Added to cart &nbsp;<a href="#cart">View cart</a>`); }
+function add(id,q=1,silent){ if(!inStock(byId(id))){ toast("Sorry, this candle is out of stock"); return; } cart[id]=(cart[id]||0)+q; saveCart(); refreshCards(id); if(!silent) toast(`✓ Added to cart &nbsp;<a href="#cart">View cart</a>`); }
 function setQ(id,q){ if(q<=0) delete cart[id]; else cart[id]=q; saveCart(); refreshCards(id); if(location.hash==="#cart") renderCart(); }
 function toggleWish(id,ev){ if(ev){ev.stopPropagation();ev.preventDefault();} const i=wish.indexOf(id); if(i>-1){wish.splice(i,1);toast("Removed from wishlist")} else {wish.push(id);toast("♥ Saved to wishlist")} saveWish(); document.querySelectorAll(`[data-h="${id}"]`).forEach(h=>h.classList.toggle("on",wish.includes(id))); if(location.hash==="#wishlist") renderWish(); }
 
 /* ---------- product card ---------- */
+const inStock = p => p && p.stock !== false;
 function card(p){
   const q=cart[p.id]||0;
-  return `<article class="pc" data-id="${p.id}">
-    <div class="im" onclick="openP(${p.id})">${p.tag?`<span class="tg">${esc(p.tag)}</span>`:""}<img src="${p.img}" alt="${esc(p.name)}" loading="lazy"></div>
+  return `<article class="pc${inStock(p)?"":" oos"}" data-id="${p.id}">
+    <div class="im" onclick="openP(${p.id})">${p.tag?`<span class="tg">${esc(p.tag)}</span>`:""}<img src="${esc(p.img)}" alt="${esc(p.name)}" loading="lazy">${inStock(p)?"":`<span class="oosb">Out of stock</span>`}</div>
     <button class="heart ${wish.includes(p.id)?"on":""}" data-h="${p.id}" onclick="toggleWish(${p.id},event)" aria-label="Save to wishlist">${heartSvg}</button>
     <div class="b">
       <span class="cn">${esc(p.cat)}</span>
@@ -586,16 +594,17 @@ function card(p){
       <div class="ctl">${ctl(p.id,q)}</div>
     </div></article>`;
 }
-function ctl(id,q){ return q ? `<div class="stp"><button onclick="setQ(${id},${q-1})" aria-label="Less">−</button><b>${q} in cart</b><button onclick="setQ(${id},${q+1})" aria-label="More">+</button></div>` : `<button class="add" onclick="add(${id})">Add to Cart</button>`; }
+function ctl(id,q){ if(!inStock(byId(id))) return `<button class="add" disabled>Out of stock</button>`; return q ? `<div class="stp"><button onclick="setQ(${id},${q-1})" aria-label="Less">−</button><b>${q} in cart</b><button onclick="setQ(${id},${q+1})" aria-label="More">+</button></div>` : `<button class="add" onclick="add(${id})">Add to Cart</button>`; }
 function refreshCards(id){ document.querySelectorAll(`.pc[data-id="${id}"] .ctl`).forEach(c=>c.innerHTML=ctl(id,cart[id]||0)); }
 
 /* ---------- home sections ---------- */
+const jsq = t => esc(String(t).replace(/\\/g,"\\\\").replace(/'/g,"\\'"));
 function catsWithCount(){ return CAT_ORDER.map(c=>({c, n:PRODUCTS.filter(p=>p.cat===c).length, img:PRODUCTS.find(p=>p.cat===c)?.img, min:Math.min(...PRODUCTS.filter(p=>p.cat===c).map(p=>p.price))})).filter(x=>x.n); }
 function renderHome(){
   const C=catsWithCount();
-  $("#cnav").innerHTML = `<a href="#shop" class="${F.cat==="All"?"on":""}" onclick="setCat('All')">All Candles</a>` + C.map(x=>`<a href="#shop" class="${F.cat===x.c?"on":""}" onclick="setCat('${x.c}')">${x.c}</a>`).join("");
-  $("#cats").innerHTML = C.map(x=>`<a href="#shop" class="cat ${F.cat===x.c?"on":""}" onclick="setCat('${x.c}')"><div class="c"><img src="${x.img}" alt="${x.c}" loading="lazy"></div><b>${x.c}</b><span>from ${rs(x.min)}</span></a>`).join("");
-  $("#fcats").innerHTML = C.map(x=>`<a href="#shop" onclick="setCat('${x.c}')">${x.c}</a>`).join("");
+  $("#cnav").innerHTML = `<a href="#shop" class="${F.cat==="All"?"on":""}" onclick="setCat('All')">All Candles</a>` + C.map(x=>`<a href="#shop" class="${F.cat===x.c?"on":""}" onclick="setCat('${jsq(x.c)}')">${esc(x.c)}</a>`).join("");
+  $("#cats").innerHTML = C.map(x=>`<a href="#shop" class="cat ${F.cat===x.c?"on":""}" onclick="setCat('${jsq(x.c)}')"><div class="c"><img src="${esc(x.img||"")}" alt="${esc(x.c)}" loading="lazy"></div><b>${esc(x.c)}</b><span>from ${rs(x.min)}</span></a>`).join("");
+  $("#fcats").innerHTML = C.map(x=>`<a href="#shop" onclick="setCat('${jsq(x.c)}')">${esc(x.c)}</a>`).join("");
   $("#rail1").innerHTML = PRODUCTS.filter(p=>p.price<50).map(card).join("");
   $("#rail2").innerHTML = PRODUCTS.filter(p=>p.price>=130).sort((a,b)=>b.price-a.price).map(card).join("");
 }
@@ -609,7 +618,7 @@ const SLIDES = [
 ];
 let si=0, sTimer;
 function renderSlides(){
-  $("#slides").innerHTML = SLIDES.map(s=>{const p=byId(s.img); return `<div class="slide ${s.cls}" onclick="setCat('${s.cat}');location.hash='shop'"><div class="txt"><span class="k">${s.k}</span><h2>${s.h}</h2><p>${s.p}</p><span class="cta">Shop now →</span></div><div class="ph"><div class="bl" style="background-image:url('${p.img}')"></div><img src="${p.img}" alt="${esc(p.name)}"></div></div>`}).join("");
+  $("#slides").innerHTML = SLIDES.map(s=>{const p=byId(s.img)||PRODUCTS.find(x=>x.cat===s.cat)||PRODUCTS[0]; if(!p) return ""; return `<div class="slide ${s.cls}" onclick="setCat('${s.cat}');location.hash='shop'"><div class="txt"><span class="k">${s.k}</span><h2>${s.h}</h2><p>${s.p}</p><span class="cta">Shop now →</span></div><div class="ph"><div class="bl" style="background-image:url('${p.img}')"></div><img src="${p.img}" alt="${esc(p.name)}"></div></div>`}).join("");
   $("#dots").innerHTML = SLIDES.map((_,i)=>`<button aria-label="Slide ${i+1}" onclick="goSlide(${i})"></button>`).join("");
   goSlide(0);
 }
@@ -631,7 +640,7 @@ function filterHTML(){
   const C=catsWithCount();
   return `<h4>Category</h4>
     <label><input type="radio" name="fc" ${F.cat==="All"?"checked":""} onchange="setCat('All')"> All Candles <span class="n">${PRODUCTS.length}</span></label>
-    ${C.map(x=>`<label><input type="radio" name="fc" ${F.cat===x.c?"checked":""} onchange="setCat('${x.c}')"> ${CAT_ICON[x.c]||""} ${x.c} <span class="n">${x.n}</span></label>`).join("")}
+    ${C.map(x=>`<label><input type="radio" name="fc" ${F.cat===x.c?"checked":""} onchange="setCat('${jsq(x.c)}')"> ${CAT_ICON[x.c]||""} ${esc(x.c)} <span class="n">${x.n}</span></label>`).join("")}
     <h4>Price</h4>
     <label><input type="radio" name="fp" ${!F.price?"checked":""} onchange="setPrice('')"> Any price</label>
     ${PRICE_BANDS.map(([v,l])=>`<label><input type="radio" name="fp" ${F.price===v?"checked":""} onchange="setPrice('${v}')"> ${l}</label>`).join("")}`;
@@ -667,7 +676,7 @@ function renderProduct(id){
   pg._qty = 1;
   pg.innerHTML = `<div class="ptop"><button class="bk" onclick="back()" aria-label="Back">${backSvg}</button><h3>${esc(p.name)}</h3><a class="hbtn" href="#cart" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg><span class="badge ${cartCount()?"":"hide"}">${cartCount()}</span></a></div>
   <div class="wrap"><div class="pd">
-    <div class="gal"><img src="${p.img}" alt="${esc(p.name)}" onclick="zoom('${p.img}')">
+    <div class="gal"><img src="${esc(p.img)}" alt="${esc(p.name)}" onclick="zoom(this.src)">
       <button class="heart ${wish.includes(p.id)?"on":""}" data-h="${p.id}" onclick="toggleWish(${p.id},event)" aria-label="Save to wishlist">${heartSvg}</button>
       <button class="share" onclick="shareP(${p.id})" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="#333" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg></button>
     </div>
@@ -678,7 +687,7 @@ function renderProduct(id){
       <div class="tax">Price per item • Delivery charges confirmed on WhatsApp</div>
       <ul class="hl"><li><i>🤲</i>Handmade</li><li><i>🌿</i>Pure soya wax</li><li><i>💳</i>Pay by UPI</li><li><i>🚚</i>All-India delivery</li></ul>
       <div class="qty"><span style="font-weight:600">Quantity</span><div class="q"><button onclick="pq(-1)" aria-label="Less">−</button><b id="pqv">1</b><button onclick="pq(1)" aria-label="More">+</button></div>${q?`<span style="font-size:12.5px;color:var(--green);font-weight:600">${q} already in cart</span>`:""}</div>
-      <div class="buy inl"><button class="btn g" onclick="add(${p.id},$('#pg-product')._qty)">🛒 Add to Cart</button><button class="btn p" onclick="buyNow(${p.id})">⚡ Buy Now</button></div>
+      ${inStock(p)?`<div class="buy inl"><button class="btn g" onclick="add(${p.id},$('#pg-product')._qty)">🛒 Add to Cart</button><button class="btn p" onclick="buyNow(${p.id})">⚡ Buy Now</button></div>`:`<div class="buy inl"><button class="btn g" disabled>Out of stock</button></div><div class="tax" style="color:#b3261e;font-weight:700">This candle is out of stock right now. Ask us on WhatsApp when it will be back.</div>`}
       <div class="dl"><div>📦 <span>Safely packed and shipped by courier to your home anywhere in India</span></div><div>💬 <span>Order is confirmed on WhatsApp with total & delivery charges</span></div><div>💳 <span>Pay securely by UPI — Google Pay, PhonePe, Paytm</span></div></div>
       <div class="desc"><h4>Product details</h4><p>${esc(p.d)}. Handmade by Praavi Candles, Srikakulam. Ideal for Diwali, poojas, weddings, return gifts and home décor.</p></div>
       <a class="btn o" style="margin-top:14px;width:100%" href="${waLink(`Hello Praavi Candles! I have a question about: ${p.name} (${rs(p.price)})`)}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="#25d366"><use href="#wa"/></svg>Ask about this product</a>
@@ -686,7 +695,7 @@ function renderProduct(id){
   </div>
   ${similar.length?`<section class="sec" style="margin-top:0"><div class="sh"><div><h3>Similar products</h3><p>More from ${esc(p.cat)}</p></div></div><div class="rail">${similar.map(card).join("")}</div></section>`:""}
   <div style="height:20px"></div></div>
-  <div class="sticky-buy"><button class="btn g" onclick="add(${p.id},$('#pg-product')._qty)">🛒 Add to Cart</button><button class="btn p" onclick="buyNow(${p.id})">⚡ Buy Now</button></div>`;
+  <div class="sticky-buy">${inStock(p)?`<button class="btn g" onclick="add(${p.id},$('#pg-product')._qty)">🛒 Add to Cart</button><button class="btn p" onclick="buyNow(${p.id})">⚡ Buy Now</button>`:`<button class="btn g" disabled style="flex:1">Out of stock</button>`}</div>`;
   showPage("pg-product");
 }
 function pq(d){ const pg=$("#pg-product"); pg._qty=Math.max(1,(pg._qty||1)+d); $("#pqv").textContent=pg._qty; }
@@ -706,7 +715,7 @@ function renderCart(){
   `<div class="cartp">
     <div>
       <div class="box"><h4>Items in your cart</h4>
-        ${lines.map(({p,q})=>`<div class="ci"><img src="${p.img}" alt="" onclick="openP(${p.id})"><div class="x"><h5>${esc(p.name)}</h5><div class="u">${rs(p.price)} each • ${esc(p.cat)}</div>
+        ${lines.map(({p,q})=>`<div class="ci${inStock(p)?"":" oos"}"><img src="${esc(p.img)}" alt="" onclick="openP(${p.id})"><div class="x"><h5>${esc(p.name)}</h5><div class="u">${rs(p.price)} each • ${esc(p.cat)}</div>${inStock(p)?"":`<div class="oosn">Out of stock now. Please remove it to order.</div>`}
           <div class="row"><div class="q"><button onclick="setQ(${p.id},${q-1})" aria-label="Less">−</button><b>${q}</b><button onclick="setQ(${p.id},${q+1})" aria-label="More">+</button></div><span class="lt">${rs(p.price*q)}</span></div>
           <button class="rm" onclick="setQ(${p.id},0)">Remove</button></div></div>`).join("")}
       </div>
@@ -746,6 +755,7 @@ function checkout(){
   if(d.phone.replace(/\D/g,"").length<10) return err.textContent="Please enter a valid 10-digit mobile number", $("#ophone").focus();
   if(!d.addr||!d.city) return err.textContent="Please enter your full address", $("#oaddr").focus();
   if(!/^\d{6}$/.test(d.pin)) return err.textContent="Please enter a valid 6-digit PIN code", $("#opin").focus();
+  if(Object.keys(cart).some(id=>!inStock(byId(id)))) return err.textContent="Some candles in your cart are out of stock. Please remove them first.";
   err.textContent="";
   store.set("pc_addr",d);
   const lines=Object.entries(cart).map(([id,q])=>({p:byId(id),q})).filter(l=>l.p);
@@ -797,10 +807,49 @@ $("#cform").addEventListener("submit",e=>{
 });
 
 /* ---------- init ---------- */
-const hello = waLink("Hello Praavi Candles! I want to order candles.");
-$("#waf").href=hello; $("#fwa").href=hello;
-$("#yr").textContent=new Date().getFullYear();
-renderSlides(); render(); badges(); route();
+/* ---------- live catalog from the dashboard ---------- */
+const BASE_PRODUCTS = PRODUCTS;
+function applySettings(st){
+  st = st || {};
+  const ph = String(st.phone||"").replace(/\D/g,"").slice(-10);
+  if(/^[6-9]\d{9}$/.test(ph)) WHATSAPP = "91" + ph;
+  const nice = "+91 " + WHATSAPP.slice(2,7) + " " + WHATSAPP.slice(7);
+  const hello = waLink("Hello Praavi Candles! I want to order candles.");
+  $("#waf").href=hello; $("#fwa").href=hello; $("#fwa").textContent="WhatsApp: "+nice;
+  $("#ftel").href="tel:+"+WHATSAPP; $("#ftel").textContent="Call: "+nice;
+  if(st.banner) $("#strip").textContent = st.banner;
+  const of=$("#offer"); of.textContent = st.offer||""; of.hidden = !st.offer;
+}
+function applyCatalog(c){
+  if(!c || !Array.isArray(c.products) || !c.products.length) return false;
+  PRODUCTS = c.products.map(p=>({id:p.id,name:p.name,cat:p.cat,price:p.price,img:p.img||"images/candle-40.jpg",d:p.d||"",tag:p.tag||"",stock:p.stock!==false}));
+  if(Array.isArray(c.cats) && c.cats.length){
+    CAT_ORDER = c.cats.map(x=>x.name);
+    c.cats.forEach(x=>{ if(x.icon) CAT_ICON[x.name]=x.icon; });
+  }
+  PRODUCTS.forEach(p=>{ if(!CAT_ORDER.includes(p.cat)) CAT_ORDER.push(p.cat); });
+  Object.keys(cart).forEach(id=>{ if(!byId(id)) delete cart[id]; });
+  applySettings(c.settings);
+  return true;
+}
+function renderAll(){ renderSlides(); render(); badges(); route(); }
+async function fetchCatalog(ms){
+  const ctl = ("AbortController" in window) ? new AbortController() : null;
+  const t = ctl ? setTimeout(()=>ctl.abort(), ms) : 0;
+  try{
+    const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/public_catalog",{method:"POST",headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},body:"{}",cache:"no-store",signal:ctl?ctl.signal:undefined});
+    if(!r.ok) return null;
+    return await r.json();
+  }catch(e){ return null; } finally { clearTimeout(t); }
+}
+(async function boot(){
+  $("#yr").textContent=new Date().getFullYear();
+  const cached = store.get("pc_catalog", null);
+  if(cached && applyCatalog(cached)){ renderAll(); }
+  const fresh = await fetchCatalog(cached ? 8000 : 2500);
+  if(fresh && applyCatalog(fresh)){ store.set("pc_catalog", fresh); saveCart(); renderAll(); }
+  else if(!cached){ applySettings({}); renderAll(); }
+})();
 </script>
 </body>
 </html>
