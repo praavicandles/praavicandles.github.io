@@ -267,12 +267,92 @@ body{margin:0}
 .hint{font-size:.76rem;color:var(--muted);margin:0}
 .te{font-size:.74rem;color:var(--muted);font-weight:500}
 </style>
+<style>
+/* ---------- Accounts: nav with icons, summary tiles, total orders, invoices, balance, stock ---------- */
+.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs6 a{display:inline-flex;align-items:center;gap:6px;transition:background .18s,color .18s,transform .12s}
+.tabs6 a:active{transform:scale(.94)}
+@media (max-width:760px){
+ .head .views.tabs6{position:fixed;left:0;right:0;bottom:0;z-index:22;width:auto;order:9;border-radius:18px 18px 0 0;background:var(--surface);color:var(--muted);
+   padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;box-shadow:0 -6px 22px rgba(60,10,30,.12)}
+ .tabs6 a{flex-direction:column;gap:2px;padding:6px 0 5px;font-size:.64rem;font-weight:700;opacity:1;border-radius:12px;color:var(--muted)}
+ .tabs6 a .ic{width:23px;height:23px}
+ .tabs6 a[aria-current="page"]{background:var(--surface-2);color:var(--accent)}
+ .tabs6 a[aria-current="page"] .ic{animation:pop .3s ease}
+ main.gut{padding-bottom:86px}
+ .savebar{bottom:calc(62px + env(safe-area-inset-bottom,0px));padding-bottom:12px}
+ .toast{bottom:calc(96px + env(safe-area-inset-bottom,0px))}
+}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+main:not([hidden]) .wrap{animation:rise .25s ease}
+.tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.tile{background:var(--surface);border-radius:16px;padding:12px;box-shadow:var(--shadow);display:grid;grid-template-columns:auto minmax(0,1fr);gap:0 10px;align-items:center;text-align:left;transition:transform .12s,box-shadow .2s;animation:rise .3s ease backwards}
+.tile:nth-child(2){animation-delay:.04s}.tile:nth-child(3){animation-delay:.08s}.tile:nth-child(4){animation-delay:.12s}.tile:nth-child(5){animation-delay:.16s}
+.tile:active{transform:scale(.97)}
+.tile i{grid-row:span 2;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:var(--st-new-bg);color:var(--st-new)}
+.tile i .ic{width:22px;height:22px}
+.tile b{font-size:1.45rem;line-height:1.15;font-variant-numeric:tabular-nums;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile span{font-size:.74rem;color:var(--muted);line-height:1.25}
+.tile.t-today{background:linear-gradient(135deg,#7A1F3D,#A8345B);color:#fff}.tile.t-today i{background:rgba(255,255,255,.18);color:#fff}.tile.t-today span{color:rgba(255,255,255,.85)}
+.tile.t-today b{font-size:1.9rem}
+.tile.t-ready i{background:var(--st-ready-bg);color:var(--st-ready)}
+.tile.t-bal i{background:#FFF3D6;color:#9A6A00}
+.tile.t-low i{background:var(--st-cancel-bg);color:var(--st-cancel)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tile.t-bal i{background:#3A2E10;color:var(--amber)}}
+@media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile.t-today{grid-column:1/-1;padding:14px}.tile.t-today b{font-size:2.2rem}}
+.o-money{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.p-paid{background:var(--st-ready-bg);color:var(--st-ready)}.p-due{background:var(--st-cancel-bg);color:var(--st-cancel)}.p-inv{background:var(--surface-2);color:var(--fg)}.p-low{background:#FFF3D6;color:#9A6A00}
+.act.alt{background:var(--surface-2);color:var(--fg);display:inline-flex;align-items:center;gap:5px}
+.act.alt .ic,.act.wa .ic{width:16px;height:16px}
+.act,.ghost,.primary,.wa-btn{transition:transform .12s}.act:active,.ghost:active,.primary:active,.wa-btn:active{transform:scale(.96)}
+.ax{padding-block:16px 40px;display:grid;gap:14px}
+.ax-h{display:flex;align-items:center;gap:12px}
+.ax-h h1{font-size:1.45rem;flex:1;min-width:0}
+.ax-h h1 small{display:block;font-family:var(--f-body);font-size:.78rem;font-weight:500;color:var(--muted)}
+.hic{width:46px;height:46px;border-radius:14px;background:var(--brand);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 14px rgba(122,31,61,.25)}
+.hic .ic{width:24px;height:24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;display:grid;gap:1px;min-width:0}
+.stat b{font-size:1.2rem;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}.stat span{font-size:.74rem;color:var(--muted)}
+.stat.hl{background:linear-gradient(135deg,#7A1F3D,#A8345B);color:#fff}.stat.hl span{color:rgba(255,255,255,.85)}
+.alist{display:grid;gap:8px}
+.arow{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-left:4px solid var(--line);animation:rise .22s ease backwards}
+.arow.s-new{border-left-color:var(--st-new)}.arow.s-making{border-left-color:var(--st-make)}.arow.s-ready{border-left-color:var(--st-ready)}.arow.s-delivered{border-left-color:var(--st-done)}.arow.s-cancelled{border-left-color:var(--st-cancel);opacity:.7}
+.arow .dt{text-align:center;line-height:1.05;font-size:.7rem;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:6px 0}.arow .dt b{display:block;font-size:1.15rem;color:var(--fg)}
+.arow .th{width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;color:var(--amber)}.arow .th img{width:100%;height:100%;object-fit:cover}
+.arow .who{font-weight:700;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arow .who small{font-weight:400;color:var(--muted);margin-left:6px}
+.arow .it{font-size:.78rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arow .r{text-align:right;display:grid;gap:3px;justify-items:end}.arow .r b{font-variant-numeric:tabular-nums}
+.arow .btns{grid-column:2/-1;display:flex;gap:6px;flex-wrap:wrap}
+.av{width:48px;height:48px;border-radius:50%;background:var(--surface-2);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:1.2rem}
+.due{color:var(--st-cancel)}
+.qstep{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
+.qstep button{width:38px;height:40px;font-size:1.3rem;font-weight:700;color:var(--accent)}
+.qstep input{width:54px;text-align:center;border:0;background:transparent;font-weight:700;font-size:1.05rem;padding:0;-moz-appearance:textfield}
+.qstep input::-webkit-inner-spin-button{-webkit-appearance:none}
+.cnt-in{width:92px;padding:9px 10px;border:1px solid var(--accent);border-radius:10px;background:var(--bg);font-weight:700}
+.gtab{width:100%;border-collapse:collapse;font-size:.84rem;font-variant-numeric:tabular-nums}
+.gtab th,.gtab td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:right}.gtab th:first-child,.gtab td:first-child{text-align:left}
+.gtab th{font-size:.72rem;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.inv-sheet{width:min(840px,100%)}
+.inv-wrap{border-radius:14px;overflow:hidden}
+.inv-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.inv-acts>*{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:inherit;padding:12px}
+.inv-acts .wa-btn{color:var(--wa-ink)}
+.pay-amt{display:flex;gap:8px}.pay-amt input{flex:1;font-size:1.3rem;font-weight:700}
+.pline{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;font-size:.86rem;border-bottom:1px solid var(--line);padding-bottom:6px}
+.switch{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:12px;padding:10px 12px}
+.switch b{display:block}.switch span{font-size:.78rem;color:var(--muted)}
+.sheet h2{display:flex;align-items:center;gap:8px}
+</style>
+<script src="../invoice/inv.js"></script>
 </head>
 <body>
 <header class="gut">
   <div class="wrap head">
     <div class="logo">Praavi Candles<small>Orders app · owner</small></div>
-    <nav class="views" id="tabs" aria-label="Sections" hidden><a href="#orders" id="tab-orders" aria-current="page">Orders</a><a href="#website" id="tab-site">Website</a></nav>
+    <nav class="views tabs6" id="tabs" aria-label="Sections" hidden><a href="#orders" data-v="orders" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='5' y='4' width='14' height='17' rx='2.5'/><path d='M9 3.5h6v3H9zM9 11.5h6M9 15.5h4'/></svg><span>Orders</span></a><a href="#all" data-v="all"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg><span>Total</span></a><a href="#invoices" data-v="inv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/></svg><span>Invoice</span></a><a href="#balance" data-v="bal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/></svg><span>Balance</span></a><a href="#stock" data-v="stock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/></svg><span>Stock</span></a><a href="#website" data-v="site"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17'/></svg><span>Website</span></a></nav>
     <button class="ghost out" id="logout" type="button" hidden>Logout</button>
   </div>
 </header>
@@ -295,7 +375,7 @@ body{margin:0}
       <button class="ghost" id="sb-refresh" type="button">Refresh</button>
     </div>
     <p class="note-box" id="sb-bar" hidden><span id="sb-msg"></span> <button class="ghost" id="sb-retry" type="button">మళ్ళీ ప్రయత్నించు</button></p>
-    <div class="kpis" id="kpis"></div>
+    <div class="tiles" id="kpis"></div>
     <div class="cols">
       <section class="panel" aria-label="Orders">
         <div class="toolbar">
@@ -334,6 +414,36 @@ body{margin:0}
 <input type="file" id="w-file-one" accept="image/*" hidden>
 <input type="file" id="w-file-many" accept="image/*" multiple hidden>
 <input type="file" id="w-file-csv" accept=".csv,text/csv,text/plain,text/comma-separated-values" hidden>
+<main id="view-all" class="gut" hidden><div class="wrap ax">
+  <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg></span><h1>Total orders<small>అన్ని ఆర్డర్లు · count, sales and money received</small></h1></div>
+  <div class="seg" id="all-per" role="group" aria-label="Period"></div>
+  <div class="ws-bar"><input type="search" id="all-q" placeholder="Search name, phone or order no" aria-label="Search orders">
+    <select id="all-st" aria-label="Status"><option value="">All statuses</option><option value="pending">Pending (not delivered)</option><option value="due">Balance due</option><option value="new">New</option><option value="making">Making</option><option value="ready">Ready</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></div>
+  <div class="stats" id="all-k"></div>
+  <div class="alist" id="all-list"></div>
+</div></main>
+<main id="view-inv" class="gut" hidden><div class="wrap ax">
+  <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/></svg></span><h1>Invoices<small>ఇన్వాయిస్‌లు · GST bills and monthly totals for GSTR-1</small></h1>
+    <select id="inv-mon" class="ghost" aria-label="Month"></select></div>
+  <div id="inv-gst"></div>
+  <div id="inv-pend"></div>
+  <div class="alist" id="inv-list"></div>
+  <div id="inv-set"></div>
+</div></main>
+<main id="view-bal" class="gut" hidden><div class="wrap ax">
+  <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/></svg></span><h1>Balance<small>బ్యాలెన్స్ · who still has to pay</small></h1></div>
+  <div class="stats" id="bal-k"></div>
+  <div class="ws-bar"><input type="search" id="bal-q" placeholder="Search customer or phone" aria-label="Search customers"></div>
+  <div class="alist" id="bal-list"></div>
+</div></main>
+<main id="view-stock" class="gut" hidden><div class="wrap ax">
+  <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/></svg></span><h1>Stock<small>స్టాక్ · each order lowers it, at 0 the website shows Out of stock</small></h1></div>
+  <div class="stats" id="st-k"></div>
+  <div class="seg" id="st-f" role="group" aria-label="Filter"></div>
+  <div class="ws-bar"><input type="search" id="st-q" placeholder="Search candle" aria-label="Search candles"></div>
+  <div class="alist" id="st-list"></div>
+  <p class="note-box">Tap + / − to change. Type a number to set it. A cancelled order puts its candles back. · ఆర్డర్ వస్తే స్టాక్ తగ్గుతుంది, cancel చేస్తే మళ్ళీ పెరుగుతుంది.</p>
+</div></main>
 <div class="savebar" id="w-savebar" hidden><div class="in"><b id="w-dirty">0 changes not saved</b><button class="ghost" type="button" id="w-discard">Discard</button><button class="primary" type="button" id="w-save">Save changes</button></div></div>
 
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -381,9 +491,6 @@ async function rpc(fn,args){
 }
 const ERR={bad:"Passcode తప్పు.",locked:"చాలా సార్లు తప్పు passcode వచ్చింది. 10 నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి."};
 const newCode=()=>"PC-W"+String(Date.now()).slice(-6);
-function show(v){$("#view-login").hidden=v!=="login";$("#view-orders").hidden=v!=="orders";$("#view-site").hidden=v!=="site";$("#logout").hidden=v==="login";$("#tabs").hidden=v==="login";
-  $("#tab-orders").toggleAttribute("aria-current",v==="orders");$("#tab-site").toggleAttribute("aria-current",v==="site");if(v==="orders")$("#tab-orders").setAttribute("aria-current","page");if(v==="site")$("#tab-site").setAttribute("aria-current","page");
-  if(typeof wBar==="function")wBar()}
 async function load(){
   if(api.busy)return;api.busy=true;
   try{
@@ -392,7 +499,7 @@ async function load(){
     store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
     api.err="";api.at=Date.now();
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
-  api.busy=false;renderDash();
+  api.busy=false;renderCurrent();
 }
 function startPolling(){if(!api.timer)api.timer=setInterval(()=>{if(!document.hidden)load()},30000)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&api.pass)load()});
@@ -403,7 +510,7 @@ async function login(){
   try{
     const j=await rpc("owner_orders",{p_pass:p});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
-    else{api.pass=p;setPass(p);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderDash();if(v==="site")wRender();wLoad(true);startPolling()}
+    else{api.pass=p;setPass(p);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);wLoad(true);aLoadCfg();startPolling()}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open చేయి";
 }
@@ -424,7 +531,7 @@ async function setStatus(o,status){
 }
 function boot(){
   api.pass=getPass();
-  if(api.pass){const v=viewFromHash();show(v);renderDash();if(v==="site")wRender();load();wLoad(true);startPolling()}else show("login");
+  if(api.pass){const v=viewFromHash();show(v);renderView(v);load();wLoad(true);aLoadCfg();startPolling()}else show("login");
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 
@@ -444,12 +551,7 @@ function renderDash(){
     $("#mode").className="mode"+(api.err?"":" live");
   $("#mode").textContent=api.err?"Offline · పాత data":"Live · "+(api.at?ago(api.at):"");
   $("#sb-bar").hidden=!api.err;$("#sb-msg").textContent=api.err;
-  $("#kpis").innerHTML=`
-    <div class="kpi"><b>${os.length}</b><span>మొత్తం orders · ఈరోజు ${todayN}</span></div>
-    <div class="kpi k-make"><b>${open.length}</b><span>తయారు చేయాలి (కొత్త ${cnt("new")} · తయారీలో ${cnt("making")})</span></div>
-    <div class="kpi k-ready"><b>${cnt("ready")}</b><span>Ready · ఇవ్వాలి</span></div>
-    <div class="kpi k-done"><b>${cnt("delivered")}</b><span>Delivered</span></div>
-    <div class="kpi k-money"><b>${rs(live.reduce((a,o)=>a+(+o.total||0),0))}</b><span>మొత్తం అమ్మకం (cancel తప్ప)</span></div>`;
+  dashTiles();
   // to make
   const agg={};open.forEach(o=>(o.items||[]).forEach(it=>{const k=it.id||it.name;agg[k]=agg[k]||{name:it.name,id:it.id,q:0};agg[k].q+=+it.qty||0}));
   const tm=Object.values(agg).sort((a,b)=>b.q-a.q);
@@ -474,7 +576,8 @@ function orderCard(o){
    <div class="o-meta"><span>${esc(ago(+o.createdAt||Date.now()))}</span>${ph?`<span>📞 ${esc(ph)}</span>`:""}${o.addr?`<span>${esc(o.addr)}</span>`:""}<span>${o.source==="whatsapp"?"WhatsApp నుంచి":o.source==="website"?"Website నుంచి":"Catalog నుంచి"}</span></div>
    <ul class="o-items">${(o.items||[]).map(it=>`<li>${esc(it.name)} × ${esc(it.qty)}</li>`).join("")}</ul>
    ${o.note?`<div class="o-meta">Note: ${esc(o.note)}</div>`:""}
-   <div class="o-foot"><span class="tot">${rs(o.total)}</span>
+   ${moneyRow(o)}
+   <div class="o-foot"><span class="tot">${rs(o.total)}</span>${acctBtns(o)}
     ${st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
     ${o.status==="ready"&&ph.length>=10?`<a class="act wa" href="${waLink("91"+ph.slice(-10),readyMsg)}" target="_blank" rel="noopener">Ready msg</a>`:""}
     ${o.status==="new"||o.status==="making"?`<button class="act link" type="button" data-cancel="${id}">Cancel</button>`:""}
@@ -565,7 +668,7 @@ async function wLoad(silent){
   }catch(e){W.err=e&&e.status===404?"The Website section is not switched on in the database yet.":"No internet, or the server did not answer. Try again."}
   W.busy=false;
   if(!silent||!$("#view-site").hidden)wRender();
-  if(!$("#view-orders").hidden)renderDash();
+  if($("#view-site").hidden)renderCurrent();
 }
 function wRender(){
   const e=$("#w-err");e.hidden=!W.err;e.textContent=W.err;
@@ -878,9 +981,252 @@ sh.addEventListener("click",e=>{if(sheetKind!=="bulk")return;const b=e.target.cl
 $("#w-file-many").addEventListener("change",e=>{if(e.target.files&&e.target.files.length)bulkAdd(e.target.files)});
 $("#w-file-csv").addEventListener("change",e=>{if(e.target.files&&e.target.files[0])bulkCSV(e.target.files[0])});
 window.addEventListener("beforeunload",e=>{if(dirtyN()||W.bulk.length){e.preventDefault();e.returnValue=""}});
-function viewFromHash(){return location.hash==="#website"?"site":"orders"}
-window.addEventListener("hashchange",()=>{if(!api.pass)return;const v=viewFromHash();show(v);if(v==="site"){wRender();if(!W.loaded)wLoad()}else renderDash()});
+window.addEventListener("hashchange",()=>{if(!api.pass)return;const v=viewFromHash();show(v);renderView(v,true)});
 
+
+/* ===== Accounts: top tiles, total orders, invoices, payments, balance, stock ===== */
+const PI=window.PraaviInvoice;
+const IC={"orders": "<rect x='5' y='4' width='14' height='17' rx='2.5'/><path d='M9 3.5h6v3H9zM9 11.5h6M9 15.5h4'/>", "all": "<path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/>", "inv": "<path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/>", "bal": "<rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/>", "stock": "<path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/>", "site": "<circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17'/>", "pending": "<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>", "today": "<rect x='3.5' y='5' width='17' height='15.5' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4'/><circle cx='12' cy='15' r='1.6'/>", "ready": "<path d='M3 7.5h11v8.5H3zM14 10.5h3.8l3.2 3v2.5h-7'/><circle cx='7' cy='18' r='1.8'/><circle cx='17' cy='18' r='1.8'/>", "warn": "<path d='M12 4 21 19.5H3z'/><path d='M12 10v4.5M12 17.2v.1'/>", "wa": "<path d='M4 20l1.3-3.8A8 8 0 1 1 8 19z'/><path d='M9 9.5c.3 2.3 2.2 4.4 4.6 5l1.3-1.3 2 .9'/>", "link": "<path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/>", "pdf": "<path d='M7 3h7l4 4v14H7z'/><path d='M14 3v4h4M10 13h5M10 16.5h5'/>"};
+const svg=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||""}</svg>`;
+const A={cfg:{gst_incl:true,addr:"Dimmidijola, Nandigam mandal, Srikakulam, Andhra Pradesh 532201",hsn:"3406"},view:"orders",per:"month",st:"",q:"",month:"",bq:"",sf:"all",sq:"",mode:"Cash",cnt:null,setIncl:null,nums:{}};
+const VIEWS=["orders","all","inv","bal","stock","site"];
+const HASH={orders:"orders",all:"all",invoices:"inv",balance:"bal",stock:"stock",website:"site"};
+const HREV={orders:"orders",all:"all",inv:"invoices",bal:"balance",stock:"stock",site:"website"};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const LOW=3;
+const istDay=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
+const invLink=o=>new URL("../invoice/",location.href).href+"?t="+encodeURIComponent(o.inv_token||"");
+const billable=o=>o.status!=="cancelled"&&(+o.total||0)>0;
+const dueOf=o=>billable(o)?PI.due(o,A.cfg.gst_incl):0;
+const paidOf=o=>+o.paid||0;
+const balOf=o=>billable(o)?Math.max(dueOf(o)-paidOf(o),0):0;
+const ph10=o=>String(o.phone||"").replace(/\D/g,"").slice(-10);
+const isLow=p=>p.qty!=null&&p.qty<=LOW;
+const stat=(n,l,c)=>`<div class="stat${c?" "+c:""}"><b>${n}</b><span>${l}</span></div>`;
+const INV_ERR={cancelled:"This order is cancelled.",zero:"This order has no amount.",gstin:"GSTIN looks wrong (15 letters and numbers).",missing:"Order not found. Refresh.",bad:"Passcode is wrong. Log in again.",locked:"Too many wrong passcodes. Wait 10 minutes."};
+
+function show(v){$("#view-login").hidden=v!=="login";VIEWS.forEach(x=>{const el=$("#view-"+x);if(el)el.hidden=v!==x});
+  $("#logout").hidden=v==="login";$("#tabs").hidden=v==="login";
+  document.querySelectorAll("#tabs a").forEach(a=>{if(a.dataset.v===v)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+  if(v!=="login")A.view=v;if(typeof wBar==="function")wBar()}
+function viewFromHash(){return HASH[location.hash.slice(1)]||"orders"}
+function renderView(v,nav){A.view=v;
+  if(v==="orders")renderDash();else if(v==="site"){wRender();if(nav&&!W.loaded)wLoad()}
+  else if(v==="all")rAll();else if(v==="inv")rInv();else if(v==="bal")rBal();
+  else if(v==="stock"){rStock(true);if(nav&&!W.loaded)wLoad(true)}}
+function renderCurrent(){if(api.pass&&A.view!=="site")renderView(A.view)}
+function goTo(v){const h=HREV[v]||"orders";if(location.hash==="#"+h){show(v);renderView(v,true)}else location.hash=h;window.scrollTo(0,0)}
+async function aLoadCfg(){try{const j=await rpc("owner_invoice_cfg",{p_pass:api.pass});if(j&&j.ok&&j.data){A.cfg=j.data;renderCurrent()}}catch(e){}}
+
+/* count-up for tile numbers */
+function countUp(el,to,fmt){const from=A.nums[el.dataset.k];A.nums[el.dataset.k]=to;
+  if(from===undefined||from===to||matchMedia("(prefers-reduced-motion: reduce)").matches){el.textContent=fmt(to);return}
+  const t0=performance.now(),d=500;(function f(t){const k=Math.min((t-t0)/d,1),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(from+(to-from)*e));if(k<1)requestAnimationFrame(f)})(t0)}
+function dashTiles(){
+  const os=store.orders,td=istDay(Date.now());
+  const today=os.filter(o=>istDay(+o.createdAt)===td&&o.status!=="cancelled");
+  const pend=os.filter(o=>o.status==="new"||o.status==="making"||o.status==="ready").length;
+  const ready=os.filter(o=>o.status==="ready").length;
+  const bal=os.reduce((a,o)=>a+balOf(o),0);
+  const low=W.loaded?W.products.filter(p=>p.active!==false&&isLow(p)).length:null;
+  const t=(cls,go,ic,k,n,l)=>`<button type="button" class="tile ${cls}" data-go="${go}"><i>${svg(ic)}</i><b data-k="${k}" data-n="${n}">${n}</b><span>${l}</span></button>`;
+  const dd=new Date();
+  $("#kpis").innerHTML=t("t-today","all:today","today","today",today.length,`Today's orders · ఈరోజు ఆర్డర్లు · ${dd.getDate()} ${MON[dd.getMonth()]}`)
+   +t("t-pend","all:pending","pending","pend",pend,"Pending · పెండింగ్")
+   +t("t-ready","orders:ready","ready","ready",ready,"Ready to deliver · ఇవ్వాలి")
+   +t("t-bal","bal","bal","bal",bal,"Balance due · రావాల్సింది")
+   +t("t-low","stock:low","warn","low",low==null?"–":low,"Low stock · తక్కువ స్టాక్");
+  $("#kpis").querySelectorAll("b[data-k]").forEach(b=>{const n=+b.dataset.n;if(isFinite(n)&&b.dataset.n!=="–")countUp(b,n,b.dataset.k==="bal"?rs:String)});
+}
+function moneyRow(o){if(!billable(o))return"";const d=dueOf(o),p=paidOf(o),b=Math.max(d-p,0);
+  return `<div class="o-money">${o.inv_no?`<span class="pill p-inv">${esc(o.inv_no)}</span>`:""}${d!==+o.total?`<span class="pill p-inv">Bill ${rs(d)} with GST</span>`:""}${p?`<span class="pill p-paid">Paid ${rs(p)}</span>`:""}${b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Fully paid</span>`}</div>`}
+function acctBtns(o){if(!billable(o))return"";const c=esc(o.code);
+  return `<button class="act alt" type="button" data-inv="${c}">${svg("inv")}Invoice</button><button class="act alt" type="button" data-pay="${c}">${svg("bal")}Payment</button>`}
+
+/* ---- Total orders ---- */
+const PER=[["today","Today"],["7d","7 days"],["month","This month"],["last","Last month"],["all","All time"]];
+function inPer(o,k){const d=istDay(+o.createdAt),td=istDay(Date.now());
+  if(k==="today")return d===td;if(k==="7d")return d>=istDay(Date.now()-6*864e5);
+  if(k==="month")return d.slice(0,7)===td.slice(0,7);
+  if(k==="last"){const n=new Date();const lm=new Date(n.getFullYear(),n.getMonth()-1,15);return d.slice(0,7)===istDay(lm.getTime()).slice(0,7)}return true}
+function arow(o){const d=new Date(+o.createdAt),st=STATUS[o.status]||STATUS.new,b=balOf(o),its=o.items||[];
+  return `<article class="arow s-${esc(o.status)}"><div class="dt"><b>${d.getDate()}</b>${MON[d.getMonth()]}</div>
+   <div><div class="who">${esc(o.name||"Customer")}<small>${esc(o.code)}</small></div><div class="it">${its.length?esc(its.map(i=>i.name+" ×"+i.qty).join(", ")):esc(o.note||"Custom request")}</div></div>
+   <div class="r"><b>${rs(dueOf(o)||o.total)}</b><span class="pill p-${esc(o.status)}">${esc(st.te)}</span>${billable(o)?(b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Paid</span>`):""}</div>
+   ${billable(o)?`<div class="btns"><button class="act alt" type="button" data-inv="${esc(o.code)}">${svg("inv")}${o.inv_no?esc(o.inv_no):"Invoice"}</button><button class="act alt" type="button" data-pay="${esc(o.code)}">${svg("bal")}Payment</button></div>`:""}</article>`}
+function rAll(){
+  $("#all-per").innerHTML=PER.map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${k===A.per}">${l}</button>`).join("");
+  if(document.activeElement!==$("#all-q"))$("#all-q").value=A.q;$("#all-st").value=A.st;
+  const q=A.q.trim().toLowerCase();
+  const L=store.orders.filter(o=>inPer(o,A.per)&&(!A.st||(A.st==="pending"?["new","making","ready"].includes(o.status):A.st==="due"?balOf(o)>0:o.status===A.st))
+    &&(!q||((o.name||"")+" "+(o.phone||"")+" "+o.code+" "+(o.inv_no||"")).toLowerCase().includes(q)));
+  const live=L.filter(o=>o.status!=="cancelled");
+  const pcs=live.reduce((a,o)=>a+(o.items||[]).reduce((s,i)=>s+(+i.qty||0),0),0);
+  $("#all-k").innerHTML=stat(L.length,"Orders · ఆర్డర్లు")+stat(pcs,"Candles · క్యాండిల్స్")+stat(rs(live.reduce((a,o)=>a+dueOf(o),0)),"Sales · అమ్మకం")
+    +stat(rs(live.reduce((a,o)=>a+paidOf(o),0)),"Received · వచ్చింది")+stat(rs(live.reduce((a,o)=>a+balOf(o),0)),"Balance · రావాలి","hl");
+  $("#all-list").innerHTML=L.length?L.map(arow).join(""):`<div class="empty">No orders here. · ఈ ఫిల్టర్‌లో ఆర్డర్లు లేవు.</div>`;
+}
+
+/* ---- Invoice sheet ---- */
+function invData(o,state){return Object.assign({},o,{buyer_state:state||o.buyer_state,gst_incl:o.inv_no?o.inv_gst_incl!==false:A.cfg.gst_incl,seller_addr:A.cfg.addr,hsn:A.cfg.hsn})}
+function openInv(code){const o=findOrder(code);if(!o)return;A.invCode=o.code;
+  if(!o.inv_no){A.invState=o.buyer_state&&o.buyer_state!=="Andhra Pradesh"?o.buyer_state:PI.guessState(o.addr);A.invGstin=o.buyer_gstin||""}
+  openSheet("inv",invSheetHTML());$("#sheet").classList.add("inv-sheet")}
+function invSheetHTML(){const o=findOrder(A.invCode);if(!o)return"";const ph=ph10(o);
+  const head=`<div class="sheet-head"><h2>${svg("inv")} Invoice <span class="te">ఇన్వాయిస్</span></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>`;
+  if(!o.inv_no)return head+`<div class="field"><label for="i-st">Customer's state <span class="te">కస్టమర్ రాష్ట్రం</span></label><select id="i-st">${PI.STATES.map(([n])=>`<option${n===A.invState?" selected":""}>${esc(n)}</option>`).join("")}</select></div>
+   <div class="field"><label for="i-gst">Customer GSTIN <span class="te">ఉంటే మాత్రమే · optional</span></label><input id="i-gst" maxlength="15" value="${esc(A.invGstin)}" placeholder="Only for business buyers" autocapitalize="characters" spellcheck="false"></div>
+   <p class="hint">Andhra Pradesh: CGST + SGST. Other states: IGST. ${A.cfg.gst_incl?"Prices include GST.":"GST is added on top of the price."} Change this in Invoice → Settings.</p>
+   <div class="inv-wrap" id="i-prev">${PI.html(invData(o,A.invState))}</div>
+   <p class="hint">The invoice number is given once and can't be changed. · నంబర్ ఒక్కసారే వస్తుంది, తర్వాత మారదు.</p>
+   <button class="primary big" type="button" id="i-make">Create invoice · ఇన్వాయిస్ చేయి</button>`;
+  const link=invLink(o),msg=`నమస్తే ${o.name||""}, మీ Praavi Candles invoice ${o.inv_no} (${rs(dueOf(o))}):\n${link}\nధన్యవాదాలు!`;
+  return head+`<div class="inv-acts">${ph.length===10?`<a class="wa-btn" href="${waLink("91"+ph,msg)}" target="_blank" rel="noopener">${svg("wa")}Send on WhatsApp</a>`:""}<a class="ghost" href="${esc(link)}" target="_blank" rel="noopener">${svg("pdf")}Open · Save PDF</a><button class="ghost" type="button" id="i-copy">${svg("link")}Copy link</button></div>
+   <div class="inv-wrap">${PI.html(invData(o))}</div>
+   <p class="hint">The customer's link always shows this invoice with the latest paid amount. · లింక్ ఓపెన్ చేస్తే ఇదే బిల్లు కనిపిస్తుంది.</p>`}
+async function makeInv(btn){const o=findOrder(A.invCode);if(!o)return;const g=($("#i-gst").value||"").replace(/\s/g,"").toUpperCase();
+  if(g&&!/^[0-9]{2}[A-Z0-9]{13}$/.test(g)){toast(INV_ERR.gstin);return}
+  btn.disabled=true;btn.textContent="Creating…";
+  try{const j=await rpc("owner_make_invoice",{p_pass:api.pass,p_code:o.code,p_state:A.invState,p_gstin:g});
+    if(!j.ok){toast(INV_ERR[j.err]||"Could not create. Try again.");btn.disabled=false;btn.textContent="Create invoice · ఇన్వాయిస్ చేయి";return}
+    await load();if(sheetKind==="inv")$("#sheet").innerHTML=invSheetHTML();toast("Invoice "+j.inv_no+" ready")}
+  catch(e){toast("No internet. Try again.");btn.disabled=false;btn.textContent="Create invoice · ఇన్వాయిస్ చేయి"}}
+function copyText(t){const ok=()=>toast("Copied");if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(ok,()=>fb());else fb();
+  function fb(){const a=document.createElement("textarea");a.value=t;document.body.appendChild(a);a.select();try{document.execCommand("copy");ok()}catch(e){toast("Could not copy")}a.remove()}}
+
+/* ---- Payment sheet ---- */
+const MODES=["Cash","UPI","Bank","Meesho","Other"];
+function openPay(code){const o=findOrder(code);if(!o)return;A.payCode=o.code;openSheet("pay",paySheetHTML())}
+function paySheetHTML(){const o=findOrder(A.payCode);if(!o)return"";const d=dueOf(o),p=paidOf(o),b=Math.max(d-p,0),td=istDay(Date.now());
+  return `<div class="sheet-head"><h2>${svg("bal")} Payment <span class="te">పేమెంట్</span></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <p class="small"><b>${esc(o.name||"Customer")}</b> · ${esc(o.code)}${o.inv_no?" · "+esc(o.inv_no):""}</p>
+  <div class="stats">${stat(rs(d),"Bill · బిల్లు")}${stat(rs(p),"Paid · వచ్చింది")}${stat(rs(b),"Balance · రావాలి","hl")}</div>
+  ${b>0?`<div class="field"><label for="y-amt">Amount received ₹ <span class="te">వచ్చిన డబ్బు</span></label><div class="pay-amt"><input id="y-amt" type="number" inputmode="numeric" min="1" step="1" value="${b}"><button class="ghost" type="button" id="y-full" data-amt="${b}">Full ${rs(b)}</button></div></div>
+  <div class="field"><label>Paid by <span class="te">ఎలా వచ్చింది</span></label><div class="chips" style="padding:0;flex-wrap:wrap">${MODES.map(m=>`<button type="button" data-ymode="${m}" aria-pressed="${m===A.mode}">${m}</button>`).join("")}</div></div>
+  <div class="field"><label for="y-date">Date <span class="te">తేదీ</span></label><input id="y-date" type="date" value="${td}" max="${td}"></div>
+  <button class="primary big" type="button" id="y-save">Save payment · సేవ్ చేయి</button>`:`<p class="note-box">This order is fully paid. · పూర్తిగా చెల్లించారు.</p>`}
+  ${(o.payments||[]).length?`<div class="card2"><h2>Payments received</h2>${o.payments.map(x=>`<div class="pline"><span>${esc(PI.date(x.date))}</span><span>${esc(x.mode)}</span><b>${rs(x.amt)}</b><button class="act link" type="button" data-yrm="${esc(x.id)}">Remove</button></div>`).join("")}</div>`:""}`}
+async function savePay(btn){const o=findOrder(A.payCode);if(!o)return;const amt=Math.round(+$("#y-amt").value||0);if(amt<1){toast("Type the amount.");return}
+  btn.disabled=true;btn.textContent="Saving…";
+  try{const j=await rpc("owner_add_payment",{p_pass:api.pass,p_code:o.code,p_amt:amt,p_mode:A.mode,p_date:$("#y-date").value||null});if(!j.ok)throw j;
+    await load();toast(rs(amt)+" saved · సేవ్ అయింది");if(sheetKind==="pay")$("#sheet").innerHTML=paySheetHTML()}
+  catch(e){toast("Could not save. Try again.");btn.disabled=false;btn.textContent="Save payment · సేవ్ చేయి"}}
+async function removePay(b){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Sure?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Remove"}},3000);return}
+  try{const j=await rpc("owner_remove_payment",{p_pass:api.pass,p_code:A.payCode,p_id:b.dataset.yrm});if(!j.ok)throw j;await load();if(sheetKind==="pay")$("#sheet").innerHTML=paySheetHTML()}catch(e){toast("Could not remove. Try again.")}}
+
+/* ---- Invoices page ---- */
+function invCalc(o){return PI.calc({items:o.items,buyer_state:o.buyer_state,gst_incl:o.inv_gst_incl!==false})}
+const m2=n=>Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+function rInv(){
+  const all=store.orders.filter(o=>o.inv_no),cur=istDay(Date.now()).slice(0,7);
+  const months=[...new Set([cur,...all.map(o=>String(o.inv_date).slice(0,7))])].sort().reverse();
+  if(!months.includes(A.month))A.month=months[0];
+  $("#inv-mon").innerHTML=months.map(k=>`<option value="${k}"${k===A.month?" selected":""}>${MON[+k.slice(5)-1]} ${k.slice(0,4)}</option>`).join("");
+  const M=all.filter(o=>String(o.inv_date).slice(0,7)===A.month).sort((a,b)=>natCmp(a.inv_no,b.inv_no));
+  const live=M.filter(o=>o.status!=="cancelled"),S={n:live.length,tx:0,c:0,s:0,i:0,t:0,q:0},BY={};
+  live.forEach(o=>{const c=invCalc(o);S.tx+=c.taxable;S.c+=c.cgst;S.s+=c.sgst;S.i+=c.igst;S.t+=c.grand;S.q+=c.qty;
+    const k=o.buyer_state||"Andhra Pradesh";BY[k]=BY[k]||{n:0,tx:0,tax:0,t:0};BY[k].n++;BY[k].tx+=c.taxable;BY[k].tax+=c.tax;BY[k].t+=c.grand});
+  const mlab=MON[+A.month.slice(5)-1]+" "+A.month.slice(0,4),cx=M.length-live.length;
+  A.gstText=`Praavi Candles · GSTR-1 summary · ${mlab}\nInvoices: ${S.n}${S.n?` (${live[0].inv_no} to ${live[live.length-1].inv_no})`:""}\nTaxable: ${m2(S.tx)}\nCGST: ${m2(S.c)}  SGST: ${m2(S.s)}  IGST: ${m2(S.i)}\nTotal: ${m2(S.t)}\nHSN ${A.cfg.hsn}, ${S.q} NOS, 5%\n`+Object.entries(BY).map(([k,v])=>`${k} (${PI.stCode(k)}): ${v.n} inv, taxable ${m2(v.tx)}, tax ${m2(v.tax)}`).join("\n");
+  $("#inv-gst").innerHTML=`<div class="card2"><h2>For GSTR-1 · ${mlab}</h2>
+   <div class="stats">${stat(S.n,"Invoices")}${stat("₹"+m2(S.tx),"Taxable value")}${S.i?stat("₹"+m2(S.i),"IGST"):""}${stat("₹"+m2(S.c),"CGST")}${stat("₹"+m2(S.s),"SGST")}${stat(rs(S.t),"Total billed","hl")}</div>
+   ${S.n?`<p class="small">Serial numbers: <b>${esc(live[0].inv_no)}</b> to <b>${esc(live[live.length-1].inv_no)}</b> · HSN ${esc(A.cfg.hsn)} · ${S.q} NOS</p>
+   <table class="gtab"><thead><tr><th>Place of supply</th><th>Inv</th><th>Taxable</th><th>Tax</th></tr></thead><tbody>${Object.entries(BY).map(([k,v])=>`<tr><td>${esc(k)} (${PI.stCode(k)})</td><td>${v.n}</td><td>${m2(v.tx)}</td><td>${m2(v.tax)}</td></tr>`).join("")}</tbody></table>`:`<p class="small">No invoices in this month yet.</p>`}
+   ${cx?`<p class="err">${cx} invoice(s) here belong to cancelled orders and are left out of the totals.</p>`:""}
+   <div class="ws-bar"><button class="ghost" type="button" id="inv-copy">${svg("link")}Copy summary</button><span class="hint">Only sales from this app. Meesho sales are separate.</span></div></div>`;
+  const pend=store.orders.filter(o=>billable(o)&&!o.inv_no);
+  $("#inv-pend").innerHTML=pend.length?`<div class="card2"><h2>Orders without invoice · ${pend.length}</h2><p class="hint">బిల్లు ఇంకా చేయని ఆర్డర్లు. Tap to make the invoice.</p><div class="alist">${pend.slice(0,8).map(arow).join("")}</div></div>`:"";
+  $("#inv-list").innerHTML=M.length?`<h2 style="font-size:1.1rem">Invoices in ${mlab}</h2>`+M.slice().reverse().map(o=>{const c=invCalc(o);return `<article class="arow${o.status==="cancelled"?" s-cancelled":""}"><div class="dt"><b>${+String(o.inv_date).slice(8,10)}</b>${MON[+String(o.inv_date).slice(5,7)-1]}</div>
+     <div><div class="who">${esc(o.inv_no)}<small>${esc(o.name||"")}</small></div><div class="it">${esc(o.buyer_state)} · ${c.inter?"IGST":"CGST+SGST"} ₹${m2(c.tax)}${o.status==="cancelled"?" · Cancelled order":""}</div></div>
+     <div class="r"><b>${rs(c.grand)}</b>${balOf(o)?`<span class="pill p-due">Due ${rs(balOf(o))}</span>`:o.status!=="cancelled"?`<span class="pill p-paid">Paid</span>`:""}</div>
+     <div class="btns"><button class="act alt" type="button" data-inv="${esc(o.code)}">${svg("pdf")}View · Send</button></div></article>`}).join(""):"";
+  const f=document.activeElement;if(f&&f.closest&&f.closest("#inv-set"))return;
+  const inc=A.setIncl===null?A.cfg.gst_incl!==false:A.setIncl;
+  $("#inv-set").innerHTML=`<div class="card2"><h2>Invoice settings · సెట్టింగ్స్</h2>
+   <div class="switch"><div><b>Prices include GST · ధరల్లో GST కలిసి ఉంది</b><span>${inc?"₹100 candle → bill ₹100 (₹95.24 + ₹4.76 GST)":"₹100 candle → bill ₹105 (₹100 + ₹5 GST)"}</span></div><button type="button" class="tog" id="set-incl" aria-pressed="${inc}"><i></i>${inc?"Yes":"No"}</button></div>
+   <div class="field"><label for="set-addr">Business address on invoice</label><textarea id="set-addr" maxlength="200">${esc(A.cfg.addr||"")}</textarea></div>
+   <div class="field"><label for="set-hsn">HSN code</label><input id="set-hsn" inputmode="numeric" maxlength="8" value="${esc(A.cfg.hsn||"3406")}"></div>
+   <p class="hint">Changes apply to new invoices only. Old invoices stay as they were made.</p>
+   <button class="primary" type="button" id="set-save">Save settings</button></div>`}
+async function saveCfg(b){const hsn=$("#set-hsn").value.trim();if(!/^\d{4,8}$/.test(hsn)){toast("HSN should be 4 to 8 numbers.");return}
+  b.disabled=true;try{const j=await rpc("owner_save_invoice_cfg",{p_pass:api.pass,p_gst_incl:A.setIncl===null?A.cfg.gst_incl!==false:A.setIncl,p_addr:$("#set-addr").value.trim(),p_hsn:hsn});if(!j.ok)throw j;
+    A.setIncl=null;b.blur();await aLoadCfg();toast("Saved · సేవ్ అయింది")}catch(e){toast("Could not save. Try again.")}b.disabled=false}
+
+/* ---- Balance page ---- */
+function rBal(){
+  const L=store.orders.filter(billable);
+  $("#bal-k").innerHTML=stat(rs(L.reduce((a,o)=>a+dueOf(o),0)),"Billed · మొత్తం బిల్లు")+stat(rs(L.reduce((a,o)=>a+paidOf(o),0)),"Received · వచ్చింది")+stat(rs(L.reduce((a,o)=>a+balOf(o),0)),"Balance due · రావాల్సింది","hl");
+  const G={};L.forEach(o=>{const k=ph10(o)||"n:"+String(o.name||"").trim().toLowerCase();const g=G[k]=G[k]||{name:o.name||"Customer",ph:ph10(o),os:[],due:0};g.os.push(o);g.due+=balOf(o)});
+  const q=A.bq.trim().toLowerCase(),all=Object.values(G);
+  const dueG=all.filter(g=>g.due>0&&(!q||(g.name+" "+g.ph).toLowerCase().includes(q))).sort((a,b)=>b.due-a.due);
+  const paidN=all.filter(g=>!g.due).length;
+  $("#bal-list").innerHTML=(dueG.length?dueG.map(g=>{const dos=g.os.filter(o=>balOf(o)>0);
+    const msg=`నమస్తే ${g.name}, Praavi Candles నుంచి. మీ order ${dos.map(o=>o.code).join(", ")} కి ఇంకా ${rs(g.due)} బ్యాలెన్స్ ఉంది. వీలైనప్పుడు పంపండి. ధన్యవాదాలు!`;
+    return `<article class="arow"><div class="av">${esc(String(g.name).trim().charAt(0).toUpperCase()||"?")}</div>
+     <div><div class="who">${esc(g.name)}</div><div class="it">${g.ph?esc(g.ph)+" · ":""}${dos.length} order${dos.length>1?"s":""} due</div></div>
+     <div class="r"><b class="due">${rs(g.due)}</b></div>
+     <div class="btns">${g.ph?`<a class="act wa" href="${waLink("91"+g.ph,msg)}" target="_blank" rel="noopener">${svg("wa")}Remind</a>`:""}${dos.map(o=>`<button class="act alt" type="button" data-pay="${esc(o.code)}">${svg("bal")}${dos.length>1?esc(o.code)+" · "+rs(balOf(o)):"Add payment"}</button>`).join("")}</div></article>`}).join("")
+    :`<div class="empty"><b>No balance due 🎉</b><span>Everyone has paid. · అందరూ చెల్లించారు.</span></div>`)
+    +(paidN?`<p class="hint">${paidN} customer${paidN>1?"s":""} fully paid.</p>`:"")}
+
+/* ---- Stock page ---- */
+const SF=[["all","All"],["low","Low"],["out","Out"],["none","Not counted"]];
+const SQ={};
+function rStock(force){
+  if(!force){const f=document.activeElement;if(f&&f.closest&&f.closest("#st-list"))return}
+  $("#st-f").innerHTML=SF.map(([k,l])=>`<button type="button" data-sf="${k}" aria-pressed="${k===A.sf}">${l}</button>`).join("");
+  if(!W.loaded){$("#st-k").innerHTML="";$("#st-list").innerHTML=`<div class="empty">${esc(W.err||"Loading… · లోడ్ అవుతోంది")}</div>`;return}
+  const P=W.products,cnt=P.filter(p=>p.qty!=null);
+  $("#st-k").innerHTML=stat(cnt.reduce((a,p)=>a+p.qty,0),"Pieces in stock · మొత్తం")+stat(cnt.length+" / "+P.length,"Candles counted")+stat(P.filter(p=>p.qty>0&&p.qty<=LOW).length,"Low (3 or less)")+stat(P.filter(p=>p.qty===0||(p.qty==null&&p.stock===false)).length,"Out of stock","hl");
+  const q=A.sq.trim().toLowerCase();
+  const L=P.filter(p=>(A.sf==="all"||(A.sf==="low"&&p.qty>0&&p.qty<=LOW)||(A.sf==="out"&&(p.qty===0||(p.qty==null&&p.stock===false)))||(A.sf==="none"&&p.qty==null))&&(!q||(p.name+" "+p.cat).toLowerCase().includes(q)))
+    .sort((a,b)=>(a.qty==null?1e9:a.qty)-(b.qty==null?1e9:b.qty)||a.id-b.id);
+  $("#st-list").innerHTML=L.length?L.map(p=>{const out=p.qty===0||(p.qty==null&&p.stock===false);
+    const pill=out?`<span class="pill p-due">Out of stock</span>`:p.qty!=null&&p.qty<=LOW?`<span class="pill p-low">Low</span>`:p.qty==null?`<span class="pill p-inv">Not counted</span>`:"";
+    const ctl=p.qty!=null?`<div class="qstep"><button type="button" data-sadd="-1" aria-label="One less">−</button><input type="number" inputmode="numeric" min="0" value="${p.qty}" data-sset aria-label="Stock of ${esc(p.name)}"><button type="button" data-sadd="1" aria-label="One more">+</button></div>`
+      :A.cnt===p.id?`<input class="cnt-in" type="number" inputmode="numeric" min="0" placeholder="How many?" data-sset aria-label="How many ${esc(p.name)}">`:`<button class="ghost" type="button" data-scount="${p.id}">Count it</button>`;
+    return `<article class="arow" data-sid="${p.id}"><span class="th">${wThumb(p.img)}</span><div><div class="who">${esc(p.name)}</div><div class="it">${rs(p.price)} · ${esc(p.cat)}${p.active===false?" · hidden":""}</div>${pill}</div><div class="r">${ctl}</div></article>`}).join("")
+    :`<div class="empty">Nothing here. · ఇక్కడ ఏమీ లేవు.</div>`;
+  if(A.cnt!=null){const i=document.querySelector(`[data-sid="${A.cnt}"] .cnt-in`);if(i)i.focus()}
+}
+function stockAdd(id,d){const p=W.products.find(x=>x.id===id);if(!p||p.qty==null)return;p.qty=Math.max(p.qty+d,0);p.stock=p.qty>0;
+  const i=document.querySelector(`[data-sid="${id}"] [data-sset]`);if(i)i.value=p.qty;
+  const s=SQ[id]||(SQ[id]={d:0,t:0});s.d+=d;clearTimeout(s.t);s.t=setTimeout(()=>flushStock(id),700)}
+async function flushStock(id){const s=SQ[id];if(!s||!s.d)return;const d=s.d;s.d=0;
+  try{const j=await rpc("owner_set_stock",{p_pass:api.pass,p_id:id,p_qty:d,p_add:true});if(!j.ok)throw j;applyStock(id,j)}catch(e){toast("Stock not saved. Check internet.");wLoad(true)}}
+async function stockSet(id,v){const q=String(v).trim()===""?null:Math.max(Math.round(+v),0);if(q==null||!isFinite(q))return;
+  try{const j=await rpc("owner_set_stock",{p_pass:api.pass,p_id:id,p_qty:q,p_add:false});if(!j.ok)throw j;A.cnt=null;applyStock(id,j);toast("Stock "+q+" saved")}catch(e){toast("Stock not saved. Check internet.")}}
+function applyStock(id,j){const p=W.products.find(x=>x.id===id);if(p){p.qty=j.qty;p.stock=j.in_stock}if(A.view==="stock")rStock(true)}
+
+/* ---- events ---- */
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.go){const [v,arg]=d.go.split(":");if(v==="all"){A.per=arg==="today"?"today":"all";A.st=arg==="pending"?"pending":""}
+    if(v==="orders"&&arg){filter=arg;renderDash();const el=$("#orders");if(el)el.scrollIntoView({behavior:"smooth"});return}
+    if(v==="stock")A.sf=arg||"all";goTo(v);return}
+  if(d.inv){openInv(d.inv);return}
+  if(d.pay){openPay(d.pay);return}
+  if(b.id==="i-make"){makeInv(b);return}
+  if(b.id==="i-copy"){const o=findOrder(A.invCode);if(o)copyText(invLink(o));return}
+  if(b.id==="y-full"){$("#y-amt").value=d.amt;return}
+  if(d.ymode){A.mode=d.ymode;document.querySelectorAll("[data-ymode]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));return}
+  if(b.id==="y-save"){savePay(b);return}
+  if(d.yrm){removePay(b);return}
+  if(d.per){A.per=d.per;rAll();return}
+  if(d.sf){A.sf=d.sf;rStock(true);return}
+  if(d.sadd){const r=b.closest("[data-sid]");if(r)stockAdd(+r.dataset.sid,+d.sadd);return}
+  if(d.scount){A.cnt=+d.scount;rStock(true);return}
+  if(b.id==="set-incl"){A.setIncl=!(A.setIncl===null?A.cfg.gst_incl!==false:A.setIncl);const f=document.activeElement;if(f)f.blur();rInv();return}
+  if(b.id==="set-save"){saveCfg(b);return}
+  if(b.id==="inv-copy"){copyText(A.gstText||"");return}
+});
+document.addEventListener("input",e=>{const t=e.target;
+  if(t.id==="all-q"){A.q=t.value;rAll()}else if(t.id==="bal-q"){A.bq=t.value;rBal()}else if(t.id==="st-q"){A.sq=t.value;rStock(true)}
+  else if(t.id==="i-gst")A.invGstin=t.value});
+document.addEventListener("change",e=>{const t=e.target;
+  if(t.id==="all-st"){A.st=t.value;rAll()}else if(t.id==="inv-mon"){A.month=t.value;rInv()}
+  else if(t.id==="i-st"){A.invState=t.value;const o=findOrder(A.invCode);if(o)$("#i-prev").innerHTML=PI.html(invData(o,A.invState))}
+  else if(t.dataset&&t.dataset.sset!==undefined){const r=t.closest("[data-sid]");if(r)stockSet(+r.dataset.sid,t.value)}});
+document.addEventListener("focusout",e=>{const t=e.target;if(t.classList&&t.classList.contains("cnt-in")&&!t.value)setTimeout(()=>{if(A.cnt!=null&&!document.activeElement.classList.contains("cnt-in")){A.cnt=null;rStock(true)}},150)});
 
 boot();
 })();
