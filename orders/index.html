@@ -180,11 +180,90 @@ body{margin:0}
 .login input{font-size:1.25rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
 .head .out{margin-left:auto;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.55)}
 </style>
+<style>
+/* ---------- Website section (products, bulk add, categories, site text) ---------- */
+.head .views{order:3}
+@media (max-width:560px){.head .views{order:5;width:100%;justify-content:center}.head .views a{flex:1;text-align:center}}
+.ws{padding-block:16px 120px;display:grid;gap:14px}
+.ws-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ws-top h1{font-size:1.5rem;flex:1;min-width:0}
+.ws-top h1 small{display:block;font-family:var(--f-body);font-size:.78rem;font-weight:500;color:var(--muted)}
+.seg{display:flex;gap:6px;background:var(--surface);border-radius:12px;padding:4px;box-shadow:var(--shadow);overflow-x:auto}
+.seg button{flex:1;padding:9px 12px;border-radius:9px;font-weight:700;font-size:.88rem;white-space:nowrap;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink)}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--amber);color:#1B110C}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .seg button[aria-pressed="true"]{background:var(--amber);color:#1B110C}}
+.ws-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ws-bar input[type=search],.ws-bar select{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0}
+.ws-bar input[type=search]{flex:1 1 200px}
+.ws-stats{display:flex;gap:8px;flex-wrap:wrap;font-size:.78rem;color:var(--muted)}
+.ws-stats span{background:var(--surface);border-radius:999px;padding:3px 10px;box-shadow:var(--shadow)}
+.plist{display:grid;gap:10px}
+.prow{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:10px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;border-left:5px solid transparent}
+.prow.dirty{border-left-color:var(--amber)}
+.prow.off{opacity:.62}
+.prow .ph2{width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--surface-2);position:relative;display:grid;place-items:center;color:var(--amber)}
+.prow .ph2 img{width:100%;height:100%;object-fit:cover;display:block}
+.prow .ph2 .chg{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.55);color:#fff;font-size:.66rem;font-weight:700;padding:2px 0;text-align:center}
+.prow .f{display:grid;gap:8px;min-width:0}
+.prow .r1{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px}
+.prow .r2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.prow input[type=text],.prow input[type=number],.prow select,.prow textarea,.brow input,.brow select,.brow textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0}
+.prow .r2 select{flex:1 1 160px;width:auto}
+.money{position:relative}.money span{position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:700}
+.money input{padding-left:24px!important;font-weight:700;font-variant-numeric:tabular-nums}
+.tog{display:inline-flex;align-items:center;gap:8px;font-size:.8rem;font-weight:700;padding:6px 10px 6px 6px;border-radius:999px;border:1px solid var(--line);background:var(--bg);user-select:none}
+.tog i{width:34px;height:20px;border-radius:999px;background:#c9c0c5;position:relative;transition:.15s;flex:none}
+.tog i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s}
+.tog[aria-pressed="true"] i{background:var(--st-ready)}
+.tog[aria-pressed="true"] i::after{left:16px}
+.tog.stock[aria-pressed="false"]{color:var(--st-cancel);border-color:var(--st-cancel-bg);background:var(--st-cancel-bg)}
+.more{font-size:.8rem}
+.more summary{cursor:pointer;color:var(--muted);font-weight:600}
+.more .mg{display:grid;gap:8px;margin-top:8px;grid-template-columns:minmax(0,1fr) 140px}
+@media (max-width:520px){.more .mg{grid-template-columns:minmax(0,1fr)}.prow{grid-template-columns:64px minmax(0,1fr)}.prow .ph2{width:64px;height:64px}.prow .r1{grid-template-columns:minmax(0,1fr) 92px}}
+.savebar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--fg);color:var(--bg);padding:12px max(16px,env(safe-area-inset-left,0px)) calc(12px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 20px rgba(0,0,0,.2)}
+.savebar .in{max-width:1100px;margin:0 auto;display:flex;gap:10px;align-items:center}
+.savebar b{flex:1}
+.savebar .ghost{background:transparent;color:inherit;border-color:rgba(255,255,255,.35)}
+.savebar .primary{background:var(--amber);color:#2A1A00}
+.big{width:100%;padding:14px;font-size:1rem}
+.bulk-sheet{width:min(820px,100%)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px 14px;text-align:center;display:grid;gap:8px;justify-items:center;background:var(--surface)}
+.drop b{font-size:1.05rem}
+.brows{display:grid;gap:10px}
+.brow{background:var(--surface);border-radius:12px;padding:10px;display:grid;grid-template-columns:88px minmax(0,1fr) auto;gap:10px;align-items:start}
+.brow .ph2{width:88px;height:88px;border-radius:10px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;color:var(--amber);position:relative}
+.brow .ph2 img{width:100%;height:100%;object-fit:cover}
+.brow .ph2 .st{position:absolute;inset:auto 0 0 0;font-size:.66rem;font-weight:700;text-align:center;padding:2px 0;background:rgba(0,0,0,.55);color:#fff}
+.brow .f{display:grid;gap:6px;min-width:0}
+.brow .r1{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:6px}
+.brow .rm{width:32px;height:32px;border-radius:50%;background:var(--surface-2);font-size:1.1rem}
+.brow.bad{outline:2px solid var(--st-cancel)}
+@media (max-width:520px){.brow{grid-template-columns:70px minmax(0,1fr) auto}.brow .ph2{width:70px;height:70px}.brow .r1{grid-template-columns:minmax(0,1fr) 84px}}
+.prog{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--st-ready);width:0;transition:width .2s}
+.crow{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:10px;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center}
+.crow input{padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);min-width:0;width:100%}
+.crow .ic input{text-align:center;font-size:1.2rem}
+.crow .acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.crow .acts button{border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:.8rem;font-weight:700;background:var(--bg)}
+.crow .n{font-size:.74rem;color:var(--muted)}
+.card2{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:14px;display:grid;gap:12px}
+.card2 h2{font-size:1.1rem}
+.sprev{border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.sprev .s1{background:#5c142d;color:#ffe6ef;font-size:12px;text-align:center;padding:6px 10px}
+.sprev .s2{background:linear-gradient(90deg,#fff4d6,#ffe3ee);color:#5c142d;font-size:13px;font-weight:700;text-align:center;padding:8px 12px}
+.sprev .s3{background:#fff;color:#7a1f3d;padding:10px 12px;font-family:Georgia,serif;font-weight:700}
+.hint{font-size:.76rem;color:var(--muted);margin:0}
+.te{font-size:.74rem;color:var(--muted);font-weight:500}
+</style>
 </head>
 <body>
 <header class="gut">
   <div class="wrap head">
     <div class="logo">Praavi Candles<small>Orders app · owner</small></div>
+    <nav class="views" id="tabs" aria-label="Sections" hidden><a href="#orders" id="tab-orders" aria-current="page">Orders</a><a href="#website" id="tab-site">Website</a></nav>
     <button class="ghost out" id="logout" type="button" hidden>Logout</button>
   </div>
 </header>
@@ -225,6 +304,27 @@ body{margin:0}
     <p class="note-box" id="howto"></p>
   </div>
 </main>
+
+<main id="view-site" class="gut" hidden>
+  <div class="wrap ws">
+    <div class="ws-top">
+      <h1>Website<small>Changes here show on praavicandles.github.io right away · ఇక్కడ మార్చినవి వెంటనే వెబ్‌సైట్‌లో కనిపిస్తాయి</small></h1>
+      <a class="ghost" href="../" target="_blank" rel="noopener">Open website ↗</a>
+    </div>
+    <div class="seg" role="group" aria-label="Website sections">
+      <button type="button" data-wtab="products" aria-pressed="true">Products</button>
+      <button type="button" data-wtab="cats" aria-pressed="false">Categories</button>
+      <button type="button" data-wtab="text" aria-pressed="false">Site text</button>
+    </div>
+    <p class="note-box" id="w-err" hidden></p>
+    <section id="w-products"></section>
+    <section id="w-cats" hidden></section>
+    <section id="w-text" hidden></section>
+  </div>
+</main>
+<input type="file" id="w-file-one" accept="image/*" hidden>
+<input type="file" id="w-file-many" accept="image/*" multiple hidden>
+<div class="savebar" id="w-savebar" hidden><div class="in"><b id="w-dirty">0 changes not saved</b><button class="ghost" type="button" id="w-discard">Discard</button><button class="primary" type="button" id="w-save">Save changes</button></div></div>
 
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" hidden></div>
@@ -271,7 +371,9 @@ async function rpc(fn,args){
 }
 const ERR={bad:"Passcode తప్పు.",locked:"చాలా సార్లు తప్పు passcode వచ్చింది. 10 నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి."};
 const newCode=()=>"PC-W"+String(Date.now()).slice(-6);
-function show(v){$("#view-login").hidden=v!=="login";$("#view-orders").hidden=v!=="orders";$("#logout").hidden=v!=="orders"}
+function show(v){$("#view-login").hidden=v!=="login";$("#view-orders").hidden=v!=="orders";$("#view-site").hidden=v!=="site";$("#logout").hidden=v==="login";$("#tabs").hidden=v==="login";
+  $("#tab-orders").toggleAttribute("aria-current",v==="orders");$("#tab-site").toggleAttribute("aria-current",v==="site");if(v==="orders")$("#tab-orders").setAttribute("aria-current","page");if(v==="site")$("#tab-site").setAttribute("aria-current","page");
+  if(typeof wBar==="function")wBar()}
 async function load(){
   if(api.busy)return;api.busy=true;
   try{
@@ -291,12 +393,12 @@ async function login(){
   try{
     const j=await rpc("owner_orders",{p_pass:p});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
-    else{api.pass=p;setPass(p);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";show("orders");renderDash();startPolling()}
+    else{api.pass=p;setPass(p);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderDash();if(v==="site")wRender();wLoad(true);startPolling()}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open చేయి";
 }
 function confirmLogout(b){if(b.dataset.armed)return true;b.dataset.armed="1";b.textContent="నిజంగా logout?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Logout"}},3000);return false}
-function logout(){api.pass="";setPass("");store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
+function logout(){W.dirty={};W.loaded=false;W.bulk=[];api.pass="";setPass("");store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
 async function saveOrder(o){
   const ph=String(o.phone||"").replace(/\D/g,"").slice(-10);
   if(ph.length!==10){toast("10 అంకెల ఫోన్ నంబర్ కావాలి.");throw{code:"phone"}}
@@ -312,12 +414,12 @@ async function setStatus(o,status){
 }
 function boot(){
   api.pass=getPass();
-  if(api.pass){show("orders");renderDash();load();startPolling()}else show("login");
+  if(api.pass){const v=viewFromHash();show(v);renderDash();if(v==="site")wRender();load();wLoad(true);startPolling()}else show("login");
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 
 let sheetKind="";
-function openSheet(kind,html){sheetKind=kind;$("#sheet").innerHTML=html;$("#scrim").hidden=false}
+function openSheet(kind,html){sheetKind=kind;$("#sheet").className="sheet"+(kind==="bulk"?" bulk-sheet":"");$("#sheet").innerHTML=html;$("#scrim").hidden=false}
 function closeSheet(){$("#scrim").hidden=true;sheetKind=""}
 
 /* ===== dashboard ===== */
@@ -424,6 +526,272 @@ document.addEventListener("submit",e=>{if(e.target.id==="login"){e.preventDefaul
 document.addEventListener("input",e=>{if(e.target.id==="p-text")previewPaste()});
 $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim")closeSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#scrim").hidden)closeSheet()});
+
+/* ===== Website section: products, bulk add, categories, site text (all saved to Supabase, the website reads it) ===== */
+const W={loaded:false,busy:false,err:"",products:[],cats:[],settings:{},dirty:{},tab:"products",q:"",cat:"",bulk:[],bulkCat:"",photoFor:null,seq:0};
+const W_ERR={bad:"Passcode is wrong. Please log in again.",locked:"Too many wrong passcodes. Wait 10 minutes.",name:"Every product needs a name.",cat:"Every product needs a category.",price:"Price must be a whole number (₹).",img:"Photo link is not allowed.",missing:"A product was not found. Refresh and try again.",rows:"Nothing to save.",phone:"Phone must be a 10-digit Indian mobile number.",exists:"A category with that name already exists.",not_empty:"This category still has products. Move them to another category first."};
+const wErrText=e=>W_ERR[e]||(typeof e==="string"&&e.startsWith("http")?"Server error ("+e+"). Try again.":"Could not save. Check internet and try again.");
+function imgUrl(src){src=String(src||"");if(/^https:\/\//.test(src))return src;if(/^images\//.test(src))return"../"+src;return""}
+function wThumb(src){const u=imgUrl(src);return u?`<img src="${esc(u)}" alt="" loading="lazy">`:FLAME}
+function eff(p){return Object.assign({},p,W.dirty[p.id]||{})}
+function catNames(){const s=W.cats.map(c=>c.name);W.products.forEach(p=>{if(!s.includes(p.cat))s.push(p.cat)});return s}
+function catOpts(sel,extra){return catNames().map(c=>`<option value="${esc(c)}"${c===sel?" selected":""}>${esc((W.cats.find(x=>x.name===c)||{}).icon||"")} ${esc(c)}</option>`).join("")+(extra||"")}
+function dirtyN(){return Object.keys(W.dirty).length}
+function syncOrdersCatalog(){
+  // keep the Orders view's thumbnails and WhatsApp-paste matching up to date
+  const L=W.products.map(p=>({id:p.id,name:p.name,cat:p.cat,price:p.price,img:imgUrl(p.img),d:p.d,tag:p.tag}));
+  if(!L.length)return;
+  PRODUCTS.splice(0,PRODUCTS.length,...L);
+  Object.keys(byId).forEach(k=>delete byId[k]);L.forEach(p=>byId[p.id]=p);
+}
+async function wLoad(silent){
+  if(!api.pass||W.busy)return;W.busy=true;
+  try{
+    const j=await rpc("owner_catalog",{p_pass:api.pass});
+    if(!j.ok){W.err=wErrText(j.err)}
+    else{W.products=j.products||[];W.cats=j.cats||[];W.settings=j.settings||{};W.loaded=true;W.err="";
+      Object.keys(W.dirty).forEach(id=>{if(!W.products.some(p=>String(p.id)===id))delete W.dirty[id]});
+      syncOrdersCatalog();}
+  }catch(e){W.err=e&&e.status===404?"The Website section is not switched on in the database yet.":"No internet, or the server did not answer. Try again."}
+  W.busy=false;
+  if(!silent||!$("#view-site").hidden)wRender();
+  if(!$("#view-orders").hidden)renderDash();
+}
+function wRender(){
+  const e=$("#w-err");e.hidden=!W.err;e.textContent=W.err;
+  document.querySelectorAll("[data-wtab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wtab===W.tab)));
+  $("#w-products").hidden=W.tab!=="products";$("#w-cats").hidden=W.tab!=="cats";$("#w-text").hidden=W.tab!=="text";
+  if(W.tab==="products")wProducts();else if(W.tab==="cats")wCats();else wText();
+  wBar();
+}
+function wBar(){const n=dirtyN();$("#w-savebar").hidden=!n||$("#view-site").hidden;$("#w-dirty").textContent=n+(n===1?" product changed, not saved yet":" products changed, not saved yet")}
+
+/* ---- Products ---- */
+function wFiltered(){
+  const q=W.q.trim().toLowerCase();
+  return W.products.map(eff).filter(p=>(!W.cat||p.cat===W.cat)&&(!q||(p.name+" "+p.cat+" "+(p.d||"")).toLowerCase().includes(q)));
+}
+function prowHTML(p){
+  const d=!!W.dirty[p.id];
+  return `<article class="prow${d?" dirty":""}${p.active?"":" off"}" data-pid="${p.id}">
+    <button class="ph2" type="button" data-wphoto="${p.id}" aria-label="Change photo of ${esc(p.name)}">${wThumb(p.img)}<span class="chg">Change</span></button>
+    <div class="f">
+      <div class="r1"><input type="text" data-wf="name" value="${esc(p.name)}" maxlength="80" aria-label="Name">
+        <label class="money"><span>₹</span><input type="number" inputmode="numeric" min="0" step="1" data-wf="price" value="${esc(p.price)}" aria-label="Price"></label></div>
+      <div class="r2"><select data-wf="cat" aria-label="Category">${catOpts(p.cat)}</select>
+        <button type="button" class="tog stock" data-wt="stock" aria-pressed="${p.stock!==false}"><i></i>${p.stock!==false?"In stock":"Out of stock"}</button>
+        <button type="button" class="tog" data-wt="active" aria-pressed="${!!p.active}"><i></i>${p.active?"On website":"Hidden"}</button></div>
+      <details class="more"><summary>Description & tag</summary><div class="mg">
+        <input type="text" data-wf="d" value="${esc(p.d||"")}" maxlength="200" placeholder="Short description" aria-label="Description">
+        <input type="text" data-wf="tag" value="${esc(p.tag||"")}" maxlength="20" placeholder="Tag: New, Gift…" aria-label="Tag"></div></details>
+    </div></article>`;
+}
+function wProducts(){
+  const box=$("#w-products");
+  if(!W.loaded){box.innerHTML=`<div class="empty">${W.err?esc(W.err):"Loading products…"}</div>`;return}
+  const all=W.products.map(eff),L=wFiltered();
+  const oos=all.filter(p=>p.stock===false).length,hid=all.filter(p=>!p.active).length;
+  box.innerHTML=`<div style="display:grid;gap:12px">
+    <button class="primary big" type="button" id="w-bulk">＋ Add new products (many at once)</button>
+    <div class="ws-bar"><input type="search" id="w-q" placeholder="Search products" value="${esc(W.q)}" aria-label="Search">
+      <select id="w-cat" aria-label="Filter by category"><option value="">All categories</option>${catOpts(W.cat)}</select></div>
+    <div class="ws-stats"><span>${all.length} products</span><span>${oos} out of stock</span><span>${hid} hidden</span>${L.length!==all.length?`<span>Showing ${L.length}</span>`:""}</div>
+    <div class="plist" id="w-plist">${L.length?L.map(prowHTML).join(""):`<div class="empty">No products here.</div>`}</div>
+    <p class="hint">Change name, price, category, stock or photo, then tap <b>Save changes</b> at the bottom. Out of stock = customers see it but can't order. Hidden = not shown on the website.<br><span class="te">మార్చిన తర్వాత కింద Save changes నొక్కండి.</span></p></div>`;
+}
+function setDirty(id,field,val){
+  const p=W.products.find(x=>String(x.id)===String(id));if(!p)return;
+  const d=W.dirty[p.id]||{};d[field]=val;
+  // drop fields that are back to the saved value
+  Object.keys(d).forEach(k=>{if(String(d[k])===String(p[k]??""))delete d[k]});
+  if(Object.keys(d).length)W.dirty[p.id]=d;else delete W.dirty[p.id];
+  const row=document.querySelector(`.prow[data-pid="${p.id}"]`);if(row){row.classList.toggle("dirty",!!W.dirty[p.id]);row.classList.toggle("off",!eff(p).active)}
+  wBar();
+}
+async function wSaveProducts(){
+  const ids=Object.keys(W.dirty);if(!ids.length)return;
+  const rows=ids.map(id=>eff(W.products.find(p=>String(p.id)===id))).filter(Boolean);
+  for(const p of rows){
+    if(!String(p.name||"").trim()){toast(`Product #${p.id} needs a name.`);return}
+    if(!/^\d{1,6}$/.test(String(p.price))){toast(`Price of "${p.name}" must be a whole number.`);return}
+  }
+  const b=$("#w-save");b.disabled=true;b.textContent="Saving…";
+  try{
+    const j=await rpc("owner_save_products",{p_pass:api.pass,p_rows:rows.map(p=>({id:p.id,name:String(p.name).trim(),price:String(p.price),cat:p.cat,img:p.img||"",d:p.d||"",tag:p.tag||"",stock:p.stock!==false,active:!!p.active}))});
+    if(!j.ok)toast(wErrText(j.err));
+    else{W.dirty={};await wLoad();toast(`Saved ${rows.length} ${rows.length===1?"product":"products"}. Website updated ✓`)}
+  }catch(e){toast(wErrText(e&&e.status?"http"+e.status:""))}
+  b.disabled=false;b.textContent="Save changes";
+}
+
+/* ---- photos ---- */
+async function shrink(file,max){
+  max=max||1200;const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej("photo");i.src=url});
+    let w=img.naturalWidth,h=img.naturalHeight;const s=Math.min(1,max/Math.max(w,h));w=Math.max(1,Math.round(w*s));h=Math.max(1,Math.round(h*s));
+    const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,w,h);x.drawImage(img,0,0,w,h);
+    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",0.85));if(!blob)throw"photo";return blob;
+  }finally{URL.revokeObjectURL(url)}
+}
+async function uploadPhoto(file){
+  const blob=await shrink(file);
+  const r=await fetch(SUPABASE_URL+"/functions/v1/praavi-upload",{method:"POST",headers:{apikey:SUPABASE_KEY,"x-praavi-pass":api.pass,"Content-Type":"image/jpeg"},body:blob});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok||!j.ok)throw(j.err||"http"+r.status);
+  return j.url;
+}
+
+/* ---- Bulk add ---- */
+function bulkCat(){const v=W.bulkCat||catNames()[0]||"";return v}
+function browHTML(r,i){
+  const c=r.cat||bulkCat();
+  return `<div class="brow${r.bad?" bad":""}" data-bk="${r.key}">
+    <div class="ph2">${r.preview?`<img src="${esc(r.preview)}" alt="">`:FLAME}${r.status?`<span class="st">${esc(r.status)}</span>`:""}</div>
+    <div class="f"><div class="r1"><input type="text" data-bf="name" value="${esc(r.name)}" maxlength="80" placeholder="Name ${i+1}" aria-label="Name">
+      <label class="money"><span>₹</span><input type="number" inputmode="numeric" min="0" step="1" data-bf="price" value="${esc(r.price)}" placeholder="Price" aria-label="Price"></label></div>
+      <select data-bf="cat" aria-label="Category">${catOpts(c, W.bulkNew&&!catNames().includes(W.bulkNew)?`<option value="${esc(W.bulkNew)}"${c===W.bulkNew?" selected":""}>${esc(W.bulkNew)} (new)</option>`:"")}</select>
+      <input type="text" data-bf="d" value="${esc(r.d)}" maxlength="200" placeholder="Short description (optional)" aria-label="Description"></div>
+    <button class="rm" type="button" data-brm="${r.key}" aria-label="Remove">×</button></div>`;
+}
+function bulkHTML(){
+  const n=W.bulk.length,newOpt=`<option value="__new">＋ New category…</option>`;
+  return `<div class="sheet-head"><h2>Add new products</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+   <p class="small">1) Pick all photos together. 2) Type name and price under each. 3) Tap the green button once. All go on the website together.<br><span class="te">ఫోటోలు అన్నీ ఒకేసారి ఎంచుకోండి, పేరు & ధర పెట్టండి, ఒక్కసారి నొక్కండి.</span></p>
+   <div class="field"><label for="b-cat">Category for these products</label>
+     <select id="b-cat">${catOpts(bulkCat(),(W.bulkNew&&!catNames().includes(W.bulkNew)?`<option value="${esc(W.bulkNew)}" selected>${esc(W.bulkNew)} (new)</option>`:"")+newOpt)}</select></div>
+   <div class="field" id="b-newwrap" hidden><label for="b-new">New category name</label><div class="ws-bar"><input id="b-new" maxlength="40" placeholder="e.g. Christmas Candles" style="flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><button class="ghost" type="button" id="b-newok">Use</button></div></div>
+   <div class="drop"><b>📷 Choose photos</b><span class="small">Select 20 or more photos together</span><button class="primary" type="button" id="b-pick">Choose photos</button></div>
+   <div class="brows" id="b-rows">${W.bulk.map(browHTML).join("")}</div>
+   <button class="ghost" type="button" id="b-addrow">＋ Add one without photo</button>
+   <div id="b-progwrap" hidden><div class="prog"><i id="b-prog"></i></div><p class="small" id="b-progt"></p></div>
+   <button class="wa-btn big" type="button" id="b-save"${n?"":" disabled"}>${n?`Add ${n} ${n===1?"product":"products"} to website`:"Add products to website"}</button>`;
+}
+function openBulk(){openSheet("bulk",bulkHTML())}
+function bulkRefresh(){if(sheetKind!=="bulk")return;const y=$("#sheet").scrollTop;$("#sheet").innerHTML=bulkHTML();$("#sheet").scrollTop=y}
+function bulkAdd(files){
+  [...files].forEach(f=>{if(!/^image\//.test(f.type||"image/"))return;W.bulk.push({key:++W.seq,file:f,preview:URL.createObjectURL(f),name:"",price:"",cat:"",d:"",url:"",status:""})});
+  bulkRefresh();
+}
+async function bulkSave(){
+  const cat0=bulkCat();let bad=0;
+  W.bulk.forEach(r=>{r.bad=!String(r.name).trim()||!/^\d{1,6}$/.test(String(r.price).trim());if(r.bad)bad++});
+  if(bad){bulkRefresh();toast(`${bad} ${bad===1?"product needs":"products need"} a name and price.`);return}
+  if(!cat0&&W.bulk.some(r=>!r.cat)){toast("Pick a category.");return}
+  const btn=$("#b-save");btn.disabled=true;
+  const todo=W.bulk.filter(r=>r.file&&!r.url);let done=0;
+  $("#b-progwrap").hidden=!todo.length;
+  for(const r of todo){
+    $("#b-progt").textContent=`Uploading photo ${done+1} of ${todo.length}…`;
+    try{r.url=await uploadPhoto(r.file);r.status="✓"}
+    catch(e){r.status="Failed";bulkRefresh();toast(e==="photo"?"One photo could not be read. Remove it and try again.":wErrText(e));return}
+    done++;const pg=$("#b-prog");if(pg)pg.style.width=Math.round(done/todo.length*100)+"%";
+  }
+  $("#b-progt")&&($("#b-progt").textContent="Saving products…");
+  try{
+    const rows=W.bulk.map(r=>({name:String(r.name).trim(),price:String(r.price).trim(),cat:r.cat||cat0,img:r.url||"",d:String(r.d||"").trim(),tag:"New",stock:true,active:true}));
+    const j=await rpc("owner_save_products",{p_pass:api.pass,p_rows:rows});
+    if(!j.ok){toast(wErrText(j.err));const b=$("#b-save");if(b)b.disabled=false;return}
+    const n=rows.length,cats=[...new Set(rows.map(r=>r.cat))];
+    W.bulk.forEach(r=>r.preview&&URL.revokeObjectURL(r.preview));W.bulk=[];W.bulkNew="";
+    closeSheet();W.tab="products";W.q="";W.cat=cats.length===1?cats[0]:"";await wLoad();
+    toast(`${n} new ${n===1?"product is":"products are"} on the website ✓`);
+  }catch(e){toast(wErrText(e&&e.status?"http"+e.status:""));const b=$("#b-save");if(b)b.disabled=false}
+}
+
+/* ---- Categories ---- */
+function wCats(){
+  const box=$("#w-cats");
+  if(!W.loaded){box.innerHTML=`<div class="empty">${W.err?esc(W.err):"Loading…"}</div>`;return}
+  const cnt=n=>W.products.filter(p=>p.cat===n).length;
+  box.innerHTML=`<div style="display:grid;gap:12px">
+   <div class="card2"><h2>New category</h2><p class="hint">Like a folder on the website, e.g. Christmas Candles. <span class="te">వెబ్‌సైట్‌లో కొత్త folder.</span></p>
+     <div class="crow" style="box-shadow:none;padding:0"><span class="ic"><input id="c-icon" value="🎄" maxlength="8" aria-label="Icon"></span><input id="c-name" maxlength="40" placeholder="Category name" aria-label="Category name"><div class="acts"><button type="button" id="c-add" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">Add</button></div></div></div>
+   ${W.cats.map((c,i)=>`<div class="crow" data-cname="${esc(c.name)}"><span class="ic"><input data-cf="icon" value="${esc(c.icon)}" maxlength="8" aria-label="Icon"></span>
+     <div style="display:grid;gap:2px;min-width:0"><input data-cf="name" value="${esc(c.name)}" maxlength="40" aria-label="Name"><span class="n">${cnt(c.name)} products</span></div>
+     <div class="acts"><button type="button" data-cmove="-1" aria-label="Move up"${i?"":" disabled"}>↑</button><button type="button" data-cmove="1" aria-label="Move down"${i<W.cats.length-1?"":" disabled"}>↓</button><button type="button" data-csave>Save</button><button type="button" data-cdel>Delete</button></div></div>`).join("")}
+   <p class="hint">The order here is the order on the website. Renaming a category moves its products too. A category can be deleted only when it is empty.</p></div>`;
+}
+async function catCall(fn,args,okMsg){
+  try{const j=await rpc(fn,Object.assign({p_pass:api.pass},args));if(!j.ok){toast(wErrText(j.err));return false}await wLoad();if(okMsg)toast(okMsg);return true}
+  catch(e){toast(wErrText(e&&e.status?"http"+e.status:""));return false}
+}
+
+/* ---- Site text ---- */
+function wText(){
+  const box=$("#w-text");
+  if(!W.loaded){box.innerHTML=`<div class="empty">${W.err?esc(W.err):"Loading…"}</div>`;return}
+  const s=W.settings||{};
+  box.innerHTML=`<div class="card2">
+   <div class="field"><label for="t-banner">Top banner <span class="te">· పైన వచ్చే line</span></label><textarea id="t-banner" maxlength="160">${esc(s.banner||"")}</textarea></div>
+   <div class="field"><label for="t-offer">Offer message <span class="te">· ఆఫర్ (ఖాళీగా ఉంటే కనిపించదు)</span></label><input id="t-offer" maxlength="160" value="${esc(s.offer||"")}" placeholder="e.g. Christmas offer: 10% off on all candles"></div>
+   <div class="field"><label for="t-phone">WhatsApp & call number <span class="te">· ఆర్డర్లు వచ్చే నంబర్</span></label><input id="t-phone" inputmode="numeric" maxlength="14" value="${esc(s.phone||"")}" placeholder="10-digit mobile"></div>
+   <div><p class="small" style="margin-bottom:6px">Preview</p><div class="sprev"><div class="s1" id="t-p1"></div><div class="s2" id="t-p2"></div><div class="s3">🕯️ Praavi Candles</div></div></div>
+   <button class="primary big" type="button" id="t-save">Save site text</button></div>`;
+  tPrev();
+}
+function tPrev(){const b=$("#t-banner"),o=$("#t-offer");if(!b)return;$("#t-p1").textContent=b.value||"(empty)";$("#t-p2").textContent=o.value;$("#t-p2").hidden=!o.value.trim()}
+
+/* ---- events ---- */
+const vs=$("#view-site");
+vs.addEventListener("input",e=>{
+  const t=e.target,row=t.closest(".prow");
+  if(row&&t.dataset.wf){let v=t.value;if(t.dataset.wf==="price")v=v.replace(/[^\d]/g,"");setDirty(row.dataset.pid,t.dataset.wf,v);return}
+  if(t.id==="w-q"){W.q=t.value;const l=$("#w-plist"),L=wFiltered();l.innerHTML=L.length?L.map(prowHTML).join(""):`<div class="empty">No products here.</div>`;return}
+  if(t.id==="t-banner"||t.id==="t-offer")tPrev();
+});
+vs.addEventListener("change",e=>{
+  const t=e.target,row=t.closest(".prow");
+  if(row&&t.dataset.wf==="cat"){setDirty(row.dataset.pid,"cat",t.value);return}
+  if(t.id==="w-cat"){W.cat=t.value;wProducts();}
+});
+vs.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+  if(d.wtab){W.tab=d.wtab;wRender();return}
+  if(b.id==="w-bulk"){openBulk();return}
+  if(d.wt){const row=b.closest(".prow"),p=eff(W.products.find(x=>String(x.id)===row.dataset.pid));const nv=d.wt==="stock"?!(p.stock!==false):!p.active;setDirty(row.dataset.pid,d.wt,nv);
+    b.setAttribute("aria-pressed",String(nv));b.lastChild.textContent=d.wt==="stock"?(nv?"In stock":"Out of stock"):(nv?"On website":"Hidden");return}
+  if(d.wphoto){W.photoFor=d.wphoto;$("#w-file-one").value="";$("#w-file-one").click();return}
+  if(b.id==="c-add"){const n=$("#c-name").value.trim();if(!n){toast("Type a category name.");return}b.disabled=true;await catCall("owner_save_category",{p_old:"",p_name:n,p_icon:$("#c-icon").value.trim(),p_sort:null},`Category "${n}" added ✓`);b.disabled=false;return}
+  const cr=b.closest(".crow[data-cname]");
+  if(cr&&d.csave!==undefined){const old=cr.dataset.cname,c=W.cats.find(x=>x.name===old);b.disabled=true;await catCall("owner_save_category",{p_old:old,p_name:cr.querySelector('[data-cf="name"]').value.trim(),p_icon:cr.querySelector('[data-cf="icon"]').value.trim(),p_sort:c?c.sort:null},"Category saved ✓");b.disabled=false;return}
+  if(cr&&d.cdel!==undefined){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Sure?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Delete"}},3000);return}await catCall("owner_delete_category",{p_name:cr.dataset.cname},"Category deleted");return}
+  if(cr&&d.cmove){const i=W.cats.findIndex(x=>x.name===cr.dataset.cname),j=i+(+d.cmove);if(j<0||j>=W.cats.length)return;
+    const L=W.cats.slice();[L[i],L[j]]=[L[j],L[i]];b.disabled=true;
+    for(let k=0;k<L.length;k++){if(L[k].sort!==k+1){const ok=await catCall("owner_save_category",{p_old:L[k].name,p_name:L[k].name,p_icon:L[k].icon,p_sort:k+1});if(!ok)return}}
+    toast("Order saved ✓");return}
+  if(b.id==="t-save"){b.disabled=true;b.textContent="Saving…";
+    try{const j=await rpc("owner_save_settings",{p_pass:api.pass,p_data:{banner:$("#t-banner").value,offer:$("#t-offer").value,phone:$("#t-phone").value}});
+      if(!j.ok)toast(wErrText(j.err));else{W.settings=j.settings;toast("Site text saved. Website updated ✓")}}
+    catch(e){toast(wErrText(e&&e.status?"http"+e.status:""))}
+    b.disabled=false;b.textContent="Save site text";return}
+});
+$("#w-save").addEventListener("click",wSaveProducts);
+$("#w-discard").addEventListener("click",()=>{W.dirty={};wRender();toast("Changes discarded")});
+$("#w-file-one").addEventListener("change",async e=>{
+  const f=e.target.files&&e.target.files[0],id=W.photoFor;if(!f||!id)return;
+  const row=document.querySelector(`.prow[data-pid="${id}"] .ph2`);if(row)row.querySelector(".chg").textContent="Uploading…";
+  try{const url=await uploadPhoto(f);setDirty(id,"img",url);if(row){row.innerHTML=`<img src="${esc(url)}" alt=""><span class="chg">Change</span>`}toast("Photo ready. Tap Save changes.")}
+  catch(err){if(row)row.querySelector(".chg").textContent="Change";toast(err==="photo"?"This photo could not be read.":wErrText(err))}
+});
+// bulk sheet events (sheet lives outside #view-site)
+const sh=$("#sheet");
+sh.addEventListener("input",e=>{if(sheetKind!=="bulk")return;const t=e.target,br=t.closest(".brow");
+  if(br&&t.dataset.bf){const r=W.bulk.find(x=>String(x.key)===br.dataset.bk);if(r){let v=t.value;if(t.dataset.bf==="price")v=v.replace(/[^\d]/g,"");r[t.dataset.bf]=v;if(r.bad&&String(r.name).trim()&&/^\d+$/.test(r.price)){r.bad=false;br.classList.remove("bad")}}}});
+sh.addEventListener("change",e=>{if(sheetKind!=="bulk")return;const t=e.target;
+  if(t.id==="b-cat"){if(t.value==="__new"){$("#b-newwrap").hidden=false;$("#b-new").focus();return}W.bulkCat=t.value;W.bulk.forEach(r=>r.cat="");bulkRefresh();return}
+  const br=t.closest(".brow");if(br&&t.dataset.bf==="cat"){const r=W.bulk.find(x=>String(x.key)===br.dataset.bk);if(r)r.cat=t.value===bulkCat()?"":t.value}});
+sh.addEventListener("click",e=>{if(sheetKind!=="bulk")return;const b=e.target.closest("button");if(!b)return;
+  if(b.id==="b-pick"){$("#w-file-many").value="";$("#w-file-many").click();return}
+  if(b.id==="b-addrow"){W.bulk.push({key:++W.seq,file:null,preview:"",name:"",price:"",cat:"",d:"",url:"",status:""});bulkRefresh();return}
+  if(b.id==="b-newok"){const n=$("#b-new").value.trim();if(!n){toast("Type a category name.");return}W.bulkNew=n;W.bulkCat=n;W.bulk.forEach(r=>r.cat="");bulkRefresh();return}
+  if(b.dataset.brm){const i=W.bulk.findIndex(x=>String(x.key)===b.dataset.brm);if(i>-1){const r=W.bulk[i];if(r.preview)URL.revokeObjectURL(r.preview);W.bulk.splice(i,1)}bulkRefresh();return}
+  if(b.id==="b-save"){bulkSave();return}
+});
+$("#w-file-many").addEventListener("change",e=>{if(e.target.files&&e.target.files.length)bulkAdd(e.target.files)});
+window.addEventListener("beforeunload",e=>{if(dirtyN()||W.bulk.length){e.preventDefault();e.returnValue=""}});
+function viewFromHash(){return location.hash==="#website"?"site":"orders"}
+window.addEventListener("hashchange",()=>{if(!api.pass)return;const v=viewFromHash();show(v);if(v==="site"){wRender();if(!W.loaded)wLoad()}else renderDash()});
 
 
 boot();
