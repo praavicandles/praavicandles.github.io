@@ -617,7 +617,7 @@ function orderCard(o){
     ${st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
     ${o.status==="ready"&&ph.length>=10?`<a class="act wa" href="${waLink("91"+ph.slice(-10),readyMsg)}" target="_blank" rel="noopener">Ready msg</a>`:""}
     ${o.status==="new"||o.status==="making"?`<button class="act link" type="button" data-cancel="${id}">Cancel</button>`:""}
-    ${o.inv_no&&o.status==="cancelled"?"":`<button class="act link" type="button" data-del="${id}">Delete</button>`}
+    <button class="act link" type="button" data-del="${id}">Delete</button>
    </div></article>`;
 }
 function findOrder(id){return store.orders.find(o=>(o._id||o.code)===id)}
