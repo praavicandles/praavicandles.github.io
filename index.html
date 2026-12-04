@@ -13,7 +13,12 @@
 <meta property="og:title" content="Praavi Candles — Handmade Candles Shop">
 <meta property="og:description" content="Handmade diyas, urli candles, lotus candles and gift sets. Order online, delivery across India.">
 <meta property="og:url" content="https://praavicandles.github.io/">
-<meta property="og:image" content="https://praavicandles.github.io/images/candle-40.jpg">
+<meta property="og:image" content="https://praavicandles.github.io/images/og-bird.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A little bird lights a pink lotus candle – Praavi Candles, tap to order">
+<meta name="twitter:image" content="https://praavicandles.github.io/images/og-bird.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -334,8 +339,16 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 #lb{position:fixed;inset:0;background:#000e;z-index:130;display:none;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
 #lb img{max-height:94vh;max-width:100%;border-radius:8px}
 </style>
+<style>
+#intro{position:fixed;inset:0;z-index:9999;background:#12040b;cursor:pointer;opacity:1;transition:opacity .45s}
+#intro.out{opacity:0;pointer-events:none}
+#introStage{position:absolute;inset:0}
+#introSkip{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;z-index:2;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 16px;font:600 13px/1 system-ui,sans-serif;cursor:pointer}
+</style>
 </head>
 <body>
+<div id="intro" hidden role="dialog" aria-label="Praavi Candles – tap to order"><div id="introStage"></div><button id="introSkip" type="button">Skip ›</button></div>
+<script src="bird.js"></script>
 
 <div class="strip" id="strip">🚚 <b>Delivery across India</b> &nbsp;•&nbsp; 💳 Pay by UPI / Google Pay &nbsp;•&nbsp; 🤲 100% Handmade</div>
 <div class="offer" id="offer" hidden></div>
@@ -842,6 +855,32 @@ async function fetchCatalog(ms){
     return await r.json();
   }catch(e){ return null; } finally { clearTimeout(t); }
 }
+/* ---------- bird intro: plays once per visit, tap goes to the shop (or cart) ---------- */
+(function intro(){
+  const box=$("#intro");
+  try{
+    if(/^#p-/.test(location.hash) || sessionStorage.getItem("pc_intro")) return;
+    if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if(typeof createBirdScene!=="function") return;
+    sessionStorage.setItem("pc_intro","1");
+  }catch(e){ return; }
+  box.hidden=false; document.body.style.overflow="hidden";
+  const sc=createBirdScene($("#introStage"),{mode:"site"});
+  const fit=()=>sc.svg.setAttribute("preserveAspectRatio", innerWidth>innerHeight*0.8 ? "xMidYMid meet" : "xMidYMid slice");
+  fit(); addEventListener("resize",fit);
+  let t0=null, raf=0, closed=false;
+  const step=ts=>{ if(t0===null) t0=ts; const t=(ts-t0)/1000; sc.render(t); if(t>14) return done(true); raf=requestAnimationFrame(step); };
+  raf=requestAnimationFrame(step);
+  function done(go){
+    if(closed) return; closed=true; cancelAnimationFrame(raf); removeEventListener("resize",fit);
+    box.classList.add("out");
+    setTimeout(()=>{ box.hidden=true; $("#introStage").innerHTML=""; if(!document.querySelector(".page.show")) document.body.style.overflow=""; },460);
+    if(go){ if(cartCount()) location.hash="cart"; else { location.hash="shop"; const el=document.getElementById("shop"); if(el) el.scrollIntoView({behavior:"smooth"}); } }
+  }
+  $("#introSkip").addEventListener("click",e=>{ e.stopPropagation(); done(false); });
+  box.addEventListener("click",()=>done(true));
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape") done(false); });
+})();
 (async function boot(){
   $("#yr").textContent=new Date().getFullYear();
   const cached = store.get("pc_catalog", null);
