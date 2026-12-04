@@ -241,6 +241,15 @@ body{margin:0}
 .brow .rm{width:32px;height:32px;border-radius:50%;background:var(--surface-2);font-size:1.1rem}
 .brow.bad{outline:2px solid var(--st-cancel)}
 @media (max-width:520px){.brow{grid-template-columns:70px minmax(0,1fr) auto}.brow .ph2{width:70px;height:70px}.brow .r1{grid-template-columns:minmax(0,1fr) 84px}}
+.step{background:var(--surface);border-radius:14px;padding:12px;display:grid;gap:8px}
+.step>b{display:flex;align-items:center;gap:8px;font-size:1rem}
+.step>b i{font-style:normal;width:24px;height:24px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-size:.8rem}
+.step textarea{width:100%;min-height:130px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:.95rem;line-height:1.5}
+.step .ws-bar a{text-decoration:none;color:inherit}
+.thumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.thumbs span{position:relative;flex:none;width:58px;height:58px;border-radius:8px;overflow:hidden;background:var(--surface-2)}
+.thumbs img{width:100%;height:100%;object-fit:cover}
+.thumbs i,.brow .num{position:absolute;left:3px;top:3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:rgba(0,0,0,.65);color:#fff;font-style:normal;font-size:.72rem;font-weight:700;display:grid;place-items:center;z-index:1}
 .prog{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}
 .prog i{display:block;height:100%;background:var(--st-ready);width:0;transition:width .2s}
 .crow{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:10px;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center}
@@ -324,6 +333,7 @@ body{margin:0}
 </main>
 <input type="file" id="w-file-one" accept="image/*" hidden>
 <input type="file" id="w-file-many" accept="image/*" multiple hidden>
+<input type="file" id="w-file-csv" accept=".csv,text/csv,text/plain,text/comma-separated-values" hidden>
 <div class="savebar" id="w-savebar" hidden><div class="in"><b id="w-dirty">0 changes not saved</b><button class="ghost" type="button" id="w-discard">Discard</button><button class="primary" type="button" id="w-save">Save changes</button></div></div>
 
 <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -642,41 +652,115 @@ async function uploadPhoto(file){
   return j.url;
 }
 
-/* ---- Bulk add ---- */
-function bulkCat(){const v=W.bulkCat||catNames()[0]||"";return v}
+/* ---- Bulk add: photos + one list (typed, pasted from Google Sheets, or a CSV sheet) ---- */
+const LIST_EXAMPLE="Santa candle, 150\nChristmas tree candle, 120, Red & gold, 6 hrs burn\nSnowman jar candle | 199";
+function bulkCat(){return W.bulkCat||catNames()[0]||""}
+function natCmp(a,b){return String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:"base"})}
+function money(s){const n=parseFloat(String(s||"").replace(/[^\d.]/g,""));return isFinite(n)?String(Math.round(n)):""}
+function findCat(s){s=String(s||"").trim().toLowerCase();return s?catNames().find(c=>c.toLowerCase()===s)||"":""}
+function parseLine(line){
+  line=String(line||"").replace(/^\s*\d{1,3}\s*[.)\]:-]\s+/,"").trim();
+  if(!line)return null;
+  const isPrice=s=>/^(₹|rs\.?|inr)?\s*\d{1,6}(\.\d{1,2})?\s*(\/-|rs\.?)?$/i.test(s.trim());
+  const parts=(line.includes("\t")?line.split("\t"):line.split(/\s*[,|;]\s*|\s+-\s+/)).map(s=>s.trim());
+  const pi=parts.findIndex((s,i)=>i>0&&isPrice(s));
+  if(pi<0){const m=line.match(/^(.*?)[\s,:=-]*(?:₹|rs\.?\s*)?(\d{1,6})(?:\.\d{1,2})?\s*(?:\/-)?\s*$/i);
+    return m&&m[1].trim()?{name:m[1].trim(),price:m[2],d:"",cat:""}:{name:line,price:"",d:"",cat:""}}
+  const rest=parts.slice(pi+1).filter(Boolean);let cat="";
+  const ci=rest.findIndex(s=>findCat(s));if(ci>-1){cat=findCat(rest[ci]);rest.splice(ci,1)}
+  return{name:parts.slice(0,pi).filter(Boolean).join(", "),price:money(parts[pi]),d:rest.join(", "),cat};
+}
+function parseCSV(text){
+  const rows=[];let row=[],cell="",q=false;text=String(text).replace(/^﻿/,"");
+  for(let i=0;i<text.length;i++){const ch=text[i];
+    if(q){if(ch==='"'){if(text[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"')q=true;else if(ch===","||ch==="\t"){row.push(cell);cell=""}
+    else if(ch==="\n"||ch==="\r"){if(ch==="\r"&&text[i+1]==="\n")i++;row.push(cell);rows.push(row);row=[];cell=""}
+    else cell+=ch}
+  if(cell||row.length){row.push(cell);rows.push(row)}
+  return rows.filter(r=>r.some(c=>String(c).trim()));
+}
+function newRow(f){return{key:++W.seq,file:f||null,preview:f?URL.createObjectURL(f):"",fname:f?String(f.name||""):"",name:"",price:"",cat:"",d:"",url:"",status:""}}
+function stem(n){return String(n||"").toLowerCase().replace(/\.[a-z0-9]{2,5}$/,"").trim()}
+function applyItems(items,byPhoto){
+  // items: [{name,price,d,cat,photo}] -> fill rows. With byPhoto, match the Photo column to file names; otherwise go in order.
+  let used=new Set(),filled=0;
+  items.forEach((it,i)=>{
+    let r=null;
+    if(byPhoto&&it.photo){const s=stem(it.photo);r=W.bulk.find(x=>!used.has(x.key)&&x.fname&&(stem(x.fname)===s||stem(x.fname).endsWith(s)))}
+    if(!r&&!byPhoto)r=W.bulk.filter(x=>!used.has(x.key))[0];
+    if(!r&&byPhoto&&!it.photo)r=W.bulk.find(x=>!used.has(x.key)&&!x.name);
+    if(!r){r=newRow();W.bulk.push(r)}
+    used.add(r.key);r.name=it.name||r.name;r.price=it.price||r.price;r.d=it.d||r.d;if(it.cat)r.cat=it.cat;r.bad=false;filled++;
+  });
+  return filled;
+}
 function browHTML(r,i){
-  const c=r.cat||bulkCat();
+  const c=r.cat||bulkCat(),newOpt=!catNames().includes(c)&&c?`<option value="${esc(c)}" selected>${esc(c)} (new)</option>`:"";
   return `<div class="brow${r.bad?" bad":""}" data-bk="${r.key}">
-    <div class="ph2">${r.preview?`<img src="${esc(r.preview)}" alt="">`:FLAME}${r.status?`<span class="st">${esc(r.status)}</span>`:""}</div>
-    <div class="f"><div class="r1"><input type="text" data-bf="name" value="${esc(r.name)}" maxlength="80" placeholder="Name ${i+1}" aria-label="Name">
-      <label class="money"><span>₹</span><input type="number" inputmode="numeric" min="0" step="1" data-bf="price" value="${esc(r.price)}" placeholder="Price" aria-label="Price"></label></div>
-      <select data-bf="cat" aria-label="Category">${catOpts(c, W.bulkNew&&!catNames().includes(W.bulkNew)?`<option value="${esc(W.bulkNew)}"${c===W.bulkNew?" selected":""}>${esc(W.bulkNew)} (new)</option>`:"")}</select>
-      <input type="text" data-bf="d" value="${esc(r.d)}" maxlength="200" placeholder="Short description (optional)" aria-label="Description"></div>
-    <button class="rm" type="button" data-brm="${r.key}" aria-label="Remove">×</button></div>`;
+    <div class="ph2"><span class="num">${i+1}</span>${r.preview?`<img src="${esc(r.preview)}" alt="">`:FLAME}${r.status?`<span class="st">${esc(r.status)}</span>`:""}</div>
+    <div class="f"><div class="r1"><input type="text" data-bf="name" value="${esc(r.name)}" maxlength="80" placeholder="Name" aria-label="Name ${i+1}">
+      <label class="money"><span>₹</span><input type="number" inputmode="numeric" min="0" step="1" data-bf="price" value="${esc(r.price)}" placeholder="Price" aria-label="Price ${i+1}"></label></div>
+      <select data-bf="cat" aria-label="Category ${i+1}">${catOpts(c,newOpt)}</select>
+      <input type="text" data-bf="d" value="${esc(r.d)}" maxlength="200" placeholder="Short description (optional)" aria-label="Description ${i+1}"></div>
+    <button class="rm" type="button" data-brm="${r.key}" aria-label="Remove ${i+1}">×</button></div>`;
 }
 function bulkHTML(){
-  const n=W.bulk.length,newOpt=`<option value="__new">＋ New category…</option>`;
+  const n=W.bulk.length,ph=W.bulk.filter(r=>r.file).length,ready=W.bulk.filter(r=>String(r.name).trim()&&/^\d{1,6}$/.test(String(r.price))).length;
+  const newOpt=`<option value="__new">＋ New category…</option>`,extra=W.bulkNew&&!catNames().includes(W.bulkNew)?`<option value="${esc(W.bulkNew)}" selected>${esc(W.bulkNew)} (new)</option>`:"";
   return `<div class="sheet-head"><h2>Add new products</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
-   <p class="small">1) Pick all photos together. 2) Type name and price under each. 3) Tap the green button once. All go on the website together.<br><span class="te">ఫోటోలు అన్నీ ఒకేసారి ఎంచుకోండి, పేరు & ధర పెట్టండి, ఒక్కసారి నొక్కండి.</span></p>
-   <div class="field"><label for="b-cat">Category for these products</label>
-     <select id="b-cat">${catOpts(bulkCat(),(W.bulkNew&&!catNames().includes(W.bulkNew)?`<option value="${esc(W.bulkNew)}" selected>${esc(W.bulkNew)} (new)</option>`:"")+newOpt)}</select></div>
+   <div class="field"><label for="b-cat">Category for these products <span class="te">· ఏ folder లో పెట్టాలి</span></label>
+     <select id="b-cat">${catOpts(bulkCat(),extra+newOpt)}</select></div>
    <div class="field" id="b-newwrap" hidden><label for="b-new">New category name</label><div class="ws-bar"><input id="b-new" maxlength="40" placeholder="e.g. Christmas Candles" style="flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><button class="ghost" type="button" id="b-newok">Use</button></div></div>
-   <div class="drop"><b>📷 Choose photos</b><span class="small">Select 20 or more photos together</span><button class="primary" type="button" id="b-pick">Choose photos</button></div>
-   <div class="brows" id="b-rows">${W.bulk.map(browHTML).join("")}</div>
-   <button class="ghost" type="button" id="b-addrow">＋ Add one without photo</button>
+
+   <div class="step"><b><i>1</i> Photos</b><span class="te">ఫోటోలు అన్నీ ఒకేసారి ఎంచుకోండి</span>
+     <button class="primary" type="button" id="b-pick">📷 Choose photos${ph?` (${ph} chosen)`:""}</button>
+     ${ph?`<div class="thumbs">${W.bulk.map((r,i)=>r.preview?`<span><img src="${esc(r.preview)}" alt=""><i>${i+1}</i></span>`:"").join("")}</div><p class="hint">Numbers show the order. Line 1 of your list goes to photo 1, line 2 to photo 2…</p>`:""}</div>
+
+   <div class="step"><b><i>2</i> Names & prices</b><span class="te">ఒక్కో లైన్‌లో ఒక product: పేరు, ధర</span>
+     <textarea id="b-list" rows="6" placeholder="${esc(LIST_EXAMPLE)}">${esc(W.bulkList||"")}</textarea>
+     <p class="hint">One line per photo, in the same order: <b>Name, Price</b> (description after the price is optional). You can also copy rows from Google Sheets and paste here.</p>
+     <div class="ws-bar"><button class="primary" type="button" id="b-fill">Fill the list ↓</button><button class="ghost" type="button" id="b-csv">Upload sheet (CSV)</button><a class="ghost" href="../products-template.csv" target="_blank" rel="noopener">Get sheet template</a></div></div>
+
+   <div class="step"><b><i>3</i> Check & add</b><span class="te">సరిచూసి, ఒక్కసారి నొక్కండి</span>
+     ${n?`<p class="small">${ready} of ${n} ready${ready<n?` · fix the red ones`:" ✓"}</p>`:`<p class="small">Choose photos or fill the list to see your products here.</p>`}
+     <div class="brows" id="b-rows">${W.bulk.map(browHTML).join("")}</div>
+     <button class="ghost" type="button" id="b-addrow">＋ Add one more (no photo)</button></div>
    <div id="b-progwrap" hidden><div class="prog"><i id="b-prog"></i></div><p class="small" id="b-progt"></p></div>
    <button class="wa-btn big" type="button" id="b-save"${n?"":" disabled"}>${n?`Add ${n} ${n===1?"product":"products"} to website`:"Add products to website"}</button>`;
 }
 function openBulk(){openSheet("bulk",bulkHTML())}
 function bulkRefresh(){if(sheetKind!=="bulk")return;const y=$("#sheet").scrollTop;$("#sheet").innerHTML=bulkHTML();$("#sheet").scrollTop=y}
 function bulkAdd(files){
-  [...files].forEach(f=>{if(!/^image\//.test(f.type||"image/"))return;W.bulk.push({key:++W.seq,file:f,preview:URL.createObjectURL(f),name:"",price:"",cat:"",d:"",url:"",status:""})});
-  bulkRefresh();
+  const L=[...files].filter(f=>/^image\//.test(f.type||"image/")).sort((a,b)=>natCmp(a.name,b.name));
+  // photos fill empty rows first (rows made from a list), then new rows
+  L.forEach(f=>{const r=W.bulk.find(x=>!x.file);if(r){r.file=f;r.preview=URL.createObjectURL(f);r.fname=String(f.name||"")}else W.bulk.push(newRow(f))});
+  bulkRefresh();toast(`${L.length} ${L.length===1?"photo":"photos"} added`);
+}
+function bulkFill(){
+  const t=($("#b-list")||{}).value||"";W.bulkList=t;
+  const items=t.split(/\r?\n/).map(parseLine).filter(Boolean);
+  if(!items.length){toast("Type one product per line: Name, Price");return}
+  const n=applyItems(items,false);bulkRefresh();
+  const empty=W.bulk.filter(r=>!String(r.name).trim()).length;
+  toast(`${n} filled${empty?` · ${empty} photos still need a name`:""}`);
+}
+async function bulkCSV(file){
+  let text="";try{text=file.text?await file.text():await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result||""));fr.onerror=rej;fr.readAsText(file)})}catch(e){toast("Could not read the file.");return}
+  const rows=parseCSV(text);if(!rows.length){toast("The sheet is empty.");return}
+  const h=rows[0].map(c=>String(c).trim().toLowerCase());
+  const col=k=>h.findIndex(x=>x===k||x.startsWith(k));
+  let iN=col("name"),iP=col("price"),iC=col("category"),iD=col("desc"),iF=col("photo");
+  let body=rows.slice(1);
+  if(iN<0||iP<0){iN=0;iP=1;iC=-1;iD=2;iF=-1;body=rows} // no header: Name, Price, Description
+  const items=body.map(r=>({name:String(r[iN]||"").trim(),price:money(r[iP]),d:iD>-1?String(r[iD]||"").trim():"",cat:iC>-1?(findCat(r[iC])||String(r[iC]||"").trim()):"",photo:iF>-1?String(r[iF]||"").trim():""})).filter(it=>it.name||it.price);
+  const byPhoto=iF>-1&&items.some(it=>it.photo)&&W.bulk.some(r=>r.fname);
+  const n=applyItems(items,byPhoto);bulkRefresh();toast(`${n} products read from the sheet`);
 }
 async function bulkSave(){
   const cat0=bulkCat();let bad=0;
   W.bulk.forEach(r=>{r.bad=!String(r.name).trim()||!/^\d{1,6}$/.test(String(r.price).trim());if(r.bad)bad++});
-  if(bad){bulkRefresh();toast(`${bad} ${bad===1?"product needs":"products need"} a name and price.`);return}
+  if(bad){bulkRefresh();toast(`${bad} ${bad===1?"product needs":"products need"} a name and price.`);const el=document.querySelector(".brow.bad");if(el)el.scrollIntoView({block:"center"});return}
   if(!cat0&&W.bulk.some(r=>!r.cat)){toast("Pick a category.");return}
   const btn=$("#b-save");btn.disabled=true;
   const todo=W.bulk.filter(r=>r.file&&!r.url);let done=0;
@@ -687,13 +771,13 @@ async function bulkSave(){
     catch(e){r.status="Failed";bulkRefresh();toast(e==="photo"?"One photo could not be read. Remove it and try again.":wErrText(e));return}
     done++;const pg=$("#b-prog");if(pg)pg.style.width=Math.round(done/todo.length*100)+"%";
   }
-  $("#b-progt")&&($("#b-progt").textContent="Saving products…");
+  if($("#b-progt"))$("#b-progt").textContent="Saving products…";
   try{
     const rows=W.bulk.map(r=>({name:String(r.name).trim(),price:String(r.price).trim(),cat:r.cat||cat0,img:r.url||"",d:String(r.d||"").trim(),tag:"New",stock:true,active:true}));
     const j=await rpc("owner_save_products",{p_pass:api.pass,p_rows:rows});
     if(!j.ok){toast(wErrText(j.err));const b=$("#b-save");if(b)b.disabled=false;return}
     const n=rows.length,cats=[...new Set(rows.map(r=>r.cat))];
-    W.bulk.forEach(r=>r.preview&&URL.revokeObjectURL(r.preview));W.bulk=[];W.bulkNew="";
+    W.bulk.forEach(r=>r.preview&&URL.revokeObjectURL(r.preview));W.bulk=[];W.bulkNew="";W.bulkList="";
     closeSheet();W.tab="products";W.q="";W.cat=cats.length===1?cats[0]:"";await wLoad();
     toast(`${n} new ${n===1?"product is":"products are"} on the website ✓`);
   }catch(e){toast(wErrText(e&&e.status?"http"+e.status:""));const b=$("#b-save");if(b)b.disabled=false}
@@ -777,18 +861,22 @@ $("#w-file-one").addEventListener("change",async e=>{
 // bulk sheet events (sheet lives outside #view-site)
 const sh=$("#sheet");
 sh.addEventListener("input",e=>{if(sheetKind!=="bulk")return;const t=e.target,br=t.closest(".brow");
+  if(t.id==="b-list"){W.bulkList=t.value;return}
   if(br&&t.dataset.bf){const r=W.bulk.find(x=>String(x.key)===br.dataset.bk);if(r){let v=t.value;if(t.dataset.bf==="price")v=v.replace(/[^\d]/g,"");r[t.dataset.bf]=v;if(r.bad&&String(r.name).trim()&&/^\d+$/.test(r.price)){r.bad=false;br.classList.remove("bad")}}}});
 sh.addEventListener("change",e=>{if(sheetKind!=="bulk")return;const t=e.target;
   if(t.id==="b-cat"){if(t.value==="__new"){$("#b-newwrap").hidden=false;$("#b-new").focus();return}W.bulkCat=t.value;W.bulk.forEach(r=>r.cat="");bulkRefresh();return}
   const br=t.closest(".brow");if(br&&t.dataset.bf==="cat"){const r=W.bulk.find(x=>String(x.key)===br.dataset.bk);if(r)r.cat=t.value===bulkCat()?"":t.value}});
 sh.addEventListener("click",e=>{if(sheetKind!=="bulk")return;const b=e.target.closest("button");if(!b)return;
   if(b.id==="b-pick"){$("#w-file-many").value="";$("#w-file-many").click();return}
-  if(b.id==="b-addrow"){W.bulk.push({key:++W.seq,file:null,preview:"",name:"",price:"",cat:"",d:"",url:"",status:""});bulkRefresh();return}
+  if(b.id==="b-csv"){$("#w-file-csv").value="";$("#w-file-csv").click();return}
+  if(b.id==="b-fill"){bulkFill();return}
+  if(b.id==="b-addrow"){W.bulk.push(newRow());bulkRefresh();return}
   if(b.id==="b-newok"){const n=$("#b-new").value.trim();if(!n){toast("Type a category name.");return}W.bulkNew=n;W.bulkCat=n;W.bulk.forEach(r=>r.cat="");bulkRefresh();return}
   if(b.dataset.brm){const i=W.bulk.findIndex(x=>String(x.key)===b.dataset.brm);if(i>-1){const r=W.bulk[i];if(r.preview)URL.revokeObjectURL(r.preview);W.bulk.splice(i,1)}bulkRefresh();return}
   if(b.id==="b-save"){bulkSave();return}
 });
 $("#w-file-many").addEventListener("change",e=>{if(e.target.files&&e.target.files.length)bulkAdd(e.target.files)});
+$("#w-file-csv").addEventListener("change",e=>{if(e.target.files&&e.target.files[0])bulkCSV(e.target.files[0])});
 window.addEventListener("beforeunload",e=>{if(dirtyN()||W.bulk.length){e.preventDefault();e.returnValue=""}});
 function viewFromHash(){return location.hash==="#website"?"site":"orders"}
 window.addEventListener("hashchange",()=>{if(!api.pass)return;const v=viewFromHash();show(v);if(v==="site"){wRender();if(!W.loaded)wLoad()}else renderDash()});
