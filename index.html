@@ -340,6 +340,18 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 #lb img{max-height:94vh;max-width:100%;border-radius:8px}
 </style>
 <style>
+/* Christmas: Santa's sleigh keeps flying across the top while the site is open, December only */
+#santa{position:fixed;top:64px;left:0;z-index:60;pointer-events:none;width:230px;height:auto;transform:translateX(-260px);will-change:transform}
+#santa.fly{animation:santaX 12s linear infinite}
+#santa .bob{animation:santaBob 1.6s ease-in-out infinite}
+#santa .legs{animation:santaRun .35s ease-in-out infinite alternate;transform-origin:50% 0}
+#santa .tw{animation:santaTw 1.2s ease-in-out infinite}
+@keyframes santaX{from{transform:translateX(-260px)}to{transform:translateX(calc(100vw + 40px))}}
+@keyframes santaBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes santaRun{from{transform:skewX(-12deg)}to{transform:skewX(12deg)}}
+@keyframes santaTw{0%,100%{opacity:.2}50%{opacity:1}}
+@media (min-width:900px){#santa{width:300px;top:80px}}
+@media (prefers-reduced-motion:reduce){#santa{display:none}}
 #intro{position:fixed;inset:0;z-index:9999;background:#12040b;cursor:pointer;opacity:1;transition:opacity .45s}
 #intro.out{opacity:0;pointer-events:none}
 #introStage{position:absolute;inset:0}
@@ -936,6 +948,34 @@ async function fetchCatalog(ms){
   const fresh = await fetchCatalog(cached ? 8000 : 2500);
   if(fresh && applyCatalog(fresh)){ store.set("pc_catalog", fresh); saveCart(); renderAll(); }
   else if(!cached){ applySettings({}); renderAll(); }
+})();
+
+/* ---------- Christmas: Santa's sleigh across the top (December only, after the bird intro) ---------- */
+(function santa(){
+  const now=new Date(); if(now.getMonth()!==11) return;           // shows 1–31 December, hides itself after
+  if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const deer=(x,nose)=>`<g transform="translate(${x} 34)"><g class="legs" fill="none" stroke="#6b4423" stroke-width="2.4" stroke-linecap="round"><path d="M4 12l-3 13M10 12l2 13M22 12l-2 13M28 12l4 12"/></g>
+    <ellipse cx="16" cy="9" rx="16" ry="8" fill="#8b5a2b"/><path d="M28 6c4-4 6-10 8-14l5 3c-1 5-4 10-9 14z" fill="#8b5a2b"/>
+    <ellipse cx="41" cy="-6" rx="7" ry="5" fill="#8b5a2b"/><circle cx="47" cy="-5" r="${nose?2.8:1.6}" fill="${nose?"#e8262b":"#3b2414"}"/><circle cx="41" cy="-8" r="1" fill="#1c1c1e"/>
+    <path d="M38-10c-2-6-1-10 2-13M40-17l-5-2M39-13l-5 0M42-10c1-6 4-9 8-10M46-19l3-4M47-20l4 1" fill="none" stroke="#c9a66b" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M30 4h-2" stroke="#d4a017" stroke-width="2"/></g>`;
+  const svg=`<svg id="santa" viewBox="0 0 300 90" aria-hidden="true" focusable="false"><g class="bob">
+    <g fill="#f5c542"><circle class="tw" cx="6" cy="58" r="2"/><circle class="tw" cx="18" cy="50" r="1.4" style="animation-delay:.4s"/><circle class="tw" cx="28" cy="62" r="1.6" style="animation-delay:.8s"/><circle class="tw" cx="40" cy="54" r="1.2" style="animation-delay:.2s"/></g>
+    <path d="M118 48c30-6 60-6 92-10" fill="none" stroke="#d4a017" stroke-width="1.2"/>
+    ${deer(196,false)}${deer(246,true)}
+    <path d="M60 30h16l-2-10c6-3 12-2 14 4l2 6h22c4 0 6 3 5 7l-4 18c-1 4-4 6-8 6H66c-5 0-8-3-9-7z" fill="#c0392b"/>
+    <path d="M58 70h64c6 0 9-3 10-7" fill="none" stroke="#d4a017" stroke-width="3" stroke-linecap="round"/>
+    <path d="M64 66l2 4M114 66l-2 4" stroke="#d4a017" stroke-width="2.5"/>
+    <ellipse cx="68" cy="26" rx="12" ry="11" fill="#8e5a2f"/><path d="M60 20c2-4 8-6 12-4" stroke="#d4a017" stroke-width="2" fill="none"/>
+    <circle cx="96" cy="30" r="12" fill="#e53935"/><rect x="85" y="31" width="22" height="4" fill="#fff"/>
+    <circle cx="98" cy="14" r="7.5" fill="#f6c9a2"/><path d="M91 17c1 9 13 9 15 0-3 3-12 3-15 0z" fill="#fff"/>
+    <path d="M90 12c2-9 12-11 18-5l4 5h-22z" fill="#e53935"/><path d="M90 12h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/><circle cx="113" cy="13" r="2.6" fill="#fff"/>
+    <circle cx="100" cy="13" r=".9" fill="#1c1c1e"/><path d="M104 30c6 2 10 8 16 18" stroke="#e53935" stroke-width="4" stroke-linecap="round" fill="none"/>
+  </g></svg>`;
+  document.body.insertAdjacentHTML("beforeend",svg);
+  const el=document.getElementById("santa");
+  const start=()=>{ const intro=document.getElementById("intro"); if(intro&&!intro.hidden) return setTimeout(start,1000); el.classList.add("fly"); };  // loops for as long as the page is open
+  setTimeout(start,1500);
 })();
 </script>
 </body>
