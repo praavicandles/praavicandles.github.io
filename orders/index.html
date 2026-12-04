@@ -175,6 +175,8 @@ h1,h2,h3{font-family:var(--f-head);font-weight:700;line-height:1.2;margin:0;text
 <style>
 body{margin:0}
 .login{min-height:80vh;display:grid;place-items:center;padding:24px 16px}
+.login{gap:16px;align-content:center}
+#newpass{order:-1;border:2px solid var(--amber)}
 .login form{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:22px;display:grid;gap:12px;width:100%;max-width:360px}
 .login h1{margin:0;font-family:var(--f-head);color:var(--brand)}
 .login input{font-size:1.25rem;letter-spacing:.12em;text-transform:uppercase;text-align:center}
@@ -365,6 +367,14 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
     <p class="err" id="l-err" hidden></p>
     <button class="primary" type="submit" id="l-btn">Open చేయి</button>
   </form>
+  <form id="newpass" novalidate hidden>
+    <h1>Set new passcode</h1>
+    <p class="small" style="margin:0">Pick a new passcode (at least 6 letters or numbers). <span>కొత్త passcode పెట్టుకోండి, గుర్తుపెట్టుకోండి.</span></p>
+    <div class="field"><label for="np1">New passcode</label><input id="np1" autocomplete="new-password" autocapitalize="characters" spellcheck="false" maxlength="30"></div>
+    <div class="field"><label for="np2">Type it again</label><input id="np2" autocomplete="new-password" autocapitalize="characters" spellcheck="false" maxlength="30"></div>
+    <p class="err" id="np-err" hidden></p>
+    <button class="primary" type="submit" id="np-btn">Save new passcode</button>
+  </form>
 </main>
 
 <main id="view-orders" class="gut" hidden>
@@ -529,7 +539,22 @@ async function setStatus(o,status){
   try{const j=await rpc("owner_set_status",{p_pass:api.pass,p_code:o.code,p_status:status});if(!j.ok)throw j;await load()}
   catch(e){toast("మార్చలేకపోయాం. మళ్ళీ ప్రయత్నించండి.")}
 }
+async function checkReset(){
+  try{const j=await rpc("owner_reset_open",{});const f=$("#newpass");if(f)f.hidden=!j.open}catch(e){}
+}
+async function setNewPass(){
+  const a=$("#np1").value.trim().toUpperCase(),b=$("#np2").value.trim().toUpperCase(),er=$("#np-err");er.hidden=true;
+  if(a.length<6){er.textContent="At least 6 letters or numbers.";er.hidden=false;return}
+  if(a!==b){er.textContent="The two passcodes are not the same.";er.hidden=false;return}
+  const btn=$("#np-btn");btn.disabled=true;btn.textContent="Saving…";
+  try{const j=await rpc("owner_set_new_pass",{p_new:a});
+    if(!j.ok){er.textContent=j.err==="closed"?"Time is over. Ask Claude to turn it on again.":"Could not save. Try again.";er.hidden=false}
+    else{$("#newpass").hidden=true;$("#np1").value="";$("#np2").value="";$("#pass").value=a;toast("New passcode saved ✓");await login()}}
+  catch(e){er.textContent="No internet. Try again.";er.hidden=false}
+  btn.disabled=false;btn.textContent="Save new passcode";
+}
 function boot(){
+  checkReset();
   api.pass=getPass();
   if(api.pass){const v=viewFromHash();show(v);renderView(v);load();wLoad(true);aLoadCfg();startPolling()}else show("login");
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
@@ -635,7 +660,7 @@ document.addEventListener("click",async e=>{
   if(d.next){const o=findOrder(d.next);if(o){const n=STATUS[o.status].next;await setStatus(o,n);toast(`${o.code}: ${STATUS[n].te}`)}return}
   if(d.cancel){const o=findOrder(d.cancel);if(!o)return;if(b.dataset.armed){await setStatus(o,"cancelled");return}b.dataset.armed="1";b.textContent="నిజంగా cancel?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Cancel"}},3000);return}
 });
-document.addEventListener("submit",e=>{if(e.target.id==="login"){e.preventDefault();login()}});
+document.addEventListener("submit",e=>{if(e.target.id==="login"){e.preventDefault();login()}if(e.target.id==="newpass"){e.preventDefault();setNewPass()}});
 document.addEventListener("input",e=>{if(e.target.id==="p-text")previewPaste()});
 $("#scrim").addEventListener("click",e=>{if(e.target.id==="scrim")closeSheet()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#scrim").hidden)closeSheet()});
