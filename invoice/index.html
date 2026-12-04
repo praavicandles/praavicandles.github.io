@@ -31,7 +31,7 @@ if(!/^[0-9a-f]{24}$/.test(t)){out.innerHTML='<p class="msg">This invoice link is
 fetch(URL_+"/rest/v1/rpc/public_invoice",{method:"POST",headers:{"Content-Type":"application/json",apikey:KEY,Authorization:"Bearer "+KEY},body:JSON.stringify({p_token:t})})
  .then(r=>r.json()).then(j=>{
   if(!j||!j.ok){out.innerHTML='<p class="msg">This invoice link is not valid any more. Please ask Praavi Candles to send it again.</p>';return}
-  document.title=j.data.inv_no+" · Praavi Candles";out.innerHTML=PraaviInvoice.html(j.data);bar.hidden=false})
+  document.title=j.data.inv_no+" · Praavi Candles";out.innerHTML=(j.data.cancelled?'<p class="msg" style="margin:0 auto 14px;max-width:780px;background:#FDECEC;color:#B3261E;font-weight:700;padding:14px">CANCELLED · This invoice has been cancelled.</p>':"")+PraaviInvoice.html(j.data);bar.hidden=false})
  .catch(()=>{out.innerHTML='<p class="msg">Could not load the invoice. Check your internet and try again.</p>'});
 })();
 </script>
