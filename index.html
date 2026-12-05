@@ -343,12 +343,12 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 /* Christmas: a cute Santa sleigh drifts across the top while the site is open, December only.
    One sticker-style SVG (white outline + soft shadow so it reads on the maroon header and on white).
    Only transforms are animated, so phones stay smooth; taps pass through it. */
-#santa{position:fixed;top:4px;left:0;z-index:60;pointer-events:none;width:150px;transform:translateX(-170px);will-change:transform}
+#santa{position:fixed;top:34vh;left:0;z-index:60;pointer-events:none;width:150px;transform:translateX(-170px);will-change:transform}
 #santa .sway{display:block;width:100%;height:auto;animation:santaSway 2.4s ease-in-out infinite;transform-origin:50% 60%;will-change:transform}
 #santa.fly{animation:santaX 18s linear infinite}
 @keyframes santaX{0%{transform:translateX(-170px)}78%,100%{transform:translateX(calc(100vw + 20px))}}
 @keyframes santaSway{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
-@media (min-width:900px){#santa{width:210px;top:8px}}
+@media (min-width:900px){#santa{width:210px;top:32vh}}
 @media (prefers-reduced-motion:reduce){#santa{display:none}}
 #intro{position:fixed;inset:0;z-index:9999;background:#12040b;cursor:pointer;opacity:1;transition:opacity .45s}
 #intro.out{opacity:0;pointer-events:none}
