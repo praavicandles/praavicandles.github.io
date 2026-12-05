@@ -44,6 +44,13 @@ header{position:sticky;top:0;z-index:30;background:var(--hdr);backdrop-filter:bl
 .hero p{margin:0 0 18px;opacity:.9;max-width:560px}
 .hero .btn{background:#fff;color:var(--b)}
 .hero .art{display:none}
+.hero.haslg{display:flex;align-items:center;gap:22px;background:radial-gradient(120% 140% at 85% 20%,color-mix(in srgb,var(--b) 80%,#e0457b) 0%,var(--b) 45%,color-mix(in srgb,var(--b) 35%,#000) 100%)}
+.hero.haslg .tx{flex:1}
+.hero.haslg .tel{display:block;color:#e8c46a;font-weight:600;letter-spacing:.02em;margin-bottom:6px}
+.hero.haslg .art{display:block;flex:none;position:relative;z-index:1}
+.hero.haslg .art img{display:block;width:170px;height:170px;border-radius:50%;box-shadow:0 0 0 3px #d9b45a,0 0 0 7px rgba(217,180,90,.25),0 10px 28px rgba(0,0,0,.45)}
+.hero.haslg .btn{background:linear-gradient(180deg,#f1d27f,#c99a3c);color:#3a0716}
+@media(max-width:620px){.hero.haslg{flex-direction:column;text-align:center;padding:26px 20px 28px;gap:14px}.hero.haslg .art{order:-1}.hero.haslg .art img{width:128px;height:128px}.hero.haslg p{margin-left:auto;margin-right:auto}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:999px;font-weight:600;background:var(--b);color:#fff;text-decoration:none}
 .btn.o{background:var(--card);color:var(--b);border:1.5px solid var(--b)}.btn.wa{background:var(--wa);color:#fff}
 .btn:disabled{opacity:.5;cursor:default}
@@ -534,7 +541,8 @@ function bangleArt() {
 let HT = null;
 function logoUrl() { const u = (SHOP?.settings?.logo || "").trim(); return /^\/logos\/[a-z0-9._-]+$/i.test(u) ? u : ""; }
 function drawHero() {
-  if (!isRoyal()) { $("#hart").innerHTML = ""; return; }
+  if (!isRoyal()) { const l = logoUrl(); $(".hero").classList.toggle("haslg", !!l); $("#hart").innerHTML = l ? `<img src="${esc(l)}" alt="">` : ""; return; }
+  $(".hero").classList.remove("haslg");
   const pics = P.filter(p => p.img && !/^\/demo\//.test(p.img)).slice(0, 4).map(p => p.img);
   const lg = logoUrl();
   $("#hart").innerHTML = `<div class="arch">${pics.length ? pics.map((u, i) => `<img src="${esc(u)}" alt="" class="${i ? "" : "on"}">`).join("") : lg ? `<img class="lg" src="${esc(lg)}" alt="">` : bangleArt()}</div>`;
