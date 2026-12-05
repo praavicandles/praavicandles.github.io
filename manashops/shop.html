@@ -261,7 +261,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 <script src="/common.js"></script>
 <script src="/qr.js" defer></script>
 <script>
-const HOSTS = { "riyas-bangles-studio-manashops.vercel.app": "riya-bangles-studio", "riyas-bangles-studio.vercel.app": "riya-bangles-studio" }; // shop's own free address -> shop link
+const HOSTS = { "riyasbanglesstudio.vercel.app": "riya-bangles-studio", "riyas-bangles-studio-manashops.vercel.app": "riya-bangles-studio", "riyas-bangles-studio.vercel.app": "riya-bangles-studio" }; // shop's own free address -> shop link
 const SLUG = (new URLSearchParams(location.search).get("s") || location.pathname.split("/").filter(Boolean)[0] || HOSTS[location.hostname] || "").toLowerCase();
 let SHOP = null, P = [], CATS = [], CPNS = [], F = { cat: "All", q: "" }, STEP = "cart", COUPON = null, PAY = "cod";
 const CK = "cart_" + SLUG, OK = "ordercode_" + SLUG, AK = "addr2_" + SLUG, HK = "held_" + SLUG;
