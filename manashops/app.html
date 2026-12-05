@@ -130,7 +130,7 @@ async function doSetup() {
 }
 async function logout(local) { if (!local && TOK) rpc("shop_logout", { p_tok: TOK }); TOK = ""; sessionStorage.removeItem("shop_tok"); show("login"); }
 async function boot() {
-  if (!TOK) { $("#lcode").value = localStorage.getItem("shop_code") || ""; return show("login"); }
+  if (!TOK) { $("#lcode").value = localStorage.getItem("shop_code") || (new URLSearchParams(location.search).get("code") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 12); return show("login"); }
   const r = await call("shop_me", {}); if (!r?.ok) { if (r?.err !== "expired") { show("login"); $("#lerr").textContent = "Can't connect. Check internet and try again."; } return; }
   apply(r); show("main"); loadOrders();
 }
