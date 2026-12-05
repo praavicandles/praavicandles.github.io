@@ -6,6 +6,16 @@
       "has": [
         {
           "type": "host",
+          "value": "riyas-bangles-studio-manashops.vercel.app"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
           "value": "riyas-bangles-studio.vercel.app"
         }
       ],
