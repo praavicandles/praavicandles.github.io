@@ -343,13 +343,26 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 /* Christmas: a cute Santa sleigh drifts across the top while the site is open, December only.
    One sticker-style SVG (white outline + soft shadow so it reads on the maroon header and on white).
    Only transforms are animated, so phones stay smooth; taps pass through it. */
-#santa{position:fixed;top:4px;left:0;z-index:60;pointer-events:none;width:150px;transform:translateX(-170px);will-change:transform}
+#santa{position:fixed;top:34vh;left:0;z-index:60;pointer-events:none;width:150px;transform:translateX(-170px);will-change:transform}
 #santa .sway{display:block;width:100%;height:auto;animation:santaSway 2.4s ease-in-out infinite;transform-origin:50% 60%;will-change:transform}
-#santa.fly{animation:santaX 18s linear infinite}
-@keyframes santaX{0%{transform:translateX(-170px)}78%,100%{transform:translateX(calc(100vw + 20px))}}
+#santa.fly{animation:santaX 22s linear infinite}
+@keyframes santaX{0%{transform:translateX(-170px)}64%,100%{transform:translateX(calc(100vw + 20px))}}
+#xmas{position:fixed;left:50%;top:calc(34vh + 6px);z-index:60;pointer-events:none;opacity:0;transform:translate(-50%,0) scale(.6)}
+#xmas.fly{animation:xmasShow 22s ease-out infinite}
+@keyframes xmasShow{0%,65%{opacity:0;transform:translate(-50%,0) scale(.6)}69%{opacity:1;transform:translate(-50%,0) scale(1.06)}72%,93%{opacity:1;transform:translate(-50%,0) scale(1)}98%,100%{opacity:0;transform:translate(-50%,-8px) scale(.96)}}
+#xmas .tag{position:relative;display:block;white-space:nowrap;font-family:"Playfair Display",Georgia,serif;font-weight:700;font-style:italic;font-size:26px;line-height:1;color:#F6D27A;background:#7A1F3D;border:3px solid #fff;border-radius:999px;padding:11px 22px 12px;box-shadow:0 6px 18px rgba(42,7,18,.35);text-shadow:0 1px 0 #4a0f22}
+#xmas .tag i{font-style:normal;color:#fff}
+#xmas .sp{position:absolute;width:14px;height:14px;background:#FFE08A;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 3px #fff);animation:twk 1.4s ease-in-out infinite}
+#xmas .sn{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(122,31,61,.35);animation:snw 2.6s linear infinite}
+@keyframes twk{0%,100%{transform:scale(.3) rotate(0);opacity:.3}50%{transform:scale(1.1) rotate(45deg);opacity:1}}
+@keyframes snw{0%{transform:translateY(-14px);opacity:0}15%{opacity:1}100%{transform:translateY(46px);opacity:0}}
+.drop{position:fixed;z-index:59;pointer-events:none;width:20px;height:20px;animation:dropF 3.6s cubic-bezier(.35,0,.7,1) forwards;will-change:transform,opacity}
+.drop svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 1px rgba(42,7,18,.35))}
+@keyframes dropF{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:1}75%{opacity:1}100%{transform:translate(var(--dx,14px),46vh) rotate(var(--rt,160deg));opacity:0}}
+@media (min-width:900px){#xmas{top:calc(32vh + 14px)}#xmas .tag{font-size:34px}}
 @keyframes santaSway{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
-@media (min-width:900px){#santa{width:210px;top:8px}}
-@media (prefers-reduced-motion:reduce){#santa{display:none}}
+@media (min-width:900px){#santa{width:210px;top:32vh}}
+@media (prefers-reduced-motion:reduce){#santa,#xmas,.drop{display:none}}
 #intro{position:fixed;inset:0;z-index:9999;background:#12040b;cursor:pointer;opacity:1;transition:opacity .45s}
 #intro.out{opacity:0;pointer-events:none}
 #introStage{position:absolute;inset:0}
@@ -954,8 +967,28 @@ async function fetchCatalog(ms){
   if(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const svg=`<div id="santa" aria-hidden="true"><svg class="sway" viewBox="0 0 230 112" focusable="false"><defs><filter id="santaStk" x="-8%" y="-15%" width="116%" height="135%" color-interpolation-filters="sRGB"><feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="d"/><feFlood flood-color="#FFFFFF"/><feComposite in2="d" operator="in" result="ring"/><feGaussianBlur in="d" stdDeviation="2.2" result="b"/><feOffset in="b" dy="2.5" result="sh"/><feFlood flood-color="#2a0712" flood-opacity=".35"/><feComposite in2="sh" operator="in" result="shadow"/><feMerge><feMergeNode in="shadow"/><feMergeNode in="ring"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><g filter="url(#santaStk)"><g><path d="M150 78l-3 14M160 80l1 13M176 80l2 13M186 77l5 12" stroke="#6E4325" stroke-width="5" stroke-linecap="round"/><ellipse cx="168" cy="70" rx="24" ry="14" fill="#A86E3D"/><ellipse cx="166" cy="75" rx="13" ry="6" fill="#C99561"/><path d="M143 66c-6-2-9 2-8 6" stroke="#A86E3D" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M184 63c4-6 7-10 10-14" stroke="#A86E3D" stroke-width="11" stroke-linecap="round"/><path d="M188 33c-2-6 0-11 4-14M189 26l-6-3M196 34c2-7 7-10 12-10M203 25l2-6" stroke="#6E4325" stroke-width="3.2" stroke-linecap="round" fill="none"/><circle cx="197" cy="45" r="12" fill="#A86E3D"/><ellipse cx="186" cy="38" rx="5" ry="3" fill="#A86E3D" transform="rotate(-30 186 38)"/><ellipse cx="206" cy="50" rx="9" ry="7" fill="#D7A877"/><circle cx="213" cy="48" r="5" fill="#E8262B"/><circle cx="211.5" cy="46.5" r="1.5" fill="#fff" opacity=".8"/><path d="M195 42q3-3 6 0" stroke="#2B1A10" stroke-width="2.2" stroke-linecap="round" fill="none"/><circle cx="199" cy="50" r="2.6" fill="#F3A6A6" opacity=".8"/><path d="M180 61q6 4 12 0" stroke="#E9B743" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="186" cy="64" r="2.6" fill="#E9B743"/></g><path d="M112 62q30 6 70 1" stroke="#E9B743" stroke-width="2.4" fill="none" stroke-linecap="round"/><rect x="24" y="34" width="22" height="22" rx="3" fill="#2E8B57"/><path d="M35 34v22M24 44h22" stroke="#E9B743" stroke-width="3.5"/><path d="M35 34c-6-8-12-4-8 0M35 34c6-8 12-4 8 0" stroke="#E9B743" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="74" cy="50" r="19" fill="#D7263D"/><path d="M86 46q14-6 18-22" stroke="#D7263D" stroke-width="9" stroke-linecap="round" fill="none"/><circle cx="104" cy="22" r="6" fill="#FFFFFF"/><circle cx="76" cy="27" r="15" fill="#FFD6B5"/><path d="M60 30c0 14 8 22 16 22s16-8 16-22c-3 4-6 5-9 5-2-3-5-4-7-4s-5 1-7 4c-3 0-6-1-9-5z" fill="#FFFFFF"/><ellipse cx="76" cy="31.5" rx="6.5" ry="3" fill="#FFFFFF"/><circle cx="76" cy="29" r="2.8" fill="#F2A07B"/><path d="M68 24q2.5-3 5 0M79 24q2.5-3 5 0" stroke="#3A2218" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="66" cy="29" r="2.6" fill="#F7A1A8" opacity=".85"/><circle cx="86" cy="29" r="2.6" fill="#F7A1A8" opacity=".85"/><path d="M92 19c-2-11-11-17-21-16-9 1-15 6-20 12-3 3-6 4-9 3 2 4 6 5 10 4z" fill="#D7263D"/><circle cx="41" cy="19" r="5" fill="#FFFFFF"/><rect x="59" y="16" width="35" height="7" rx="3.5" fill="#FFFFFF"/><path d="M18 58h82c8 0 12-4 14-10 4 0 6 3 5 7-2 10-9 17-20 17H32c-8 0-14-6-14-14z" fill="#B5172E"/><path d="M22 62h84" stroke="#E9B743" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="67" r="3" fill="#E9B743"/><path d="M14 86h92c9 0 14-4 15-10" stroke="#E9B743" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M38 74v12M92 74v12" stroke="#E9B743" stroke-width="3.5" stroke-linecap="round"/></g><g fill="#FFE08A"><path d="M6 70l1.6 3.4 3.4 1.6-3.4 1.6L6 80l-1.6-3.4L1 75l3.4-1.6z"/><circle cx="8" cy="56" r="1.8"/><circle cx="3" cy="90" r="1.4"/></g></svg></div>`;
   document.body.insertAdjacentHTML("beforeend",svg);
-  const el=document.getElementById("santa");
-  const start=()=>{ const intro=document.getElementById("intro"); if(intro&&!intro.hidden) return setTimeout(start,1000); el.classList.add("fly"); };  // loops for as long as the page is open
+  const sp=[[-10,-12,0],[96,-16,.5],[-14,70,.9],[101,74,.3],[30,-20,1.1],[70,92,.7]].map(([x,y,d])=>`<b class="sp" style="left:${x}%;top:${y}%;animation-delay:${d}s"></b>`).join("");
+  const sn=[[12,0],[34,1.2],[58,.5],[82,1.8],[46,2.2]].map(([x,d])=>`<b class="sn" style="left:${x}%;top:-6px;animation-delay:${d}s"></b>`).join("");
+  document.body.insertAdjacentHTML("beforeend",`<div id="xmas" aria-hidden="true"><span class="tag">Happy <i>Christmas</i>${sp}${sn}</span></div>`);
+  const el=document.getElementById("santa"), gr=document.getElementById("xmas");
+  const start=()=>{ const intro=document.getElementById("intro"); if(intro&&!intro.hidden) return setTimeout(start,1000); el.classList.add("fly"); gr.classList.add("fly"); setInterval(drop,1300); };
+  const toys=[
+    '<svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="11" rx="2" fill="#D7263D"/><rect x="1" y="5" width="18" height="4" rx="1.5" fill="#B5172E"/><path d="M10 5v13" stroke="#E9B743" stroke-width="3"/><path d="M10 5C7 1 4 3 7 5M10 5c3-4 6-2 3 0" stroke="#E9B743" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="11" rx="2" fill="#2E8B57"/><rect x="1" y="5" width="18" height="4" rx="1.5" fill="#23704A"/><path d="M10 5v13" stroke="#E9B743" stroke-width="3"/><path d="M10 5C7 1 4 3 7 5M10 5c3-4 6-2 3 0" stroke="#E9B743" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.6 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="#F6C945"/></svg>',
+    '<svg viewBox="0 0 20 20"><path d="M7 19V7a4 4 0 0 1 8 0v1" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M7 19V7a4 4 0 0 1 8 0v1" stroke="#D7263D" stroke-width="4" stroke-dasharray="2.5 2.5" fill="none" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 20 20"><path d="M10 2c-4 0-6 3-6 7v4l-2 3h16l-2-3V9c0-4-2-7-6-7z" fill="#E9B743"/><circle cx="10" cy="17.5" r="2" fill="#B5172E"/></svg>'];
+  let n=0;
+  function drop(){
+    if(document.hidden||n>=6) return;
+    const r=el.getBoundingClientRect();
+    if(r.right<40||r.left>innerWidth-40) return;           // only while Santa is on screen
+    const d=document.createElement("div"); d.className="drop"; d.setAttribute("aria-hidden","true");
+    d.innerHTML=toys[Math.floor(Math.random()*toys.length)];
+    d.style.left=(r.left+r.width*.28)+"px"; d.style.top=(r.top+r.height*.62)+"px";
+    d.style.setProperty("--dx",(Math.random()*40-10)+"px"); d.style.setProperty("--rt",(Math.random()*300-150)+"deg");
+    n++; d.addEventListener("animationend",()=>{d.remove();n--;}); document.body.appendChild(d);
+  }  // loops for as long as the page is open
   setTimeout(start,1500);
 })();
 </script>
