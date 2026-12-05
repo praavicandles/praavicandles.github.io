@@ -553,7 +553,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
     <div class="how">
       <div><b>1</b><h5>Add to cart</h5><p>Choose your favourite candles</p></div>
       <div><b>2</b><h5>Place order</h5><p>Fill your address & tap Place Order</p></div>
-      <div><b>3</b><h5>Pay by UPI</h5><p>We confirm total with delivery and share UPI</p></div>
+      <div><b>3</b><h5>Pay</h5><p>UPI now, or cash when your parcel arrives</p></div>
       <div><b>4</b><h5>Delivered</h5><p>Safely packed and couriered to your home</p></div>
     </div>
   </section>
@@ -901,7 +901,7 @@ let pendingOrder=null;  // same cart + details = same Order ID, so Retry never m
 function waBtn(msg,label){ return `<a class="btn w" style="width:100%;margin-top:10px" href="${esc(waLink(msg))}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="#fff"><use href="#wa"/></svg>${label}</a>`; }
 function orderMsg(code,items,total,d,fullAddr,x){
   x=x||{};
-  let msg=`🕯️ *New Order — Praavi Candles*\n*Order ID:* ${code}\n\n`;
+  let msg=`*New Order — Praavi Candles* 🕯️\n*Order ID:* ${code}\n\n`;
   items.forEach((it,i)=>{ msg+=`${i+1}. ${it.name} × ${it.qty} = ${rs(it.price*it.qty)}\n`; });
   if(x.disc>0) msg+=`\nSubtotal: ${rs(x.sub)}\nCoupon ${x.coupon}: − ${rs(x.disc)}`;
   else if(x.coupon) msg+=`\nCoupon: ${x.coupon} (please check)`;
