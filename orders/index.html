@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="te" data-theme="dark">
 <head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://detnfqaqdiptorozexpg.supabase.co; connect-src 'self' https://detnfqaqdiptorozexpg.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>window.sentryOnLoad=function(){Sentry.init({sendDefaultPii:false});Sentry.setTag("shop_id","PRAAVI");Sentry.setTag("app","orders");};</script>
 <script src="https://js.sentry-cdn.com/befab0135d01512af48b32bf91b03a06.min.js" crossorigin="anonymous"></script>
 <meta charset="utf-8">
@@ -377,7 +378,7 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
   </form>
   <form id="newpass" novalidate hidden>
     <h1>Set new passcode</h1>
-    <p class="small" style="margin:0">Pick a new passcode (at least 6 letters or numbers). <span>కొత్త passcode పెట్టుకోండి, గుర్తుపెట్టుకోండి.</span></p>
+    <p class="small" style="margin:0">Pick a new passcode (8 or more, with letters and numbers). <span>కొత్త passcode పెట్టుకోండి, గుర్తుపెట్టుకోండి.</span></p>
     <div class="field"><label for="np1">New passcode</label><input id="np1" autocomplete="new-password" autocapitalize="characters" spellcheck="false" maxlength="30"></div>
     <div class="field"><label for="np2">Type it again</label><input id="np2" autocomplete="new-password" autocapitalize="characters" spellcheck="false" maxlength="30"></div>
     <p class="err" id="np-err" hidden></p>
@@ -562,7 +563,7 @@ async function checkReset(){
 }
 async function setNewPass(){
   const a=$("#np1").value.trim().toUpperCase(),b=$("#np2").value.trim().toUpperCase(),er=$("#np-err");er.hidden=true;
-  if(a.length<6){er.textContent="At least 6 letters or numbers.";er.hidden=false;return}
+  if(a.length<8||!/[a-z]/i.test(a)||!/[0-9]/.test(a)){er.textContent="8 or more, with both letters and numbers.";er.hidden=false;return}
   if(a!==b){er.textContent="The two passcodes are not the same.";er.hidden=false;return}
   const btn=$("#np-btn");btn.disabled=true;btn.textContent="Saving…";
   try{const j=await rpc("owner_set_new_pass",{p_new:a});
@@ -693,7 +694,7 @@ document.addEventListener("click",async e=>{
     catch(e){if(e&&e.err==="expired"){closeSheet();logout();$("#l-err").textContent=ERR.expired;$("#l-err").hidden=false;return}er.textContent="Could not delete. Try again.";er.hidden=false;if(b.isConnected){b.disabled=false;b.textContent="Delete order"}}
     return}
   if(b.id==="chpass"){openSheet("pass",`<div class="sheet-head"><h2>Change passcode · పాస్‌కోడ్ మార్చు</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
-   <p class="small">Type your current passcode, then the new one two times. At least 6 letters or numbers. Other phones will be logged out.</p>
+   <p class="small">Type your current passcode, then the new one two times. 8 or more, with both letters and numbers. Other phones will be logged out.</p>
    <div class="field"><label for="cp0">Current passcode · ఇప్పటి పాస్‌కోడ్</label><input id="cp0" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
    <div class="field"><label for="cp1">New passcode · కొత్త పాస్‌కోడ్</label><input id="cp1" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
    <div class="field"><label for="cp2">New passcode again · మళ్ళీ</label><input id="cp2" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
@@ -701,7 +702,7 @@ document.addEventListener("click",async e=>{
    <button class="primary" type="button" id="cp-save">Save new passcode</button>`);$("#cp0").focus();return}
   if(b.id==="cp-save"){const o=$("#cp0").value.trim().toUpperCase(),a=$("#cp1").value.trim().toUpperCase(),c=$("#cp2").value.trim().toUpperCase(),er=$("#cp-err");er.hidden=true;
     const say=t=>{er.textContent=t;er.hidden=false};
-    if(!o)return say("Type your current passcode.");if(a.length<6)return say("New passcode: at least 6 letters or numbers.");if(a.length>30)return say("New passcode: 30 letters or numbers at most.");if(a!==c)return say("The two new passcodes are not the same.");if(a===o)return say("The new passcode is the same as the current one.");
+    if(!o)return say("Type your current passcode.");if(a.length<8||!/[a-z]/i.test(a)||!/[0-9]/.test(a))return say("New passcode: 8 or more, with both letters and numbers.");if(a.length>30)return say("New passcode: 30 letters or numbers at most.");if(a!==c)return say("The two new passcodes are not the same.");if(a===o)return say("The new passcode is the same as the current one.");
     b.disabled=true;b.textContent="Saving…";
     try{const j=await rpc("owner_change_pass",{p_pass:api.pass,p_old:o,p_new:a});
       if(j.ok){closeSheet();toast("New passcode saved ✓ · కొత్త పాస్‌కోడ్ సేవ్ అయింది");return}
