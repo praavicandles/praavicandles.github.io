@@ -319,7 +319,7 @@ header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:60;box-s
 .paylock{margin-top:14px;border:1.5px dashed #d9c3a0;background:#fffaf1;border-radius:12px;padding:12px 13px;font-size:13px;color:var(--ink2);line-height:1.45}
 .paylock b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}.paylock ul{margin:4px 0 8px;padding-left:18px}.paylock li{margin:2px 0}
 .paylock button{width:100%;margin-top:4px}
-#addr .bad{border-color:#c0182c!important;background:#fff6f6}
+#addr .bad,#bqf .bad{border-color:#c0182c!important;background:#fff6f6}
 .fhint{color:#c0182c;font-size:11.5px;margin-top:3px;min-height:0}
 .done-h{font-family:var(--serif,inherit);font-size:22px;margin:6px 0 4px;color:var(--ink)}
 .odl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;background:#faf7f2;border-radius:12px;padding:12px 14px;margin:12px 0 4px;font-size:13.5px}
@@ -346,6 +346,16 @@ header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:60;box-s
 /* filter sheet */
 .sheet{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:18px 18px 0 0;z-index:95;max-height:80vh;overflow:auto;padding:16px;transform:translateY(100%);transition:.3s}
 .sheet.show{transform:none}
+.sheet.bq{max-height:92vh;padding:0 0 16px;background:#FFFBF4}
+.bq-top{position:sticky;top:0;z-index:2;background:linear-gradient(135deg,#8E1F3B,#6E1630);color:#FFF4DA;padding:14px 16px 12px;border-bottom:2px dashed #E8B64A}
+.bq-top b{display:block;font:700 20px/1.2 "Playfair Display",Georgia,serif}
+.bq-top span{font-size:12.5px;opacity:.9}
+.bq-top button{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;background:#ffffff22;color:#fff;font-size:20px}
+.bq-in{padding:4px 16px 0}
+.bq-in .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.bq-in .chips button{border:1px dashed #C9A15A;background:#fff;border-radius:16px;padding:5px 10px;font-size:12px;color:#6E1630}
+.bq-in .btn{width:100%;margin-top:14px}
+.bq-ok{text-align:center;padding:18px 16px 4px}.bq-ok h5{font:700 19px "Playfair Display",Georgia,serif;margin:6px 0}
 .scrim{position:fixed;inset:0;background:#0006;z-index:90;opacity:0;pointer-events:none;transition:.3s}
 .scrim.show{opacity:1;pointer-events:auto}
 .sheet h4{font-size:13px;text-transform:uppercase;color:var(--ink3);margin:14px 0 8px;letter-spacing:.5px}
@@ -605,7 +615,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
   <a href="#cart" id="bn-cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>Cart<span class="badge hide" id="cb2"></span></a>
 </nav>
 
-<a class="bulk" id="bulk" href="#" target="_blank" rel="noopener" aria-label="Bulk orders on WhatsApp"><i><svg viewBox="0 0 32 32"><use href="#wa"/></svg></i><span>Bulk Orders</span><small>పెద్ద ఆర్డర్లు</small></a>
+<a class="bulk" id="bulk" href="#" target="_blank" rel="noopener" onclick="openBulk(event)" aria-label="Bulk orders: send us your details"><i><svg viewBox="0 0 32 32"><use href="#wa"/></svg></i><span>Bulk Orders</span><small>పెద్ద ఆర్డర్లు</small></a>
 <a class="waf" id="waf" href="#" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 32 32"><use href="#wa"/></svg></a>
 
 <!-- Product page -->
@@ -819,7 +829,7 @@ function goHome(e){ if(e) e.preventDefault(); history.pushState(null,"",location
 
 /* mobile filter sheet */
 function sheetHTML(){ return `<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:17px">Filter & Categories</b><button onclick="closeSheet()" style="font-size:26px;line-height:1">×</button></div>${filterHTML()}<button class="btn p" style="width:100%;margin-top:16px" onclick="closeSheet();document.getElementById('shop').scrollIntoView({behavior:'smooth'})">Show ${filtered().length} items</button>`; }
-function openSheet(e){ if(e) e.preventDefault(); $("#sheet").innerHTML=sheetHTML(); $("#sheet").classList.add("show"); $("#scrim").classList.add("show"); }
+function openSheet(e){ if(e) e.preventDefault(); $("#sheet").className="sheet"; $("#sheet").innerHTML=sheetHTML(); $("#sheet").classList.add("show"); $("#scrim").classList.add("show"); }
 function closeSheet(){ $("#sheet").classList.remove("show"); $("#scrim").classList.remove("show"); }
 
 /* ---------- product page ---------- */
@@ -1107,6 +1117,53 @@ function route(){
 }
 window.addEventListener("hashchange",route);
 document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ $("#lb").style.display="none"; closeSheet(); if($(".page.show")) back(); } });
+
+/* ---------- bulk order enquiry (side tab) ---------- */
+let pendingBulk=null;
+function openBulk(e){ if(e) e.preventDefault(); const a=store.get("pc_addr",{});
+  const names=[...new Set(PRODUCTS.map(p=>p.name))];
+  $("#sheet").className="sheet bq"; $("#sheet").innerHTML=`<div class="bq-top"><b>Bulk Orders</b><span>పెద్ద ఆర్డర్లు · weddings, return gifts, festivals, offices</span><button type="button" onclick="closeSheet()" aria-label="Close">×</button></div>
+  <form class="bq-in f" id="bqf" novalidate>
+    <label>Which candle? *</label><input id="bq-p" list="bq-pl" maxlength="120" placeholder="Pick a candle or type what you need"><datalist id="bq-pl">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist>
+    <div class="two"><div><label>Quantity *</label><input id="bq-q" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="e.g. 200" oninput="this.value=this.value.replace(/\\D/g,'')"></div>
+    <div><label>Needed by</label><input id="bq-d" type="date"></div></div>
+    <label>What do you need? (colour, scent, size, packing, name on candle…)</label><textarea id="bq-s" rows="3" maxlength="600" placeholder="e.g. Pink colour, lavender scent, gift box with our names"></textarea>
+    <div class="chips">${["Custom colour","Fragrance","Gift box","Name / message print","Return gift pack"].map(c=>`<button type="button" onclick="bqAdd('${c}')">+ ${c}</button>`).join("")}</div>
+    <div class="two"><div><label>Your name *</label><input id="bq-n" autocomplete="name" value="${esc(a.name||"")}"></div>
+    <div><label>Mobile number *</label><input id="bq-m" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="10-digit mobile" value="${esc(a.phone||"")}"></div></div>
+    <label>Address (village / town, PIN) *</label><textarea id="bq-a" rows="2" maxlength="300" autocomplete="street-address">${esc(a.addr?[a.addr,a.city,a.pin].filter(Boolean).join(", "):"")}</textarea>
+    <div class="err" id="bq-e"></div>
+    <button class="btn p" type="submit" id="bq-b">Send enquiry</button>
+    <p style="font-size:12px;color:var(--ink3);text-align:center;margin:8px 0 0">We will call or WhatsApp you with the price. Nothing to pay now.</p>
+  </form>`;
+  $("#sheet").classList.add("show"); $("#scrim").classList.add("show");
+  $("#bqf").addEventListener("submit",sendBulk);
+}
+function bqAdd(t){ const s=$("#bq-s"); s.value=(s.value.trim()?s.value.trim()+", ":"")+t+": "; s.focus(); }
+async function sendBulk(e){
+  e.preventDefault();
+  const g=id=>($("#"+id).value||"").trim(), err=$("#bq-e"), b=$("#bq-b");
+  const d={product:g("bq-p"),qty:parseInt(g("bq-q"),10)||0,specs:g("bq-s"),needed:g("bq-d"),name:g("bq-n"),phone:mob10(g("bq-m")),addr:g("bq-a")};
+  const bad=(id,t)=>{ err.textContent=t; const el=$("#"+id); el.classList.add("bad"); el.focus(); return false; };
+  document.querySelectorAll("#bqf .bad").forEach(x=>x.classList.remove("bad"));
+  if(letters(d.product)<2) return bad("bq-p","Please tell us which candle you want.");
+  if(d.qty<1) return bad("bq-q","Please enter how many you need.");
+  if(letters(d.name)<2) return bad("bq-n","Please enter your name.");
+  if(!/^[6-9]\d{9}$/.test(d.phone)) return bad("bq-m","Please enter a valid 10-digit mobile number.");
+  if(letters(d.addr)<3||d.addr.replace(/[^\p{L}\p{N}]/gu,"").length<8) return bad("bq-a","Please enter your village / town and PIN.");
+  err.textContent="";
+  const sig=JSON.stringify(d); if(!pendingBulk||pendingBulk.sig!==sig) pendingBulk={sig,code:"EQ-"+newOrderCode().slice(3)};
+  b.disabled=true; b.textContent="Sending…";
+  let j=null; try{ j=await saveToApp("place_enquiry",{p_code:pendingBulk.code,p_name:d.name,p_phone:d.phone,p_addr:d.addr,p_product:d.product,p_qty:d.qty,p_specs:d.specs,p_needed:d.needed}); }catch(x){}
+  if(!(j&&j.ok)){ b.disabled=false; b.textContent="Send enquiry";
+    err.textContent=j&&j.err==="busy"?"Too many enquiries right now. Please wait a few minutes.":j&&j.err==="details"?"Please check your name, mobile number and address.":"No internet. Please check and tap Send again.";
+    return; }
+  pendingBulk=null;
+  const msg=`*Bulk Order Enquiry — Praavi Candles* 🕯️\n*Enquiry ID:* ${j.code}\n\n*Candle:* ${d.product}\n*Quantity:* ${d.qty}\n*Needs:* ${d.specs||"-"}\n*Needed by:* ${d.needed||"-"}\n\n*Name:* ${d.name}\n*Phone:* ${d.phone}\n*Address:* ${d.addr}\n\nPlease share the price.`;
+  $("#bqf").outerHTML=`<div class="bq-ok"><div style="font-size:34px">✅</div><h5>Enquiry sent</h5><p style="margin:0 0 4px">Enquiry ID <b>${esc(j.code)}</b>. We will contact you soon with the price.</p>${waBtn(msg,"Send details on WhatsApp")}</div>`;
+  toast("✓ Enquiry sent");
+  try{ window.open(waLink(msg),"_blank","noopener"); }catch(x){}
+}
 
 /* ---------- custom order form ---------- */
 let pendingCustom=null;
