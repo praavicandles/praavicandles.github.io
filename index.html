@@ -310,6 +310,15 @@ header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:60;box-s
 .pm input{accent-color:var(--brand);margin-top:3px;width:16px;height:16px;flex:none}
 .pm b{display:block;font-size:14px;color:var(--ink)}.pm small{display:block;font-size:12px;color:var(--ink3);line-height:1.35}
 .pmh{font-size:12.5px;font-weight:700;color:var(--ink2);margin-top:14px;letter-spacing:.2px}
+.paylock{margin-top:14px;border:1.5px dashed #d9c3a0;background:#fffaf1;border-radius:12px;padding:12px 13px;font-size:13px;color:var(--ink2);line-height:1.45}
+.paylock b{display:block;color:var(--ink);font-size:14px;margin-bottom:4px}.paylock ul{margin:4px 0 8px;padding-left:18px}.paylock li{margin:2px 0}
+.paylock button{width:100%;margin-top:4px}
+#addr .bad{border-color:#c0182c!important;background:#fff6f6}
+.fhint{color:#c0182c;font-size:11.5px;margin-top:3px;min-height:0}
+.done-h{font-family:var(--serif,inherit);font-size:22px;margin:6px 0 4px;color:var(--ink)}
+.odl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;background:#faf7f2;border-radius:12px;padding:12px 14px;margin:12px 0 4px;font-size:13.5px}
+.odl span{color:var(--ink3)}.odl b{color:var(--ink);text-align:right}
+.waopt{font-size:12.5px;color:var(--ink3);margin:14px 0 0;text-align:center}
 .cpn{display:flex;gap:6px;margin:6px 0 2px}
 .cpn input{flex:1;min-width:0;border:1.5px dashed #d9b9c6;border-radius:10px;padding:9px 11px;font:600 13.5px/1 inherit;text-transform:uppercase;letter-spacing:1px;outline:0;background:#fffafc}
 .cpn input:focus{border-style:solid;border-color:var(--brand)}
@@ -543,7 +552,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
     <div class="sh"><div><h3>How ordering works</h3><p>Simple, safe and quick</p></div></div>
     <div class="how">
       <div><b>1</b><h5>Add to cart</h5><p>Choose your favourite candles</p></div>
-      <div><b>2</b><h5>Place order</h5><p>Fill your address & send on WhatsApp</p></div>
+      <div><b>2</b><h5>Place order</h5><p>Fill your address & tap Place Order</p></div>
       <div><b>3</b><h5>Pay by UPI</h5><p>We confirm total with delivery and share UPI</p></div>
       <div><b>4</b><h5>Delivered</h5><p>Safely packed and couriered to your home</p></div>
     </div>
@@ -838,7 +847,7 @@ function renderCart(){
           <div class="row"><div class="q"><button onclick="setQ(${p.id},${q-1})" aria-label="Less">−</button><b>${q}</b><button onclick="setQ(${p.id},${q+1})" aria-label="More">+</button></div><span class="lt">${rs(p.price*q)}</span></div>
           <button class="rm" onclick="setQ(${p.id},0)">Remove</button></div></div>`).join("")}
       </div>
-      <div class="box f" style="margin-top:14px" id="addr"><h4>📍 Delivery details</h4>
+      <div class="box f" style="margin-top:14px" id="addr" oninput="payGate()"><h4>📍 Delivery details</h4>
         <div class="two"><div><label>Full name *</label><input id="oname" autocomplete="name" value="${esc(saved.name||"")}"></div><div><label>Mobile number *</label><input id="ophone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="10-digit mobile" value="${esc(saved.phone||"")}"></div></div>
         <label>House no., street, village / area *</label><textarea id="oaddr" autocomplete="street-address" placeholder="House no, street, landmark">${esc(saved.addr||"")}</textarea>
         <div class="two"><div><label>Town / City *</label><input id="ocity" autocomplete="address-level2" value="${esc(saved.city||"")}"></div><div><label>PIN code *</label><input id="opin" inputmode="numeric" maxlength="6" autocomplete="postal-code" value="${esc(saved.pin||"")}"></div></div>
@@ -854,19 +863,23 @@ function renderCart(){
       ${cpnOk?`<div class="cpn-ok"><span>🎉 <b>${esc(COUPON.code)}</b> applied · you save ${rs(COUPON.discount)}</span><button type="button" onclick="removeCoupon()">Remove</button></div>`
         :`<div class="cpn"><input id="ocpn" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" value="${esc(COUPON&&COUPON.code||"")}" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCoupon()}"><button type="button" id="ocpnb" onclick="applyCoupon()">Apply</button></div>`}
       <div class="cmsg" id="cmsg"></div>
+      <div class="paylock" id="paylock" hidden><b>📍 Fill delivery details first</b>Payment options will show here once these are filled:<ul id="paymiss"></ul><button type="button" class="btn o" onclick="goFix()">Fill delivery details</button></div>
+      <div id="paybox">
       <div class="pmh">How will you pay?</div>
       <div class="pm" role="radiogroup" aria-label="Payment method">
         ${UPI_ID?`<label><input type="radio" name="opay" value="upi" ${PAY==="upi"?"checked":""} onchange="setPay('upi')"><span><b>UPI · pay now</b><small>Google Pay, PhonePe, Paytm or any UPI app</small></span></label>`:""}
         <label><input type="radio" name="opay" value="cod" ${PAY==="cod"||!UPI_ID?"checked":""} onchange="setPay('cod')"><span><b>Cash on Delivery</b><small>Pay when your parcel arrives</small></span></label>
       </div>
       <div class="err" id="oerr"></div>
-      <button class="btn w" style="width:100%;margin-top:6px" onclick="checkout()"><svg viewBox="0 0 32 32" fill="#fff"><use href="#wa"/></svg>Place order</button>
+      <button class="btn p" id="obtn" style="width:100%;margin-top:6px" onclick="checkout()"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Place Order</button>
+      </div>
       <p style="font-size:12px;color:var(--ink3);margin:8px 0 0;text-align:center">మీ పేరు, నంబర్, అడ్రస్ ఈ ఆర్డర్ కోసం మాత్రమే. <a href="privacy.html" style="color:inherit">Privacy</a></p>
       <div class="secure">🔒 Your total is checked by our shop before you pay</div>
     </div>
   </div>`}
   <div style="height:20px"></div></div>`;
   showPage("pg-cart");
+  payGate();
 }
 function newOrderCode(){
   const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; let s="";
@@ -891,7 +904,7 @@ function orderMsg(code,items,total,d,fullAddr,x){
   if(x.disc>0) msg+=`\nSubtotal: ${rs(x.sub)}\nCoupon ${x.coupon}: − ${rs(x.disc)}`;
   else if(x.coupon) msg+=`\nCoupon: ${x.coupon} (please check)`;
   msg+=`\n*Total: ${rs(total)}* (+ delivery)\n\n*Payment:* ${x.pay==="upi"?`UPI — ${rs(total)}`:"Cash on Delivery"}\n*Name:* ${d.name}\n*Phone:* ${d.phone}\n*Address:* ${fullAddr}\n\n`;
-  return msg+(x.pay==="upi"?"I will send the UPI payment screenshot here. Please confirm delivery charges.":"Please confirm delivery charges.");
+  return msg+(x.pay==="upi"?"I am paying by UPI. Please confirm delivery charges.":"Please confirm delivery charges.");
 }
 /* ---------- payment choice, coupon, UPI ---------- */
 function keepAddr(){ const v=id=>($("#"+id)?.value||"").trim(); if(!$("#oname")) return; store.set("pc_addr",{name:v("oname"),phone:v("ophone"),addr:v("oaddr"),city:v("ocity"),pin:v("opin"),state:v("ostate")}); }
@@ -922,16 +935,40 @@ function upiPanel(amt,code){
   return `<div class="upi"><h5>Pay by UPI</h5><div class="am">${rs(amt)}</div>
   <a class="btn p" href="${esc(link)}">Pay ${rs(amt)} with UPI app</a>
   <div class="qr">${qr?`<img src="${qr}" alt="UPI QR code for ${esc(rs(amt))}">`:""}<p>${qr?"On a computer or another phone? Scan this with any UPI app.":"Pay to this UPI ID from any UPI app."}<span class="id">${esc(UPI_ID)} <button type="button" onclick="copyUpi(this)">Copy</button></span></p></div>
-  <p class="nt">Order ID <b>${esc(code)}</b> is in the payment note. After paying, send the screenshot with your order on WhatsApp. Delivery charges, if any, we tell you on WhatsApp.</p></div>`;
+  <p class="nt">Order ID <b>${esc(code)}</b> is in the payment note. We check every payment and confirm your order. Delivery charges, if any, we tell you on WhatsApp.</p></div>`;
 }
+/* ---------- delivery details must be complete before payment ---------- */
+const LET=/\p{L}/gu;
+function letters(t){ return (t.match(LET)||[]).length; }
+function mob10(t){ let d=(t||"").replace(/\D/g,""); if(d.length===12&&d.startsWith("91")) d=d.slice(2); else if(d.length===11&&d.startsWith("0")) d=d.slice(1); return d; }
+function readDetails(){ const v=id=>($("#"+id)?.value||"").trim();
+  return {name:v("oname"),phone:v("ophone").replace(/[^\d+]/g,""),addr:v("oaddr"),city:v("ocity"),pin:v("opin"),state:v("ostate")}; }
+function detailProblems(d){
+  const out=[];
+  if(letters(d.name)<2) out.push(["oname","Your full name"]);
+  if(!/^[6-9]\d{9}$/.test(mob10(d.phone))) out.push(["ophone","A 10-digit mobile number"]);
+  if(letters(d.addr)<3||d.addr.replace(/[^\p{L}\p{N}]/gu,"").length<8) out.push(["oaddr","House no., street, village / area"]);
+  if(letters(d.city)<2||/,/.test(d.city)&&letters(d.city.split(",").pop())<2) out.push(["ocity","Town / City"]);
+  if(!/^[1-9]\d{5}$/.test(d.pin)) out.push(["opin","6-digit PIN code"]);
+  return out;
+}
+let gateTried=false;
+function payGate(mark){
+  if(!$("#paybox")) return true;
+  const bad=detailProblems(readDetails());
+  if(mark) gateTried=true;
+  ["oname","ophone","oaddr","ocity","opin"].forEach(id=>{ const el=$("#"+id); if(el) el.classList.toggle("bad",gateTried&&bad.some(b=>b[0]===id)); });
+  $("#paybox").hidden=bad.length>0; $("#paylock").hidden=!bad.length;
+  $("#paymiss").innerHTML=bad.map(b=>`<li>${esc(b[1])}</li>`).join("");
+  if(!bad.length) keepAddr();
+  return !bad.length;
+}
+function goFix(){ payGate(true); const b=detailProblems(readDetails())[0]; const el=b&&$("#"+b[0]); if(el){ el.scrollIntoView({block:"center",behavior:"smooth"}); setTimeout(()=>el.focus({preventScroll:true}),250); } }
 async function checkout(){
-  const v=id=>($("#"+id)?.value||"").trim();
-  const d={name:v("oname"),phone:v("ophone").replace(/[^\d+]/g,""),addr:v("oaddr"),city:v("ocity"),pin:v("opin"),state:v("ostate")};
+  const d=readDetails();
   const err=$("#oerr");
-  if(!d.name) return err.textContent="Please enter your name", $("#oname").focus();
-  if(d.phone.replace(/\D/g,"").length<10) return err.textContent="Please enter a valid 10-digit mobile number", $("#ophone").focus();
-  if(!d.addr||!d.city) return err.textContent="Please enter your full address", $("#oaddr").focus();
-  if(!/^\d{6}$/.test(d.pin)) return err.textContent="Please enter a valid 6-digit PIN code", $("#opin").focus();
+  if(!payGate(true)) return goFix();
+  d.phone=mob10(d.phone);
   if(Object.keys(cart).some(id=>!inStock(byId(id)))) return err.textContent="Some candles in your cart are out of stock. Please remove them first.";
   const over=Object.entries(cart).find(([id,q])=>q>maxQ(byId(id)));
   if(over) return err.textContent=`Only ${maxQ(byId(over[0]))} left of ${byId(over[0]).name}. Please lower the quantity.`;
@@ -942,7 +979,7 @@ async function checkout(){
   const sig=JSON.stringify([cart,d,PAY,COUPON&&COUPON.code]);
   if(!pendingOrder||pendingOrder.sig!==sig) pendingOrder={sig,code:newOrderCode()};
   const code=pendingOrder.code;
-  const btn=$("#pg-cart .btn.w"); if(btn){ btn.disabled=true; btn.dataset.l=btn.dataset.l||btn.innerHTML; btn.textContent="Saving your order…"; }
+  const btn=$("#obtn"); if(btn){ btn.disabled=true; btn.dataset.l=btn.dataset.l||btn.innerHTML; btn.textContent="Placing your order…"; }
   const reset=()=>{ if(btn&&btn.isConnected){ btn.disabled=false; btn.innerHTML=btn.dataset.l; } };
   let j;
   const pay=PAY==="upi"&&UPI_ID?"upi":"cod", cpn=COUPON&&COUPON.ok?COUPON.code:"";
@@ -960,7 +997,8 @@ async function checkout(){
       say(p.qty?`Only ${p.qty} left of ${p.name}. We changed your cart. Please check and order again.`:`${p.name} just sold out. We removed it from your cart. Please check and order again.`); return; }
     if(p){ delete cart[p.id]; saveCart(); refreshCards(p.id); renderCart(); say(`${p.name} is no longer available. We removed it from your cart. Please check and order again.`); return; }
     if(j.err==="coupon"){ keepAddr(); COUPON=null; renderCart(); say(cpnWhy(j)+" We removed the coupon. Please tap Place order again."); return; }
-    if(j.err==="busy"){ err.textContent="We are getting many orders right now. Please wait a few minutes and try again, or send your order on WhatsApp."; return; }
+    if(j.err==="details"){ keepAddr(); renderCart(); goFix(); const e=$("#oerr"); if(e) e.textContent="Please check your name, mobile number and full address."; return; }
+    if(j.err==="busy"){ err.textContent="We are getting many orders right now. Please wait a few minutes and try again."; return; }
     err.textContent="We could not save your order. Please try again."; return;
   }
   const items=Array.isArray(j.items)&&j.items.length?j.items:lines.map(({p,q})=>({name:p.name,qty:q,price:p.price}));
@@ -970,13 +1008,18 @@ async function checkout(){
   COUPON=null;
   pendingOrder=null;
   Object.keys(cart).forEach(id=>{ delete cart[id]; refreshCards(id); }); saveCart();
-  $("#pg-cart").innerHTML=`<div class="ptop"><button class="bk" onclick="back()" aria-label="Back">${backSvg}</button><h3>Order saved</h3></div>
-  <div class="wrap"><div class="box" style="margin-top:16px"><div class="empty"><div class="e">✅</div><h4>Your order is saved</h4>
-  <p>Order ID <b>${esc(j.code||code)}</b> · Total <b>${rs(total)}</b> (+ delivery)${disc?`<br>Coupon ${esc(j.coupon)} saved you ${rs(disc)}`:""}${changed?"<br>Prices were updated to today's prices.":""}</p>
-  ${payAs==="upi"&&total>0?upiPanel(total,j.code||code)+`<p style="margin-top:10px">Then send your order to us on WhatsApp.</p>`:`<p style="margin-top:8px">Cash on Delivery: pay when your parcel arrives. Tap below to send your order to us on WhatsApp. We will confirm delivery charges.</p>`}
-  ${waBtn(msg,"Send order on WhatsApp")}
+  const oc=esc(j.code||code);
+  $("#pg-cart").innerHTML=`<div class="ptop"><button class="bk" onclick="back()" aria-label="Back">${backSvg}</button><h3>Order placed</h3></div>
+  <div class="wrap"><div class="box" style="margin-top:16px"><div class="empty"><div class="e">✅</div><h4 class="done-h">Thank you, ${esc(d.name.split(" ")[0])}!</h4>
+  <p>Your order is placed. We have received it and will pack it with care.</p>
+  <div class="odl"><span>Order ID</span><b>${oc}</b><span>Total</span><b>${rs(total)} + delivery</b>${disc?`<span>Coupon ${esc(j.coupon)}</span><b>− ${rs(disc)}</b>`:""}<span>Payment</span><b>${payAs==="upi"?"UPI":"Cash on Delivery"}</b><span>Deliver to</span><b>${esc(d.city)} - ${esc(d.pin)}</b></div>
+  ${changed?`<p style="font-size:12.5px">Prices were updated to today's prices.</p>`:""}
+  ${payAs==="upi"&&total>0?upiPanel(total,j.code||code):`<p style="margin-top:8px">Pay in cash when your parcel arrives. We will message you the delivery charges.</p>`}
+  <p class="waopt">Want to chat with us about your order? It's already with us, this is optional.</p>
+  <a class="btn o" style="width:100%;margin-top:8px" href="${esc(waLink(msg))}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="var(--wa)"><use href="#wa"/></svg>Message us on WhatsApp</a>
   <button class="btn o" style="width:100%;margin-top:10px" onclick="goHome()">Continue shopping</button></div></div></div>`;
-  toast("✓ Order saved");
+  $("#pg-cart").scrollTop=0;
+  toast("✓ Order placed");
 }
 
 /* ---------- wishlist page ---------- */
