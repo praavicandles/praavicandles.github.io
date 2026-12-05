@@ -1,0 +1,15 @@
+plugins { id "com.android.application" }
+// One small app per shop (or for the admin). Each flavour opens its own page of manashops.vercel.app.
+android {
+  namespace "com.manashops.app"
+  compileSdk 34
+  defaultConfig { minSdk 21; targetSdk 34; versionCode 1; versionName "1.0" }
+  buildFeatures { buildConfig true }
+  flavorDimensions "who"
+  productFlavors {
+    riya  { dimension "who"; applicationId "com.manashops.riyabangles"; buildConfigField "String", "HOME", '"https://manashops.vercel.app/app?code=SHOP-002"'; buildConfigField "String", "BAR", '"#7A1128"' }
+    admin { dimension "who"; applicationId "com.manashops.admin";       buildConfigField "String", "HOME", '"https://manashops.vercel.app/admin"';             buildConfigField "String", "BAR", '"#1F2937"' }
+  }
+  buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}
