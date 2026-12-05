@@ -356,10 +356,13 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 #xmas .sn{position:absolute;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(122,31,61,.35);animation:snw 2.6s linear infinite}
 @keyframes twk{0%,100%{transform:scale(.3) rotate(0);opacity:.3}50%{transform:scale(1.1) rotate(45deg);opacity:1}}
 @keyframes snw{0%{transform:translateY(-14px);opacity:0}15%{opacity:1}100%{transform:translateY(46px);opacity:0}}
+.drop{position:fixed;z-index:59;pointer-events:none;width:20px;height:20px;animation:dropF 3.6s cubic-bezier(.35,0,.7,1) forwards;will-change:transform,opacity}
+.drop svg{display:block;width:100%;height:100%;filter:drop-shadow(0 0 1.5px #fff) drop-shadow(0 1px 1px rgba(42,7,18,.35))}
+@keyframes dropF{0%{transform:translate(0,0) rotate(0);opacity:0}8%{opacity:1}75%{opacity:1}100%{transform:translate(var(--dx,14px),46vh) rotate(var(--rt,160deg));opacity:0}}
 @media (min-width:900px){#xmas{top:calc(32vh + 14px)}#xmas .tag{font-size:34px}}
 @keyframes santaSway{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-6px) rotate(2deg)}}
 @media (min-width:900px){#santa{width:210px;top:32vh}}
-@media (prefers-reduced-motion:reduce){#santa,#xmas{display:none}}
+@media (prefers-reduced-motion:reduce){#santa,#xmas,.drop{display:none}}
 #intro{position:fixed;inset:0;z-index:9999;background:#12040b;cursor:pointer;opacity:1;transition:opacity .45s}
 #intro.out{opacity:0;pointer-events:none}
 #introStage{position:absolute;inset:0}
@@ -968,7 +971,24 @@ async function fetchCatalog(ms){
   const sn=[[12,0],[34,1.2],[58,.5],[82,1.8],[46,2.2]].map(([x,d])=>`<b class="sn" style="left:${x}%;top:-6px;animation-delay:${d}s"></b>`).join("");
   document.body.insertAdjacentHTML("beforeend",`<div id="xmas" aria-hidden="true"><span class="tag">Happy <i>Christmas</i>${sp}${sn}</span></div>`);
   const el=document.getElementById("santa"), gr=document.getElementById("xmas");
-  const start=()=>{ const intro=document.getElementById("intro"); if(intro&&!intro.hidden) return setTimeout(start,1000); el.classList.add("fly"); gr.classList.add("fly"); };  // loops for as long as the page is open
+  const start=()=>{ const intro=document.getElementById("intro"); if(intro&&!intro.hidden) return setTimeout(start,1000); el.classList.add("fly"); gr.classList.add("fly"); setInterval(drop,1300); };
+  const toys=[
+    '<svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="11" rx="2" fill="#D7263D"/><rect x="1" y="5" width="18" height="4" rx="1.5" fill="#B5172E"/><path d="M10 5v13" stroke="#E9B743" stroke-width="3"/><path d="M10 5C7 1 4 3 7 5M10 5c3-4 6-2 3 0" stroke="#E9B743" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 20 20"><rect x="2" y="7" width="16" height="11" rx="2" fill="#2E8B57"/><rect x="1" y="5" width="18" height="4" rx="1.5" fill="#23704A"/><path d="M10 5v13" stroke="#E9B743" stroke-width="3"/><path d="M10 5C7 1 4 3 7 5M10 5c3-4 6-2 3 0" stroke="#E9B743" stroke-width="2" fill="none" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 20 20"><path d="M10 1l2.6 5.6 6.1.7-4.5 4.2 1.2 6L10 14.6 4.6 17.5l1.2-6L1.3 7.3l6.1-.7z" fill="#F6C945"/></svg>',
+    '<svg viewBox="0 0 20 20"><path d="M7 19V7a4 4 0 0 1 8 0v1" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M7 19V7a4 4 0 0 1 8 0v1" stroke="#D7263D" stroke-width="4" stroke-dasharray="2.5 2.5" fill="none" stroke-linecap="round"/></svg>',
+    '<svg viewBox="0 0 20 20"><path d="M10 2c-4 0-6 3-6 7v4l-2 3h16l-2-3V9c0-4-2-7-6-7z" fill="#E9B743"/><circle cx="10" cy="17.5" r="2" fill="#B5172E"/></svg>'];
+  let n=0;
+  function drop(){
+    if(document.hidden||n>=6) return;
+    const r=el.getBoundingClientRect();
+    if(r.right<40||r.left>innerWidth-40) return;           // only while Santa is on screen
+    const d=document.createElement("div"); d.className="drop"; d.setAttribute("aria-hidden","true");
+    d.innerHTML=toys[Math.floor(Math.random()*toys.length)];
+    d.style.left=(r.left+r.width*.28)+"px"; d.style.top=(r.top+r.height*.62)+"px";
+    d.style.setProperty("--dx",(Math.random()*40-10)+"px"); d.style.setProperty("--rt",(Math.random()*300-150)+"deg");
+    n++; d.addEventListener("animationend",()=>{d.remove();n--;}); document.body.appendChild(d);
+  }  // loops for as long as the page is open
   setTimeout(start,1500);
 })();
 </script>
