@@ -831,6 +831,8 @@ async function shareP(id){ const p=byId(id); const url=location.origin+location.
 
 /* ---------- cart page ---------- */
 function renderCart(){
+  const held=store.get("pc_held",null);
+  if(held&&!cartCount()&&Date.now()-(+held.at||0)<2*3600e3) return showHeld(held);
   const lines=Object.entries(cart).map(([id,q])=>({p:byId(id),q})).filter(l=>l.p);
   const total=cartTotal(), n=cartCount();
   const cpnOk=!!(COUPON&&COUPON.ok&&COUPON.subtotal===total);
@@ -904,7 +906,7 @@ function orderMsg(code,items,total,d,fullAddr,x){
   if(x.disc>0) msg+=`\nSubtotal: ${rs(x.sub)}\nCoupon ${x.coupon}: − ${rs(x.disc)}`;
   else if(x.coupon) msg+=`\nCoupon: ${x.coupon} (please check)`;
   msg+=`\n*Total: ${rs(total)}* (+ delivery)\n\n*Payment:* ${x.pay==="upi"?`UPI — ${rs(total)}`:"Cash on Delivery"}\n*Name:* ${d.name}\n*Phone:* ${d.phone}\n*Address:* ${fullAddr}\n\n`;
-  return msg+(x.pay==="upi"?"I am paying by UPI. Please confirm delivery charges.":"Please confirm delivery charges.");
+  return msg+(x.pay==="upi"?"I have paid by UPI. Please confirm delivery charges.":"Please confirm delivery charges.");
 }
 /* ---------- payment choice, coupon, UPI ---------- */
 function keepAddr(){ const v=id=>($("#"+id)?.value||"").trim(); if(!$("#oname")) return; store.set("pc_addr",{name:v("oname"),phone:v("ophone"),addr:v("oaddr"),city:v("ocity"),pin:v("opin"),state:v("ostate")}); }
@@ -935,7 +937,7 @@ function upiPanel(amt,code){
   return `<div class="upi"><h5>Pay by UPI</h5><div class="am">${rs(amt)}</div>
   <a class="btn p" href="${esc(link)}">Pay ${rs(amt)} with UPI app</a>
   <div class="qr">${qr?`<img src="${qr}" alt="UPI QR code for ${esc(rs(amt))}">`:""}<p>${qr?"On a computer or another phone? Scan this with any UPI app.":"Pay to this UPI ID from any UPI app."}<span class="id">${esc(UPI_ID)} <button type="button" onclick="copyUpi(this)">Copy</button></span></p></div>
-  <p class="nt">Order ID <b>${esc(code)}</b> is in the payment note. We check every payment and confirm your order. Delivery charges, if any, we tell you on WhatsApp.</p></div>`;
+  <p class="nt">Order ID <b>${esc(code)}</b> is in the payment note.</p></div>`;
 }
 /* ---------- delivery details must be complete before payment ---------- */
 const LET=/\p{L}/gu;
@@ -1003,23 +1005,51 @@ async function checkout(){
   }
   const items=Array.isArray(j.items)&&j.items.length?j.items:lines.map(({p,q})=>({name:p.name,qty:q,price:p.price}));
   const sub=j.subtotal!=null?+j.subtotal:cartTotal(), disc=+j.discount||0, total=j.total!=null?+j.total:sub-disc, changed=sub!==cartTotal();
-  const payAs=j.pay==="upi"&&UPI_ID?"upi":"cod";
+  const payAs=j.pay==="upi"?"upi":"cod";
   const msg=orderMsg(j.code||code,items,total,d,fullAddr,{pay:payAs,sub,disc,coupon:j.coupon||""});
   COUPON=null;
   pendingOrder=null;
   Object.keys(cart).forEach(id=>{ delete cart[id]; refreshCards(id); }); saveCart();
-  const oc=esc(j.code||code);
-  $("#pg-cart").innerHTML=`<div class="ptop"><button class="bk" onclick="back()" aria-label="Back">${backSvg}</button><h3>Order placed</h3></div>
-  <div class="wrap"><div class="box" style="margin-top:16px"><div class="empty"><div class="e">✅</div><h4 class="done-h">Thank you, ${esc(d.name.split(" ")[0])}!</h4>
+  const info={code:j.code||code,total,disc,coupon:j.coupon||"",payAs,name:d.name,phone:d.phone,city:d.city,pin:d.pin,msg,changed,at:Date.now()};
+  if(j.held===true){ store.set("pc_held",info); showHeld(info); }
+  else showPlaced(info,true);
+}
+/* UPI: the order reaches the shop only after the customer taps "I have paid" */
+function showHeld(h){
+  $("#pg-cart").innerHTML=`<div class="ptop"><button class="bk" onclick="back()" aria-label="Back">${backSvg}</button><h3>Complete payment</h3></div>
+  <div class="wrap"><div class="box" style="margin-top:16px"><div class="empty" style="padding-top:6px">
+  <h4 class="done-h">Pay ${rs(h.total)} to place your order</h4>
+  <p>Order ID <b>${esc(h.code)}</b>. Pay with any UPI app, then come back here and tap <b>I have paid</b>.</p>
+  ${upiPanel(h.total,h.code)}
+  <button class="btn p" id="paidb" style="width:100%;margin-top:14px;font-size:16px" onclick="confirmPaid()">✅ I have paid · నేను పే చేశాను</button>
+  <div class="err" id="perr" style="text-align:center"></div>
+  <p class="waopt">Your order reaches us only after you tap I have paid. If you don't pay, it is cancelled automatically in 2 hours.</p>
+  </div></div></div>`;
+  showPage("pg-cart");
+}
+async function confirmPaid(){
+  const h=store.get("pc_held",null), b=$("#paidb"), e=$("#perr");
+  if(!h){ goHome(); return; }
+  if(b){ b.disabled=true; b.textContent="Placing your order…"; }
+  let j=null; try{ j=await saveToApp("confirm_upi_order",{p_code:h.code,p_phone:h.phone}); }catch(x){}
+  if(j&&j.ok){ store.set("pc_held",null); showPlaced(h,true); return; }
+  if(b){ b.disabled=false; b.textContent="✅ I have paid · నేను పే చేశాను"; }
+  if(j&&(j.err==="expired"||j.err==="missing")){ store.set("pc_held",null);
+    if(e) e.innerHTML=`This order was cancelled because 2 hours passed. If you already paid, please message us on WhatsApp with Order ID ${esc(h.code)}.`; return; }
+  if(e) e.textContent="No internet. Please check and tap I have paid again.";
+}
+function showPlaced(h,openWa){
+  $("#pg-cart").innerHTML=`<div class="ptop"><button class="bk" onclick="goHome()" aria-label="Back">${backSvg}</button><h3>Order placed</h3></div>
+  <div class="wrap"><div class="box" style="margin-top:16px"><div class="empty"><div class="e">✅</div><h4 class="done-h">Thank you, ${esc(String(h.name||"").split(" ")[0])}!</h4>
   <p>Your order is placed. We have received it and will pack it with care.</p>
-  <div class="odl"><span>Order ID</span><b>${oc}</b><span>Total</span><b>${rs(total)} + delivery</b>${disc?`<span>Coupon ${esc(j.coupon)}</span><b>− ${rs(disc)}</b>`:""}<span>Payment</span><b>${payAs==="upi"?"UPI":"Cash on Delivery"}</b><span>Deliver to</span><b>${esc(d.city)} - ${esc(d.pin)}</b></div>
-  ${changed?`<p style="font-size:12.5px">Prices were updated to today's prices.</p>`:""}
-  ${payAs==="upi"&&total>0?upiPanel(total,j.code||code):`<p style="margin-top:8px">Pay in cash when your parcel arrives. We will message you the delivery charges.</p>`}
-  <p class="waopt">Want to chat with us about your order? It's already with us, this is optional.</p>
-  <a class="btn o" style="width:100%;margin-top:8px" href="${esc(waLink(msg))}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="var(--wa)"><use href="#wa"/></svg>Message us on WhatsApp</a>
+  <div class="odl"><span>Order ID</span><b>${esc(h.code)}</b><span>Total</span><b>${rs(h.total)} + delivery</b>${h.disc?`<span>Coupon ${esc(h.coupon)}</span><b>− ${rs(h.disc)}</b>`:""}<span>Payment</span><b>${h.payAs==="upi"?"UPI":"Cash on Delivery"}</b><span>Deliver to</span><b>${esc(h.city)} - ${esc(h.pin)}</b></div>
+  ${h.changed?`<p style="font-size:12.5px">Prices were updated to today's prices.</p>`:""}
+  <p style="margin-top:8px">${h.payAs==="upi"?"We will check your payment and confirm.":"Pay in cash when your parcel arrives."} We will message you the delivery charges on WhatsApp.</p>
+  <a class="btn w" style="width:100%;margin-top:10px" href="${esc(waLink(h.msg))}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="#fff"><use href="#wa"/></svg>Send order details on WhatsApp</a>
   <button class="btn o" style="width:100%;margin-top:10px" onclick="goHome()">Continue shopping</button></div></div></div>`;
-  $("#pg-cart").scrollTop=0;
+  showPage("pg-cart");
   toast("✓ Order placed");
+  if(openWa){ try{ window.open(waLink(h.msg),"_blank","noopener"); }catch(x){} }
 }
 
 /* ---------- wishlist page ---------- */

@@ -530,7 +530,7 @@ async function load(){
   try{
     const j=await rpc("owner_orders",{p_pass:api.pass});
     if(!j.ok){api.busy=false;if(j.err==="bad"||j.err==="expired"){logout();$("#l-err").textContent=ERR[j.err];$("#l-err").hidden=false;return}api.err=ERR[j.err]||"Error";renderDash();return}
-    store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
+    store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
     api.err="";api.at=Date.now();
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
   api.busy=false;renderCurrent();
@@ -547,7 +547,7 @@ async function login(){
     $("#pass").value="";
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
-    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);wLoad(true);aLoadCfg();startPolling()}
+    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);wLoad(true);aLoadCfg();startPolling()}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open";
 }
@@ -595,7 +595,7 @@ function closeSheet(){$("#scrim").hidden=true;sheetKind=""}
 
 /* ===== dashboard ===== */
 let filter="open";
-const FILTERS=[["open","చేయాల్సినవి"],["new","కొత్తవి"],["making","తయారవుతోంది"],["ready","Ready"],["delivered","Delivered"],["all","అన్నీ"]];
+const FILTERS=[["open","చేయాల్సినవి"],["new","కొత్తవి"],["making","తయారవుతోంది"],["ready","Ready"],["delivered","Delivered"],["all","అన్నీ"],["pending","UPI pending"]];
 function renderDash(){
   const os=store.orders, live=os.filter(o=>o.status!=="cancelled");
   const open=os.filter(o=>o.status==="new"||o.status==="making");
@@ -611,9 +611,11 @@ function renderDash(){
   const tm=Object.values(agg).sort((a,b)=>b.q-a.q);
   $("#tomake").innerHTML=tm.length?tm.map(x=>`<div class="tm"><span class="th">${thumb(byId[x.id])}</span><span class="n">${esc(x.name)}</span><span class="q">× ${x.q}</span></div>`).join("")
     :`<p class="small" style="margin:0">ఇప్పుడు తయారు చేయాల్సినవి ఏమీ లేవు.</p>`;
-  $("#filters").innerHTML=FILTERS.map(([k,l])=>{const n=k==="open"?open.length:k==="all"?os.length:cnt(k);return`<button type="button" data-filter="${k}" aria-pressed="${k===filter}">${l} ${n}</button>`}).join("");
+  $("#filters").innerHTML=FILTERS.map(([k,l])=>{const n=k==="open"?open.length:k==="all"?os.length:k==="pending"?(store.pending||[]).length:cnt(k);return`<button type="button" data-filter="${k}" aria-pressed="${k===filter}">${l} ${n}</button>`}).join("");
   const list=os.filter(o=>filter==="all"?true:filter==="open"?(o.status==="new"||o.status==="making"):o.status===filter);
-  if(!os.length){
+  if(filter==="pending"){const pl=store.pending||[];
+    $("#orders").innerHTML=`<div class="empty" style="text-align:left"><b>UPI payment కోసం ఆగుతున్న orders</b><span>కస్టమర్ UPI ఎంచుకుని, ఇంకా "I have paid" నొక్కలేదు. పే చేసి నొక్కితే ఇవి పైన orders లోకి వస్తాయి. 2 గంటల్లో నొక్కకపోతే తనంతట అదే cancel అవుతుంది. మీ UPI app లో డబ్బు వచ్చి ఉంటే "Paid · move" నొక్కండి.</span></div>`+(pl.length?pl.map(pendCard).join(""):`<div class="empty">ఇప్పుడు ఏమీ లేవు.</div>`);
+  } else if(!os.length){
     $("#orders").innerHTML=`<div class="empty"><b>ఇంకా orders లేవు</b><span>Website లో order వస్తే, లేదా WhatsApp order paste చేస్తే ఇక్కడ కనిపిస్తుంది.</span>
       </div>`;
   } else if(!list.length){$("#orders").innerHTML=`<div class="empty">ఈ filter లో orders లేవు.</div>`}
@@ -640,6 +642,21 @@ function orderCard(o){
    </div></article>`;
 }
 function findOrder(id){return store.orders.find(o=>(o._id||o.code)===id)}
+function pendCard(o){const ph=String(o.phone||"").replace(/\D/g,""),c=esc(o.code);
+  return `<article class="order s-new"><div class="o-top"><span class="who">${esc(o.name||"కస్టమర్")}<small>${c}</small></span><span class="pill p-upi">UPI · waiting for payment</span></div>
+   <div class="o-meta"><span>${esc(ago(+o.createdAt||Date.now()))}</span>${ph?`<span>📞 ${esc(ph)}</span>`:""}${o.addr?`<span>${esc(o.addr)}</span>`:""}</div>
+   <ul class="o-items">${(o.items||[]).map(it=>`<li><span class="th">${thumb(itemProd(it))}</span><span>${esc(it.name)} × ${esc(it.qty)}</span></li>`).join("")}</ul>
+   ${o.coupon?`<div class="o-money"><span class="pill p-cpn">Coupon ${esc(o.coupon)} · −${rs(o.discount||0)}</span></div>`:""}
+   <div class="o-foot"><span class="tot">${rs(o.total)}</span><button class="act" type="button" data-release="${c}">Paid · move to orders</button></div></article>`}
+async function releaseOrder(b,code){
+  if(!b.dataset.armed){b.dataset.armed="1";b.textContent="UPI లో డబ్బు వచ్చిందా? మళ్ళీ నొక్కండి";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Paid · move to orders"}},4000);return}
+  b.disabled=true;
+  try{const j=await rpc("owner_release_order",{p_pass:api.pass,p_code:code});
+    if(!j.ok){toast(ERR[j.err]||"Could not move. Refresh and try again.");b.disabled=false;return}
+    const o=(store.pending||[]).find(x=>x.code===code);
+    if(o){const k=await rpc("owner_set_paid",{p_pass:api.pass,p_code:code,p_paid:true,p_amt:+o.total||0}).catch(()=>null);}
+    toast(code+": orders లోకి వెళ్ళింది · Paid ✓");filter="open";await load()}
+  catch(e){toast("No internet. Try again.");b.disabled=false}}
 /* payment method + coupon on each order */
 function isPaid(o){return o.pay_status==="paid"||(billable(o)&&paidOf(o)>0&&Math.max(dueOf(o)-paidOf(o),0)===0)}
 function payRow(o){if(o.kind==="custom")return"";const m=o.pay_method==="upi"?'<span class="pill p-upi">UPI</span>':'<span class="pill p-cod">Cash on Delivery</span>';
@@ -737,6 +754,7 @@ document.addEventListener("click",async e=>{
     if(b.isConnected){b.disabled=false;b.textContent="Save new passcode"}return}
   if(d.filter){filter=d.filter;renderDash();return}
   if(d.paid){await togglePaid(b,d.paid);return}
+  if(d.release){await releaseOrder(b,d.release);return}
   if(d.next){const o=findOrder(d.next);if(o){const n=STATUS[o.status].next;await setStatus(o,n);toast(`${o.code}: ${STATUS[n].te}`)}return}
   if(d.cancel){const o=findOrder(d.cancel);if(!o)return;if(b.dataset.armed){await setStatus(o,"cancelled");return}b.dataset.armed="1";b.textContent="నిజంగా cancel?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Cancel"}},3000);return}
 });
