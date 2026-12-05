@@ -1025,14 +1025,14 @@ function cpForm(c){c=c||{kind:"pct",active:true};const k=c.kind||"pct";
     <div class="field"><label for="cu-max">Max uses <span class="te">(optional)</span></label><input id="cu-max" inputmode="numeric" maxlength="7" value="${c.max_uses?esc(c.max_uses):""}" placeholder="No limit"></div>
    </div>
    <div class="field"><label for="cu-note">Note for you <span class="te">(optional, customers don't see it)</span></label><input id="cu-note" maxlength="80" value="${esc(c.note||"")}" placeholder="e.g. Instagram Christmas post"></div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="tog" type="button" id="cu-act" aria-pressed="${c.active!==false}"><i></i>${c.active!==false?"On":"Off"}</button><span style="flex:1"></span>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="tog" type="button" id="cu-act" aria-pressed="${c.active!==false}"><i></i>${c.active!==false?"On":"Off"}</button><button class="tog" type="button" id="cu-bar" aria-pressed="${c.show_bar!==false}" title="Show this coupon in the big bar at the top of the website"><i></i>${c.show_bar!==false?"On website bar":"Not on website bar"}</button><span style="flex:1"></span>
     ${CP.edit?'<button class="act link" type="button" id="cu-cancel">Cancel</button>':""}<button class="primary" type="button" id="cu-save">${c.code?"Save coupon":"Add coupon"}</button></div>
-   <p class="hint">Discount comes off the candles total (not delivery). The website checks the code; customers cannot change the amount.</p></div>`}
+   <p class="hint">"On website bar" shows this coupon in a big bar at the top of the website while it is live. Discount comes off the candles total (not delivery). The website checks the code; customers cannot change the amount.</p></div>`}
 function wCoupons(){const box=$("#w-coupons");
   if(CP.list===null){box.innerHTML=`<div class="empty">Loading…</div>`;cpLoad();return}
   const ed=CP.edit?CP.list.find(c=>c.code===CP.edit):null;
   box.innerHTML=`<div style="display:grid;gap:12px">${cpForm(ed)}
-   ${CP.list.length?CP.list.map(c=>{const [st,cl]=cpState(c);return `<div class="cprow${st==="Live"?"":" off"}" data-cp="${esc(c.code)}"><div class="top"><span class="code">${esc(c.code)}</span><span class="pill ${cl}">${st}</span><b>${esc(cpText(c))}</b></div>
+   ${CP.list.length?CP.list.map(c=>{const [st,cl]=cpState(c);return `<div class="cprow${st==="Live"?"":" off"}" data-cp="${esc(c.code)}"><div class="top"><span class="code">${esc(c.code)}</span><span class="pill ${cl}">${st}</span><b>${esc(cpText(c))}</b>${c.show_bar!==false&&st==="Live"?'<span class="pill p-upi">On website bar</span>':""}</div>
      <div class="meta">${c.min_total?"Min. order "+rs(c.min_total)+" · ":""}${c.expires?"Till "+esc(PI.date(c.expires))+" · ":""}Used ${c.uses}${c.max_uses?" / "+c.max_uses:""} times${c.note?" · "+esc(c.note):""}</div>
      <div class="acts"><button class="act alt" type="button" data-cpedit>Edit</button><button class="act alt" type="button" data-cpon>${c.active?"Turn off":"Turn on"}</button><button class="act link" type="button" data-cpdel>Delete</button></div></div>`}).join("")
    :`<div class="empty">No coupons yet. Add one above, then share the code on Instagram or WhatsApp.</div>`}</div>`}
@@ -1072,10 +1072,11 @@ vs.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.wtab){W.tab=d.wtab;wRender();return}
   if(b.id==="cu-act"){const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));b.lastChild.textContent=on?"On":"Off";return}
+  if(b.id==="cu-bar"){const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));b.lastChild.textContent=on?"On website bar":"Not on website bar";return}
   if(b.id==="cu-cancel"){CP.edit=null;wCoupons();return}
   if(b.id==="cu-save"){const g=id=>$("#"+id).value.trim(),code=g("cu-code").replace(/\s/g,"").toUpperCase(),kind=g("cu-kind"),val=g("cu-val").replace(/[^\d]/g,"");
     if(!/^[A-Z0-9]{3,20}$/.test(code)){toast(W_ERR.code);return}if(!val||+val<1||(kind==="pct"&&+val>90)){toast(W_ERR.value);return}
-    b.disabled=true;await cpSave({code,kind,value:val,min_total:g("cu-min").replace(/[^\d]/g,""),expires:g("cu-exp"),max_uses:g("cu-max").replace(/[^\d]/g,""),note:g("cu-note"),active:$("#cu-act").getAttribute("aria-pressed")==="true"},CP.edit,CP.edit?"Coupon saved ✓":`Coupon ${code} added ✓`);if(b.isConnected)b.disabled=false;return}
+    b.disabled=true;await cpSave({code,kind,value:val,min_total:g("cu-min").replace(/[^\d]/g,""),expires:g("cu-exp"),max_uses:g("cu-max").replace(/[^\d]/g,""),note:g("cu-note"),active:$("#cu-act").getAttribute("aria-pressed")==="true",show_bar:$("#cu-bar").getAttribute("aria-pressed")==="true"},CP.edit,CP.edit?"Coupon saved ✓":`Coupon ${code} added ✓`);if(b.isConnected)b.disabled=false;return}
   const cpr=b.closest("[data-cp]");
   if(cpr){const c=(CP.list||[]).find(x=>x.code===cpr.dataset.cp);if(!c)return;
     if(d.cpedit!==undefined){CP.edit=c.code;wCoupons();$("#cu-form").scrollIntoView({behavior:"smooth",block:"start"});return}
