@@ -214,6 +214,16 @@ body{margin:0}
 .prow .ph2{width:76px;height:76px;border-radius:10px;overflow:hidden;background:var(--surface-2);position:relative;display:grid;place-items:center;color:var(--amber)}
 .prow .ph2 img{width:100%;height:100%;object-fit:cover;display:block}
 .prow .ph2 .chg{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.55);color:#fff;font-size:.66rem;font-weight:700;padding:2px 0;text-align:center}
+.ph2 .pn,.brow .pn{position:absolute;right:3px;top:3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:rgba(0,0,0,.65);color:#fff;font-style:normal;font-size:.68rem;font-weight:700;display:grid;place-items:center;z-index:1}
+.pics4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:8px 0 12px}
+.pics4 .pk{position:relative;aspect-ratio:1;border-radius:12px;overflow:hidden;background:var(--surface-2)}
+.pics4 .pk img{width:100%;height:100%;object-fit:cover;display:block}
+.pics4 .pk .main{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.6);color:#fff;font-size:.68rem;font-weight:700;text-align:center;padding:2px 0}
+.pics4 .pk button{position:absolute;top:4px;width:26px;height:26px;border-radius:50%;border:0;display:grid;place-items:center;font-size:15px;line-height:1;padding:0}
+.pics4 .pk .rm2{right:4px;background:rgba(0,0,0,.65);color:#fff}.pics4 .pk .mk2{left:4px;background:#ffffffe6;color:#b8860b}
+.pics4 .addp{aspect-ratio:1;border-radius:12px;border:2px dashed var(--line);background:transparent;color:var(--ink2,#666);display:grid;place-items:center;font-size:.72rem;font-weight:600;align-content:center;gap:2px}
+.pics4 .addp b{font-size:1.5rem;line-height:1;color:var(--accent,#b8860b)}
+.bmore{margin-top:6px;font-size:.78rem;padding:6px 10px}
 .prow .f{display:grid;gap:8px;min-width:0}
 .prow .r1{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px}
 .prow .r2{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -446,6 +456,7 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
 </main>
 <input type="file" id="w-file-one" accept="image/*" hidden>
 <input type="file" id="w-file-many" accept="image/*" multiple hidden>
+<input type="file" id="w-file-pics" accept="image/*" multiple hidden>
 <input type="file" id="w-file-csv" accept=".csv,text/csv,text/plain,text/comma-separated-values" hidden>
 <main id="view-all" class="gut" hidden><div class="wrap ax">
   <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg></span><h1>Total orders<small>అన్ని ఆర్డర్లు · count, sales and money received</small></h1></div>
@@ -838,7 +849,7 @@ function wFiltered(){
 function prowHTML(p){
   const d=!!W.dirty[p.id];
   return `<article class="prow${d?" dirty":""}${p.active?"":" off"}" data-pid="${p.id}">
-    <button class="ph2" type="button" data-wphoto="${p.id}" aria-label="Change photo of ${esc(p.name)}">${wThumb(p.img)}<span class="chg">Change</span></button>
+    <button class="ph2" type="button" data-wphoto="${p.id}" aria-label="Photos of ${esc(p.name)}">${wThumb(p.img)}${picsOf(p).length>1?`<i class="pn">${picsOf(p).length}</i>`:""}<span class="chg">Photos</span></button>
     <div class="f">
       <div class="r1"><input type="text" data-wf="name" value="${esc(p.name)}" maxlength="80" aria-label="Name">
         <label class="money"><span>₹</span><input type="number" inputmode="numeric" min="0" step="1" data-wf="price" value="${esc(p.price)}" aria-label="Price"></label></div>
@@ -881,7 +892,7 @@ async function wSaveProducts(){
   }
   const b=$("#w-save");b.disabled=true;b.textContent="Saving…";
   try{
-    const j=await rpc("owner_save_products",{p_pass:api.pass,p_rows:rows.map(p=>({id:p.id,name:String(p.name).trim(),price:String(p.price),cat:p.cat,img:p.img||"",d:p.d||"",tag:p.tag||"",stock:p.stock!==false,active:!!p.active}))});
+    const j=await rpc("owner_save_products",{p_pass:api.pass,p_rows:rows.map(p=>({id:p.id,name:String(p.name).trim(),price:String(p.price),cat:p.cat,img:p.img||"",imgs:(p.imgs||[]).filter(Boolean),d:p.d||"",tag:p.tag||"",stock:p.stock!==false,active:!!p.active}))});
     if(!j.ok)toast(wErrText(j.err));
     else{W.dirty={};await wLoad();toast(`Saved ${rows.length} ${rows.length===1?"product":"products"}. Website updated ✓`)}
   }catch(e){toast(wErrText(e&&e.status?"http"+e.status:""))}
@@ -905,6 +916,41 @@ async function uploadPhoto(file){
   if(!r.ok||!j.ok)throw(j.err||"http"+r.status);
   return j.url;
 }
+
+/* ---- Up to 4 photos per product (main = img, rest = imgs). Only real photos are kept: no empty slots. ---- */
+function picsOf(p){return[p.img,...(p.imgs||[])].filter(u=>u&&String(u).trim())}
+function picsHTML(id){
+  const p=eff(W.products.find(x=>String(x.id)===String(id))),L=picsOf(p);
+  return `<div class="sheet-head"><h2>Photos · ${esc(p.name)}</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+   <p class="hint">Up to 4 photos from different angles. The first is the main photo. Customers see only the photos you add. <span class="te">ఒక్కో product కి 4 ఫోటోల వరకు.</span></p>
+   <div class="pics4">${L.map((u,i)=>`<div class="pk"><img src="${esc(imgUrl(u))}" alt="">${i?`<button type="button" class="mk2" data-pmain="${i}" title="Make main photo" aria-label="Make photo ${i+1} the main photo">★</button>`:`<span class="main">Main</span>`}<button type="button" class="rm2" data-prm="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join("")}${L.length<4?`<button type="button" class="addp" data-padd><b>＋</b>${L.length?"Add more":"Add photos"}</button>`:""}</div>
+   <p class="small" id="pk-st">${L.length} of 4 photos</p>
+   <button class="primary" type="button" data-close style="width:100%">Done</button>
+   <p class="hint">Then tap <b>Save changes</b> at the bottom. <span class="te">తర్వాత కింద Save changes నొక్కండి.</span></p>`;
+}
+function openPics(id){W.photoFor=id;openSheet("photos",picsHTML(id))}
+function setPics(id,L){L=L.filter(Boolean).slice(0,4);setDirty(id,"img",L[0]||"");setDirty(id,"imgs",L.slice(1));
+  const p=eff(W.products.find(x=>String(x.id)===String(id))),row=document.querySelector(`.prow[data-pid="${id}"] .ph2`);
+  if(row)row.innerHTML=`${wThumb(p.img)}${picsOf(p).length>1?`<i class="pn">${picsOf(p).length}</i>`:""}<span class="chg">Photos</span>`;
+  if(sheetKind==="photos")$("#sheet").innerHTML=picsHTML(id)}
+$("#sheet").addEventListener("click",async e=>{if(sheetKind!=="photos")return;const b=e.target.closest("button");if(!b)return;const id=W.photoFor;
+  const p=eff(W.products.find(x=>String(x.id)===String(id)));if(!p)return;const L=picsOf(p);
+  if(b.dataset.padd!==undefined){$("#w-file-pics").value="";$("#w-file-pics").click();return}
+  if(b.dataset.prm!==undefined){L.splice(+b.dataset.prm,1);setPics(id,L);return}
+  if(b.dataset.pmain!==undefined){const [u]=L.splice(+b.dataset.pmain,1);L.unshift(u);setPics(id,L);return}
+});
+$("#w-file-pics").addEventListener("change",async e=>{
+  const files=[...(e.target.files||[])];
+  if(sheetKind==="bulk"){const r=W.bulk.find(x=>String(x.key)===String(W.bulkMore));if(!r)return;r.extra=r.extra||[];
+    const room=3-r.extra.length;files.slice(0,room).forEach(f=>r.extra.push({file:f,preview:URL.createObjectURL(f),url:""}));
+    if(files.length>room)toast("Only 4 photos per product");bulkRefresh();return}
+  const id=W.photoFor;if(!id||!files.length)return;
+  const p=eff(W.products.find(x=>String(x.id)===String(id)));const L=picsOf(p);const room=4-L.length;
+  if(files.length>room)toast("Only 4 photos per product");
+  for(const [i,f] of files.slice(0,room).entries()){const st=$("#pk-st");if(st)st.textContent=`Uploading ${i+1} of ${Math.min(room,files.length)}…`;
+    try{L.push(await uploadPhoto(f));setPics(id,L)}catch(err){toast(err==="photo"?"This photo could not be read.":wErrText(err))}}
+  setPics(id,L);toast("Photos ready. Tap Save changes.");
+});
 
 /* ---- Bulk add: photos + one list (typed, pasted from Google Sheets, or a CSV sheet) ---- */
 const LIST_EXAMPLE="Santa candle, 150\nChristmas tree candle, 120, Red & gold, 6 hrs burn\nSnowman jar candle | 199";
@@ -952,7 +998,8 @@ function applyItems(items,byPhoto){
 function browHTML(r,i){
   const c=r.cat||bulkCat(),newOpt=!catNames().includes(c)&&c?`<option value="${esc(c)}" selected>${esc(c)} (new)</option>`:"";
   return `<div class="brow${r.bad?" bad":""}" data-bk="${r.key}">
-    <div class="ph2"><span class="num">${i+1}</span>${r.preview?`<img src="${esc(r.preview)}" alt="">`:FLAME}${r.status?`<span class="st">${esc(r.status)}</span>`:""}</div>
+    <div><div class="ph2"><span class="num">${i+1}</span>${(r.extra||[]).length?`<i class="pn">${1+(r.extra||[]).length}</i>`:""}${r.preview?`<img src="${esc(r.preview)}" alt="">`:FLAME}${r.status?`<span class="st">${esc(r.status)}</span>`:""}</div>
+      ${r.preview&&(r.extra||[]).length<3?`<button class="ghost bmore" type="button" data-bmore="${r.key}">＋ ${(r.extra||[]).length?"More":"Photos"}</button>`:""}${(r.extra||[]).length?`<button class="ghost bmore" type="button" data-bclr="${r.key}" aria-label="Remove extra photos">× extra</button>`:""}</div>
     <div class="f"><div class="r1"><input type="text" data-bf="name" value="${esc(r.name)}" maxlength="80" placeholder="Name" aria-label="Name ${i+1}">
       <label class="money"><span>₹</span><input type="number" inputmode="numeric" min="0" step="1" data-bf="price" value="${esc(r.price)}" placeholder="Price" aria-label="Price ${i+1}"></label></div>
       <select data-bf="cat" aria-label="Category ${i+1}">${catOpts(c,newOpt)}</select>
@@ -1017,7 +1064,7 @@ async function bulkSave(){
   if(bad){bulkRefresh();toast(`${bad} ${bad===1?"product needs":"products need"} a name and price.`);const el=document.querySelector(".brow.bad");if(el)el.scrollIntoView({block:"center"});return}
   if(!cat0&&W.bulk.some(r=>!r.cat)){toast("Pick a category.");return}
   const btn=$("#b-save");btn.disabled=true;
-  const todo=W.bulk.filter(r=>r.file&&!r.url);let done=0;
+  const todo=[];W.bulk.forEach(r=>{if(r.file&&!r.url)todo.push(r);(r.extra||[]).forEach(x=>{if(!x.url)todo.push(x)})});let done=0;
   $("#b-progwrap").hidden=!todo.length;
   for(const r of todo){
     $("#b-progt").textContent=`Uploading photo ${done+1} of ${todo.length}…`;
@@ -1027,11 +1074,11 @@ async function bulkSave(){
   }
   if($("#b-progt"))$("#b-progt").textContent="Saving products…";
   try{
-    const rows=W.bulk.map(r=>({name:String(r.name).trim(),price:String(r.price).trim(),cat:r.cat||cat0,img:r.url||"",d:String(r.d||"").trim(),tag:"New",stock:true,active:true}));
+    const rows=W.bulk.map(r=>({name:String(r.name).trim(),price:String(r.price).trim(),cat:r.cat||cat0,img:r.url||"",imgs:(r.extra||[]).map(x=>x.url).filter(Boolean),d:String(r.d||"").trim(),tag:"New",stock:true,active:true}));
     const j=await rpc("owner_save_products",{p_pass:api.pass,p_rows:rows});
     if(!j.ok){toast(wErrText(j.err));const b=$("#b-save");if(b)b.disabled=false;return}
     const n=rows.length,cats=[...new Set(rows.map(r=>r.cat))];
-    W.bulk.forEach(r=>r.preview&&URL.revokeObjectURL(r.preview));W.bulk=[];W.bulkNew="";W.bulkList="";
+    W.bulk.forEach(r=>{r.preview&&URL.revokeObjectURL(r.preview);(r.extra||[]).forEach(x=>x.preview&&URL.revokeObjectURL(x.preview))});W.bulk=[];W.bulkNew="";W.bulkList="";
     closeSheet();W.tab="products";W.q="";W.cat=cats.length===1?cats[0]:"";await wLoad();
     toast(`${n} new ${n===1?"product is":"products are"} on the website ✓`);
   }catch(e){toast(wErrText(e&&e.status?"http"+e.status:""));const b=$("#b-save");if(b)b.disabled=false}
@@ -1132,7 +1179,7 @@ vs.addEventListener("click",async e=>{
   if(b.id==="w-bulk"){openBulk();return}
   if(d.wt){const row=b.closest(".prow"),p=eff(W.products.find(x=>String(x.id)===row.dataset.pid));const nv=d.wt==="stock"?!(p.stock!==false):!p.active;setDirty(row.dataset.pid,d.wt,nv);
     b.setAttribute("aria-pressed",String(nv));b.lastChild.textContent=d.wt==="stock"?(nv?"In stock":"Out of stock"):(nv?"On website":"Hidden");return}
-  if(d.wphoto){W.photoFor=d.wphoto;$("#w-file-one").value="";$("#w-file-one").click();return}
+  if(d.wphoto){openPics(d.wphoto);return}
   if(b.id==="c-add"){const n=$("#c-name").value.trim();if(!n){toast("Type a category name.");return}b.disabled=true;await catCall("owner_save_category",{p_old:"",p_name:n,p_icon:$("#c-icon").value.trim(),p_sort:null},`Category "${n}" added ✓`);b.disabled=false;return}
   const cr=b.closest(".crow[data-cname]");
   if(cr&&d.csave!==undefined){const old=cr.dataset.cname,c=W.cats.find(x=>x.name===old);b.disabled=true;await catCall("owner_save_category",{p_old:old,p_name:cr.querySelector('[data-cf="name"]').value.trim(),p_icon:cr.querySelector('[data-cf="icon"]').value.trim(),p_sort:c?c.sort:null},"Category saved ✓");b.disabled=false;return}
@@ -1170,6 +1217,8 @@ sh.addEventListener("click",e=>{if(sheetKind!=="bulk")return;const b=e.target.cl
   if(b.id==="b-addrow"){W.bulk.push(newRow());bulkRefresh();return}
   if(b.id==="b-newok"){const n=$("#b-new").value.trim();if(!n){toast("Type a category name.");return}W.bulkNew=n;W.bulkCat=n;W.bulk.forEach(r=>r.cat="");bulkRefresh();return}
   if(b.dataset.brm){const i=W.bulk.findIndex(x=>String(x.key)===b.dataset.brm);if(i>-1){const r=W.bulk[i];if(r.preview)URL.revokeObjectURL(r.preview);W.bulk.splice(i,1)}bulkRefresh();return}
+  if(b.dataset.bmore){W.bulkMore=b.dataset.bmore;$("#w-file-pics").value="";$("#w-file-pics").click();return}
+  if(b.dataset.bclr){const r=W.bulk.find(x=>String(x.key)===b.dataset.bclr);if(r){(r.extra||[]).forEach(x=>x.preview&&URL.revokeObjectURL(x.preview));r.extra=[]}bulkRefresh();return}
   if(b.id==="b-save"){bulkSave();return}
 });
 $("#w-file-many").addEventListener("change",e=>{if(e.target.files&&e.target.files.length)bulkAdd(e.target.files)});
