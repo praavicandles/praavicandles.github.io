@@ -26,7 +26,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕯️</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:wght@700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"Praavi Candles","url":"https://praavicandles.github.io/","image":"https://praavicandles.github.io/images/candle-40.jpg","description":"Handmade terracotta diyas, urli candles, lotus candles, tealight sets and festive gift candles in pure soya wax.","telephone":"+91-9493735855","priceRange":"₹15 - ₹350","paymentAccepted":"UPI, Google Pay","address":{"@type":"PostalAddress","addressLocality":"Dimmidijola, Nandigam mandal","addressRegion":"Andhra Pradesh","postalCode":"532201","addressCountry":"IN"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Store","name":"Praavi Candles","url":"https://praavicandles.github.io/","image":"https://praavicandles.github.io/images/candle-40.jpg","description":"Handmade terracotta diyas, urli candles, lotus candles, tealight sets and festive gift candles in pure soya wax.","telephone":"+91-9493735855","priceRange":"₹15 - ₹350","paymentAccepted":"UPI, Google Pay, PhonePe, Cash on Delivery","address":{"@type":"PostalAddress","addressLocality":"Dimmidijola, Nandigam mandal","addressRegion":"Andhra Pradesh","postalCode":"532201","addressCountry":"IN"}}</script>
 <style>
 :root{
   --brand:#7a1f3d; --brand-d:#5c142d; --brand-l:#fbeef3;
@@ -284,6 +284,30 @@ header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:60;box-s
 .f .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .err{color:#c0182c;font-size:12px;margin-top:6px;min-height:16px}
 .secure{display:flex;gap:6px;align-items:center;justify-content:center;font-size:12px;color:var(--ink3);margin-top:10px}
+/* payment choice + coupon + UPI pay */
+.pm{display:grid;gap:8px;margin:12px 0 4px}
+.pm label{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;background:#fff;transition:.15s}
+.pm label:has(input:checked){border-color:var(--brand);background:var(--brand-l)}
+.pm input{accent-color:var(--brand);margin-top:3px;width:16px;height:16px;flex:none}
+.pm b{display:block;font-size:14px;color:var(--ink)}.pm small{display:block;font-size:12px;color:var(--ink3);line-height:1.35}
+.pmh{font-size:12.5px;font-weight:700;color:var(--ink2);margin-top:14px;letter-spacing:.2px}
+.cpn{display:flex;gap:6px;margin:6px 0 2px}
+.cpn input{flex:1;min-width:0;border:1.5px dashed #d9b9c6;border-radius:10px;padding:9px 11px;font:600 13.5px/1 inherit;text-transform:uppercase;letter-spacing:1px;outline:0;background:#fffafc}
+.cpn input:focus{border-style:solid;border-color:var(--brand)}
+.cpn button{border-radius:10px;padding:0 14px;font-weight:700;font-size:13px;background:var(--ink);color:#fff}
+.cpn-ok{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#effaf3;border:1px dashed #9fd7b6;color:#0a6b3a;border-radius:10px;padding:8px 11px;font-size:13px;margin:6px 0 2px}
+.cpn-ok button{font-size:12px;color:var(--ink3);text-decoration:underline}
+.sum .r.dc{color:var(--green);font-weight:600}
+.cmsg{font-size:12px;min-height:15px;margin-top:2px;color:var(--ink3)}.cmsg.bad{color:#c0182c}
+.upi{margin:14px auto 4px;max-width:340px;text-align:left;border:1px solid #ead7df;border-radius:16px;padding:14px;background:linear-gradient(180deg,#fff 0,#fdf6f9 100%)}
+.upi h5{font-size:15px;margin-bottom:2px;color:var(--brand-d)}.upi .am{font:800 26px/1.2 Georgia,serif;color:var(--ink);margin:4px 0 10px}
+.upi .btn{width:100%}
+.upi .qr{display:flex;gap:12px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px dashed #ead7df}
+.upi .qr img{width:118px;height:118px;image-rendering:pixelated;border-radius:8px;background:#fff;padding:4px;border:1px solid var(--line);flex:none}
+.upi .qr p{font-size:12px;color:var(--ink2);line-height:1.45}
+.upi .id{display:flex;align-items:center;gap:6px;margin-top:6px;font:600 13px/1.2 ui-monospace,Menlo,monospace;color:var(--ink);word-break:break-all}
+.upi .id button{font:600 11.5px/1 system-ui,sans-serif;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff;flex:none}
+.upi .nt{font-size:11.5px;color:var(--ink3);margin-top:10px;line-height:1.45}
 
 /* filter sheet */
 .sheet{position:fixed;inset:auto 0 0 0;background:#fff;border-radius:18px 18px 0 0;z-index:95;max-height:80vh;overflow:auto;padding:16px;transform:translateY(100%);transition:.3s}
@@ -501,7 +525,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 
   <section class="sec" id="faq">
     <div class="sh"><div><h3>Frequently asked questions</h3></div></div>
-    <details><summary>How do I pay?</summary><p>We accept UPI (Google Pay, PhonePe, Paytm and other UPI apps). After you place your order, we confirm the total including delivery on WhatsApp and share our UPI details.</p></details>
+    <details><summary>How do I pay?</summary><p>Choose at checkout: pay now by UPI (Google Pay, PhonePe, Paytm or any UPI app), or pay cash when your parcel arrives (Cash on Delivery). Delivery charges, if any, are confirmed on WhatsApp.</p></details>
     <details><summary>Do you deliver to my town?</summary><p>Yes! We deliver to your home anywhere in India by courier. Delivery charges depend on your location and are confirmed on WhatsApp before payment.</p></details>
     <details><summary>How long does a custom order take?</summary><p>Usually 3–7 days depending on design and quantity. For bulk orders please message us early.</p></details>
     <details><summary>What are the candles made of?</summary><p>Our candles are handmade with pure soya wax and lavender fragrance. Terracotta diyas use natural clay.</p></details>
@@ -545,6 +569,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 <div class="toast" id="toast"></div>
 <div id="lb" onclick="this.style.display='none'"><img id="lbimg" alt=""></div>
 
+<script src="qr.js" defer></script>
 <svg width="0" height="0" style="position:absolute"><symbol id="wa" viewBox="0 0 32 32"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.2.6 4.4 1.7 6.3L3 29l7.3-1.9c1.8 1 3.8 1.5 5.8 1.5 7 0 12.7-5.7 12.7-12.6S23 3 16 3zm0 23.1c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-4.3 1.1 1.2-4.2-.3-.4c-1-1.6-1.5-3.5-1.5-5.4 0-5.8 4.7-10.5 10.6-10.5 5.8 0 10.5 4.7 10.5 10.5S21.8 26.1 16 26.1zm5.8-7.9c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.7-.5z"/></symbol></svg>
 
 <script>
@@ -552,6 +577,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
    ✏️ EDIT HERE — WhatsApp number, products and prices
    ========================================================= */
 let WHATSAPP = "919493735855";   // 91 + 10-digit number
+let UPI_ID = "9493735855@ybl";    // UPI ID for payments (changed from the Orders app: Website > Site text)
 // Every order is also saved to the Praavi Orders app (free Supabase database).
 // This is the public "publishable" key: it can only place orders, never read them.
 const SUPABASE_URL = "https://detnfqaqdiptorozexpg.supabase.co";
@@ -618,6 +644,8 @@ const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(
 let cart = store.get("pc_cart", {});
 let wish = store.get("pc_wish", []);
 let F = {cat:"All", price:"", q:"", sort:"pop"};
+let PAY = store.get("pc_pay","cod")==="upi" ? "upi" : "cod";   // customer's payment choice
+let COUPON = null;   // {code, discount, subtotal} — checked by the server, never trusted from here
 
 /* ---------- helpers ---------- */
 function toast(html){ const t=$("#toast"); t.innerHTML=html; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2200); }
@@ -749,7 +777,7 @@ function renderProduct(id){
       <ul class="hl"><li><i>🤲</i>Handmade</li><li><i>🌿</i>Pure soya wax</li><li><i>💳</i>Pay by UPI</li><li><i>🚚</i>All-India delivery</li></ul>
       <div class="qty"><span style="font-weight:600">Quantity</span><div class="q"><button onclick="pq(-1)" aria-label="Less">−</button><b id="pqv">1</b><button onclick="pq(1)" aria-label="More">+</button></div>${q?`<span style="font-size:12.5px;color:var(--green);font-weight:600">${q} already in cart</span>`:""}</div>
       ${inStock(p)?`<div class="buy inl"><button class="btn g" onclick="add(${p.id},$('#pg-product')._qty)">🛒 Add to Cart</button><button class="btn p" onclick="buyNow(${p.id})">⚡ Buy Now</button></div>`:`<div class="buy inl"><button class="btn g" disabled>Out of stock</button></div><div class="tax" style="color:#b3261e;font-weight:700">This candle is out of stock right now. Ask us on WhatsApp when it will be back.</div>`}
-      <div class="dl"><div>📦 <span>Safely packed and shipped by courier to your home anywhere in India</span></div><div>💬 <span>Order is confirmed on WhatsApp with total & delivery charges</span></div><div>💳 <span>Pay securely by UPI — Google Pay, PhonePe, Paytm</span></div></div>
+      <div class="dl"><div>📦 <span>Safely packed and shipped by courier to your home anywhere in India</span></div><div>💬 <span>Order is confirmed on WhatsApp with total & delivery charges</span></div><div>💳 <span>Pay by UPI (Google Pay, PhonePe, Paytm) or Cash on Delivery</span></div></div>
       <div class="desc"><h4>Product details</h4><p>${esc(p.d)}. Handmade by Praavi Candles, Srikakulam. Ideal for Diwali, poojas, weddings, return gifts and home décor.</p></div>
       <a class="btn o" style="margin-top:14px;width:100%" href="${waLink(`Hello Praavi Candles! I have a question about: ${p.name} (${rs(p.price)})`)}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="#25d366"><use href="#wa"/></svg>Ask about this product</a>
     </div>
@@ -769,6 +797,8 @@ async function shareP(id){ const p=byId(id); const url=location.origin+location.
 function renderCart(){
   const lines=Object.entries(cart).map(([id,q])=>({p:byId(id),q})).filter(l=>l.p);
   const total=cartTotal(), n=cartCount();
+  const cpnOk=!!(COUPON&&COUPON.ok&&COUPON.subtotal===total);
+  if(COUPON&&COUPON.ok&&!cpnOk&&lines.length) setTimeout(()=>applyCoupon(COUPON.code,true),0);   // cart changed: check the code again
   const saved=store.get("pc_addr",{});
   const pg=$("#pg-cart");
   pg.innerHTML = `<div class="ptop"><button class="bk" onclick="back()" aria-label="Back">${backSvg}</button><h3>My Cart${n?` (${n})`:""}</h3></div>
@@ -789,12 +819,22 @@ function renderCart(){
     </div>
     <div class="box sum" style="position:sticky;top:70px"><h4>Price details</h4>
       <div class="r"><span>Price (${n} ${n===1?"item":"items"})</span><span>${rs(total)}</span></div>
+      ${cpnOk?`<div class="r dc"><span>Coupon ${esc(COUPON.code)}</span><span>− ${rs(COUPON.discount)}</span></div>`:""}
       <div class="r"><span>Delivery charges</span><span style="color:var(--ink3)">Confirmed on WhatsApp</span></div>
-      <div class="r t"><span>Total amount</span><span>${rs(total)}</span></div>
+      <div class="r t"><span>Total amount</span><span>${rs(total-(cpnOk?COUPON.discount:0))}</span></div>
+      <div class="pmh">Have a coupon code?</div>
+      ${cpnOk?`<div class="cpn-ok"><span>🎉 <b>${esc(COUPON.code)}</b> applied · you save ${rs(COUPON.discount)}</span><button type="button" onclick="removeCoupon()">Remove</button></div>`
+        :`<div class="cpn"><input id="ocpn" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter code" value="${esc(COUPON&&COUPON.code||"")}" onkeydown="if(event.key==='Enter'){event.preventDefault();applyCoupon()}"><button type="button" id="ocpnb" onclick="applyCoupon()">Apply</button></div>`}
+      <div class="cmsg" id="cmsg"></div>
+      <div class="pmh">How will you pay?</div>
+      <div class="pm" role="radiogroup" aria-label="Payment method">
+        ${UPI_ID?`<label><input type="radio" name="opay" value="upi" ${PAY==="upi"?"checked":""} onchange="setPay('upi')"><span><b>UPI · pay now</b><small>Google Pay, PhonePe, Paytm or any UPI app</small></span></label>`:""}
+        <label><input type="radio" name="opay" value="cod" ${PAY==="cod"||!UPI_ID?"checked":""} onchange="setPay('cod')"><span><b>Cash on Delivery</b><small>Pay when your parcel arrives</small></span></label>
+      </div>
       <div class="err" id="oerr"></div>
       <button class="btn w" style="width:100%;margin-top:6px" onclick="checkout()"><svg viewBox="0 0 32 32" fill="#fff"><use href="#wa"/></svg>Place order</button>
       <p style="font-size:12px;color:var(--ink3);margin:8px 0 0;text-align:center">మీ పేరు, నంబర్, అడ్రస్ ఈ ఆర్డర్ కోసం మాత్రమే. <a href="privacy.html" style="color:inherit">Privacy</a></p>
-      <div class="secure">🔒 Pay by UPI after we confirm your order</div>
+      <div class="secure">🔒 Your total is checked by our shop before you pay</div>
     </div>
   </div>`}
   <div style="height:20px"></div></div>`;
@@ -816,10 +856,45 @@ async function saveToApp(fn,args){
 }
 let pendingOrder=null;  // same cart + details = same Order ID, so Retry never makes a second order
 function waBtn(msg,label){ return `<a class="btn w" style="width:100%;margin-top:10px" href="${esc(waLink(msg))}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="#fff"><use href="#wa"/></svg>${label}</a>`; }
-function orderMsg(code,items,total,d,fullAddr){
+function orderMsg(code,items,total,d,fullAddr,x){
+  x=x||{};
   let msg=`🕯️ *New Order — Praavi Candles*\n*Order ID:* ${code}\n\n`;
   items.forEach((it,i)=>{ msg+=`${i+1}. ${it.name} × ${it.qty} = ${rs(it.price*it.qty)}\n`; });
-  return msg+`\n*Total: ${rs(total)}* (+ delivery)\n\n*Name:* ${d.name}\n*Phone:* ${d.phone}\n*Address:* ${fullAddr}\n\nPlease confirm delivery charges and share UPI details.`;
+  if(x.disc>0) msg+=`\nSubtotal: ${rs(x.sub)}\nCoupon ${x.coupon}: − ${rs(x.disc)}`;
+  else if(x.coupon) msg+=`\nCoupon: ${x.coupon} (please check)`;
+  msg+=`\n*Total: ${rs(total)}* (+ delivery)\n\n*Payment:* ${x.pay==="upi"?`UPI — ${rs(total)}`:"Cash on Delivery"}\n*Name:* ${d.name}\n*Phone:* ${d.phone}\n*Address:* ${fullAddr}\n\n`;
+  return msg+(x.pay==="upi"?"I will send the UPI payment screenshot here. Please confirm delivery charges.":"Please confirm delivery charges.");
+}
+/* ---------- payment choice, coupon, UPI ---------- */
+function keepAddr(){ const v=id=>($("#"+id)?.value||"").trim(); if(!$("#oname")) return; store.set("pc_addr",{name:v("oname"),phone:v("ophone"),addr:v("oaddr"),city:v("ocity"),pin:v("opin"),state:v("ostate")}); }
+function setPay(m){ PAY=m==="upi"&&UPI_ID?"upi":"cod"; store.set("pc_pay",PAY); }
+const CPN_WHY={bad:"This code is not valid. Please check the spelling.",off:"This code is not active right now.",expired:"This code has expired.",used:"This code has been fully used.",busy:"Too many tries. Please wait a few minutes and try again."};
+function cpnWhy(j){ return j&&j.why==="min"?`This code works on orders of ${rs(j.min)} or more.`:(CPN_WHY[j&&j.why]||"Could not check this code. Please try again."); }
+function cartItems(){ return Object.entries(cart).filter(([id])=>inStock(byId(id))).map(([id,q])=>({id:+id,qty:q})); }
+async function applyCoupon(code,silent){
+  code=String(code||$("#ocpn")?.value||"").replace(/\s/g,"").toUpperCase();
+  const m=$("#cmsg"), b=$("#ocpnb");
+  if(!code){ if(m){m.className="cmsg bad";m.textContent="Type a coupon code first.";} return; }
+  if(!/^[A-Z0-9]{3,20}$/.test(code)){ if(m){m.className="cmsg bad";m.textContent=CPN_WHY.bad;} return; }
+  if(b){ b.disabled=true; b.textContent="…"; }
+  let j=null; try{ j=await saveToApp("check_coupon",{p_coupon:code,p_items:cartItems()}); }catch(e){}
+  keepAddr();
+  if(j&&j.ok){ COUPON={ok:true,code:j.code,discount:+j.discount||0,subtotal:+j.subtotal||0}; if(location.hash==="#cart") renderCart(); if(!silent) toast(`🎉 Coupon applied · you save ${rs(COUPON.discount)}`); return; }
+  COUPON=null; if(location.hash==="#cart") renderCart();
+  const m2=$("#cmsg"), i2=$("#ocpn"); if(i2) i2.value=code;
+  if(m2){ m2.className="cmsg bad"; m2.textContent=j?cpnWhy(j):"No internet. Please try again."; }
+}
+function removeCoupon(){ keepAddr(); COUPON=null; renderCart(); }
+function upiLink(amt,code){ return "upi://pay?pa="+UPI_ID+"&pn="+encodeURIComponent("Praavi Candles")+"&am="+Number(amt).toFixed(2)+"&cu=INR&tn="+encodeURIComponent("Praavi order "+code); }
+function qrImg(text){ try{ if(!window.qrcode) return ""; const q=qrcode(0,"M"); q.addData(text); q.make(); return q.createDataURL(4,6); }catch(e){ return ""; } }
+function copyUpi(b){ const done=()=>{ b.textContent="Copied ✓"; setTimeout(()=>{ if(b.isConnected) b.textContent="Copy"; },1600); };
+  if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(UPI_ID).then(done,()=>toast(UPI_ID)); else toast(UPI_ID); }
+function upiPanel(amt,code){
+  const link=upiLink(amt,code), qr=qrImg(link);
+  return `<div class="upi"><h5>Pay by UPI</h5><div class="am">${rs(amt)}</div>
+  <a class="btn p" href="${esc(link)}">Pay ${rs(amt)} with UPI app</a>
+  <div class="qr">${qr?`<img src="${qr}" alt="UPI QR code for ${esc(rs(amt))}">`:""}<p>${qr?"On a computer or another phone? Scan this with any UPI app.":"Pay to this UPI ID from any UPI app."}<span class="id">${esc(UPI_ID)} <button type="button" onclick="copyUpi(this)">Copy</button></span></p></div>
+  <p class="nt">Order ID <b>${esc(code)}</b> is in the payment note. After paying, send the screenshot with your order on WhatsApp. Delivery charges, if any, we tell you on WhatsApp.</p></div>`;
 }
 async function checkout(){
   const v=id=>($("#"+id)?.value||"").trim();
@@ -836,16 +911,17 @@ async function checkout(){
   store.set("pc_addr",d);
   const lines=Object.entries(cart).map(([id,q])=>({p:byId(id),q})).filter(l=>l.p);
   const fullAddr=`${d.addr}, ${d.city}, ${d.state} - ${d.pin}`;
-  const sig=JSON.stringify([cart,d]);
+  const sig=JSON.stringify([cart,d,PAY,COUPON&&COUPON.code]);
   if(!pendingOrder||pendingOrder.sig!==sig) pendingOrder={sig,code:newOrderCode()};
   const code=pendingOrder.code;
   const btn=$("#pg-cart .btn.w"); if(btn){ btn.disabled=true; btn.dataset.l=btn.dataset.l||btn.innerHTML; btn.textContent="Saving your order…"; }
   const reset=()=>{ if(btn&&btn.isConnected){ btn.disabled=false; btn.innerHTML=btn.dataset.l; } };
   let j;
-  try{ j=await saveToApp("place_order",{p_code:code,p_name:d.name,p_phone:d.phone,p_addr:fullAddr,p_note:"",p_items:lines.map(({p,q})=>({id:p.id,qty:q}))}); }
+  const pay=PAY==="upi"&&UPI_ID?"upi":"cod", cpn=COUPON&&COUPON.ok?COUPON.code:"";
+  try{ j=await saveToApp("place_order",{p_code:code,p_name:d.name,p_phone:d.phone,p_addr:fullAddr,p_note:"",p_items:lines.map(({p,q})=>({id:p.id,qty:q})),p_pay:pay,p_coupon:cpn}); }
   catch(e){
     reset();
-    const fb=orderMsg(code,lines.map(({p,q})=>({name:p.name,qty:q,price:p.price})),cartTotal(),d,fullAddr);
+    const fb=orderMsg(code,lines.map(({p,q})=>({name:p.name,qty:q,price:p.price})),cartTotal(),d,fullAddr,{pay:PAY==="upi"&&UPI_ID?"upi":"cod",coupon:COUPON&&COUPON.ok?COUPON.code:""});
     err.innerHTML=`We could not save your order. Please check your internet and tap <b>Retry</b>. <button class="btn p" style="width:100%;margin-top:8px" onclick="checkout()">Retry</button><a style="display:block;margin-top:8px;text-align:center;font-size:12.5px;color:var(--muted)" href="${esc(waLink(fb))}" target="_blank" rel="noopener">Or send this order to us on WhatsApp</a>`;
     return;
   }
@@ -855,17 +931,21 @@ async function checkout(){
     if(j.err==="stock"&&p){ p.qty=+j.left||0; if(!p.qty) p.stock=false; if(cart[p.id]>p.qty){ if(p.qty) cart[p.id]=p.qty; else delete cart[p.id]; saveCart(); refreshCards(p.id); } renderCart();
       say(p.qty?`Only ${p.qty} left of ${p.name}. We changed your cart. Please check and order again.`:`${p.name} just sold out. We removed it from your cart. Please check and order again.`); return; }
     if(p){ delete cart[p.id]; saveCart(); refreshCards(p.id); renderCart(); say(`${p.name} is no longer available. We removed it from your cart. Please check and order again.`); return; }
+    if(j.err==="coupon"){ keepAddr(); COUPON=null; renderCart(); say(cpnWhy(j)+" We removed the coupon. Please tap Place order again."); return; }
+    if(j.err==="busy"){ err.textContent="We are getting many orders right now. Please wait a few minutes and try again, or send your order on WhatsApp."; return; }
     err.textContent="We could not save your order. Please try again."; return;
   }
   const items=Array.isArray(j.items)&&j.items.length?j.items:lines.map(({p,q})=>({name:p.name,qty:q,price:p.price}));
-  const total=+j.total||cartTotal(), changed=total!==cartTotal();
-  const msg=orderMsg(j.code||code,items,total,d,fullAddr);
+  const sub=j.subtotal!=null?+j.subtotal:cartTotal(), disc=+j.discount||0, total=j.total!=null?+j.total:sub-disc, changed=sub!==cartTotal();
+  const payAs=j.pay==="upi"&&UPI_ID?"upi":"cod";
+  const msg=orderMsg(j.code||code,items,total,d,fullAddr,{pay:payAs,sub,disc,coupon:j.coupon||""});
+  COUPON=null;
   pendingOrder=null;
   Object.keys(cart).forEach(id=>{ delete cart[id]; refreshCards(id); }); saveCart();
   $("#pg-cart").innerHTML=`<div class="ptop"><button class="bk" onclick="back()" aria-label="Back">${backSvg}</button><h3>Order saved</h3></div>
   <div class="wrap"><div class="box" style="margin-top:16px"><div class="empty"><div class="e">✅</div><h4>Your order is saved</h4>
-  <p>Order ID <b>${esc(j.code||code)}</b> · Total <b>${rs(total)}</b> (+ delivery)${changed?"<br>Prices were updated to today's prices.":""}</p>
-  <p style="margin-top:8px">Tap below to send it to us on WhatsApp. We will confirm delivery charges and share UPI details.</p>
+  <p>Order ID <b>${esc(j.code||code)}</b> · Total <b>${rs(total)}</b> (+ delivery)${disc?`<br>Coupon ${esc(j.coupon)} saved you ${rs(disc)}`:""}${changed?"<br>Prices were updated to today's prices.":""}</p>
+  ${payAs==="upi"&&total>0?upiPanel(total,j.code||code)+`<p style="margin-top:10px">Then send your order to us on WhatsApp.</p>`:`<p style="margin-top:8px">Cash on Delivery: pay when your parcel arrives. Tap below to send your order to us on WhatsApp. We will confirm delivery charges.</p>`}
   ${waBtn(msg,"Send order on WhatsApp")}
   <button class="btn o" style="width:100%;margin-top:10px" onclick="goHome()">Continue shopping</button></div></div></div>`;
   toast("✓ Order saved");
@@ -925,6 +1005,7 @@ function applySettings(st){
   const hello = waLink("Hello Praavi Candles! I want to order candles.");
   $("#waf").href=hello; $("#fwa").href=hello; $("#fwa").textContent="WhatsApp: "+nice;
   $("#ftel").href="tel:+"+WHATSAPP; $("#ftel").textContent="Call: "+nice;
+  if(typeof st.upi==="string") UPI_ID = /^[a-z0-9._-]{2,64}@[a-z0-9]{2,32}$/i.test(st.upi) ? st.upi : "";
   if(st.banner) $("#strip").textContent = st.banner;
   const of=$("#offer"); of.textContent = st.offer||""; of.hidden = !st.offer;
 }

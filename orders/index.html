@@ -311,7 +311,13 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tile.t-bal i{background:#3A2E10;color:var(--amber)}}
 @media (max-width:760px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.tile.t-today{grid-column:1/-1;padding:14px}.tile.t-today b{font-size:2.2rem}}
 .o-money{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.p-paid{background:var(--st-ready-bg);color:var(--st-ready)}.p-due{background:var(--st-cancel-bg);color:var(--st-cancel)}.p-inv{background:var(--surface-2);color:var(--fg)}.p-low{background:#FFF3D6;color:#9A6A00}
+.p-paid{background:var(--st-ready-bg);color:var(--st-ready)}.p-upi{background:#E8EEFF;color:#2A3F9E}.p-cod{background:#FFF3D6;color:#8A5A00}.p-cpn{background:var(--surface-2);color:var(--fg);border:1px dashed var(--line)}
+.paytg{display:inline-flex;align-items:center;gap:6px}
+.cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.cprow{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:12px;display:grid;gap:8px}
+.cprow.off{opacity:.6}
+.cprow .top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.cprow .code{font:800 1.05rem/1 ui-monospace,Menlo,monospace;letter-spacing:1px}
+.cprow .meta{font-size:.78rem;color:var(--muted)}.cprow .acts{display:flex;gap:6px;flex-wrap:wrap}.p-due{background:var(--st-cancel-bg);color:var(--st-cancel)}.p-inv{background:var(--surface-2);color:var(--fg)}.p-low{background:#FFF3D6;color:#9A6A00}
 .act.alt{background:var(--surface-2);color:var(--fg);display:inline-flex;align-items:center;gap:5px}
 .act.alt .ic,.act.wa .ic{width:16px;height:16px}
 .act,.ghost,.primary,.wa-btn{transition:transform .12s}.act:active,.ghost:active,.primary:active,.wa-btn:active{transform:scale(.96)}
@@ -429,11 +435,13 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
       <button type="button" data-wtab="products" aria-pressed="true">Products</button>
       <button type="button" data-wtab="cats" aria-pressed="false">Categories</button>
       <button type="button" data-wtab="text" aria-pressed="false">Site text</button>
+      <button type="button" data-wtab="coupons" aria-pressed="false">Coupons</button>
     </div>
     <p class="note-box" id="w-err" hidden></p>
     <section id="w-products"></section>
     <section id="w-cats" hidden></section>
     <section id="w-text" hidden></section>
+    <section id="w-coupons" hidden></section>
   </div>
 </main>
 <input type="file" id="w-file-one" accept="image/*" hidden>
@@ -622,8 +630,9 @@ function orderCard(o){
    <div class="o-meta"><span>${esc(ago(+o.createdAt||Date.now()))}</span>${ph?`<span>📞 ${esc(ph)}</span>`:""}${o.addr?`<span>${esc(o.addr)}</span>`:""}<span>${o.source==="whatsapp"?"WhatsApp నుంచి":o.source==="website"?"Website నుంచి":"Catalog నుంచి"}</span></div>
    <ul class="o-items">${(o.items||[]).map(it=>`<li><span class="th">${thumb(itemProd(it))}</span><span>${esc(it.name)} × ${esc(it.qty)}</span></li>`).join("")}</ul>
    ${o.note?`<div class="o-meta">Note: ${esc(o.note)}</div>`:""}
+   ${payRow(o)}
    ${moneyRow(o)}
-   <div class="o-foot"><span class="tot">${rs(o.total)}</span>${acctBtns(o)}
+   <div class="o-foot"><span class="tot">${rs(o.total)}</span>${paidBtn(o)}${acctBtns(o)}
     ${st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
     ${o.status==="ready"&&ph.length>=10?`<a class="act wa" href="${waLink("91"+ph.slice(-10),readyMsg)}" target="_blank" rel="noopener">Ready msg</a>`:""}
     ${o.status==="new"||o.status==="making"?`<button class="act link" type="button" data-cancel="${id}">Cancel</button>`:""}
@@ -631,6 +640,22 @@ function orderCard(o){
    </div></article>`;
 }
 function findOrder(id){return store.orders.find(o=>(o._id||o.code)===id)}
+/* payment method + coupon on each order */
+function isPaid(o){return o.pay_status==="paid"||(billable(o)&&paidOf(o)>0&&Math.max(dueOf(o)-paidOf(o),0)===0)}
+function payRow(o){if(o.kind==="custom")return"";const m=o.pay_method==="upi"?'<span class="pill p-upi">UPI</span>':'<span class="pill p-cod">Cash on Delivery</span>';
+  const c=o.coupon?`<span class="pill p-cpn">Coupon ${esc(o.coupon)} · −${rs(o.discount||0)}</span>`:"";
+  return `<div class="o-money">${m}${c}${o.coupon?`<span class="small">Items ${rs(o.subtotal||(+o.total+(+o.discount||0)))}</span>`:""}</div>`}
+function paidBtn(o){if(!billable(o))return"";const on=isPaid(o),c=esc(o.code);
+  return `<button class="tog paytg" type="button" data-paid="${c}" aria-pressed="${on}" title="${on?"Tap to mark not paid":"Tap after you see the money in your UPI app / cash in hand"}"><i></i>${on?"Paid":"Not paid"}</button>`}
+async function togglePaid(b,code){const o=findOrder(code);if(!o)return;const on=isPaid(o);
+  if(on&&!b.dataset.armed){b.dataset.armed="1";b.lastChild.textContent="Mark not paid?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.lastChild.textContent="Paid"}},3000);return}
+  b.disabled=true;
+  try{const bal=Math.max(dueOf(o)-paidOf(o),0);
+    const j=await rpc("owner_set_paid",{p_pass:api.pass,p_code:o.code,p_paid:!on,p_amt:bal});
+    if(!j.ok){toast(ERR[j.err]||"Could not save. Try again.");b.disabled=false;return}
+    Object.assign(o,{paid:j.paid,pay_status:j.pay_status,payments:j.payments||o.payments});
+    toast(!on?`${o.code}: Paid ✓ · డబ్బు వచ్చింది`:isPaid(o)?"Payments you added by hand are still there. Remove them in Payment.":`${o.code}: Not paid`);renderCurrent()}
+  catch(e){toast("No internet. Try again.");b.disabled=false}}
 
 /* WhatsApp paste */
 function parseWA(text){
@@ -711,6 +736,7 @@ document.addEventListener("click",async e=>{
     catch(e){say("No internet. Try again.")}
     if(b.isConnected){b.disabled=false;b.textContent="Save new passcode"}return}
   if(d.filter){filter=d.filter;renderDash();return}
+  if(d.paid){await togglePaid(b,d.paid);return}
   if(d.next){const o=findOrder(d.next);if(o){const n=STATUS[o.status].next;await setStatus(o,n);toast(`${o.code}: ${STATUS[n].te}`)}return}
   if(d.cancel){const o=findOrder(d.cancel);if(!o)return;if(b.dataset.armed){await setStatus(o,"cancelled");return}b.dataset.armed="1";b.textContent="నిజంగా cancel?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Cancel"}},3000);return}
 });
@@ -721,7 +747,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#scrim").hidden
 
 /* ===== Website section: products, bulk add, categories, site text (all saved to Supabase, the website reads it) ===== */
 const W={loaded:false,busy:false,err:"",products:[],cats:[],settings:{},dirty:{},tab:"products",q:"",cat:"",bulk:[],bulkCat:"",photoFor:null,seq:0};
-const W_ERR={bad:"Passcode is wrong. Please log in again.",locked:"Too many wrong passcodes. Wait 10 minutes.",name:"Every product needs a name.",cat:"Every product needs a category.",price:"Price must be a whole number (₹).",img:"Photo link is not allowed.",missing:"A product was not found. Refresh and try again.",rows:"Nothing to save.",phone:"Phone must be a 10-digit Indian mobile number.",exists:"A category with that name already exists.",not_empty:"This category still has products. Move them to another category first."};
+const W_ERR={bad:"Passcode is wrong. Please log in again.",locked:"Too many wrong passcodes. Wait 10 minutes.",name:"Every product needs a name.",cat:"Every product needs a category.",price:"Price must be a whole number (₹).",img:"Photo link is not allowed.",missing:"A product was not found. Refresh and try again.",rows:"Nothing to save.",phone:"Phone must be a 10-digit Indian mobile number.",upi:"UPI ID looks wrong. It should look like name@bank, e.g. 9493735855@ybl.",code:"Coupon code: 3 to 20 letters or numbers, no spaces.",value:"Discount: % must be 1 to 90, ₹ must be 1 or more.",taken:"A coupon with this code already exists.",kind:"Choose % or ₹.",exists:"A category with that name already exists.",not_empty:"This category still has products. Move them to another category first."};
 const wErrText=e=>W_ERR[e]||(typeof e==="string"&&e.startsWith("http")?"Server error ("+e+"). Try again.":"Could not save. Check internet and try again.");
 function imgUrl(src){src=String(src||"");if(/^https:\/\//.test(src))return src;if(/^images\//.test(src))return"../"+src;return""}
 function wThumb(src){const u=imgUrl(src);return u?`<img src="${esc(u)}" alt="" loading="lazy">`:FLAME}
@@ -752,8 +778,8 @@ async function wLoad(silent){
 function wRender(){
   const e=$("#w-err");e.hidden=!W.err;e.textContent=W.err;
   document.querySelectorAll("[data-wtab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.wtab===W.tab)));
-  $("#w-products").hidden=W.tab!=="products";$("#w-cats").hidden=W.tab!=="cats";$("#w-text").hidden=W.tab!=="text";
-  if(W.tab==="products")wProducts();else if(W.tab==="cats")wCats();else wText();
+  $("#w-products").hidden=W.tab!=="products";$("#w-cats").hidden=W.tab!=="cats";$("#w-text").hidden=W.tab!=="text";$("#w-coupons").hidden=W.tab!=="coupons";
+  if(W.tab==="products")wProducts();else if(W.tab==="cats")wCats();else if(W.tab==="coupons")wCoupons();else wText();
   wBar();
 }
 function wBar(){const n=dirtyN();$("#w-savebar").hidden=!n||$("#view-site").hidden;$("#w-dirty").textContent=n+(n===1?" product changed, not saved yet":" products changed, not saved yet")}
@@ -983,6 +1009,35 @@ async function catCall(fn,args,okMsg){
   catch(e){toast(wErrText(e&&e.status?"http"+e.status:""));return false}
 }
 
+/* ---- Coupons ---- */
+const CP={list:null,edit:null,busy:false};
+async function cpLoad(){if(CP.busy)return;CP.busy=true;try{const j=await rpc("owner_coupons",{p_pass:api.pass});if(j.ok)CP.list=j.data||[];else toast(wErrText(j.err))}catch(e){toast("No internet. Try again.")}CP.busy=false;if(W.tab==="coupons")wCoupons()}
+function cpText(c){return c.kind==="pct"?c.value+"% off":rs(c.value)+" off"}
+function cpState(c){const td=istDay(Date.now());if(!c.active)return["Off","p-inv"];if(c.expires&&c.expires<td)return["Expired","p-due"];if(c.max_uses&&c.uses>=c.max_uses)return["Used up","p-due"];return["Live","p-paid"]}
+function cpForm(c){c=c||{kind:"pct",active:true};const k=c.kind||"pct";
+  return `<div class="card2" id="cu-form"><h2>${c.code?"Edit coupon":"New coupon"} <span class="te" style="font-weight:400;font-size:.8rem">· కూపన్ కోడ్</span></h2>
+   <div class="cp-grid">
+    <div class="field"><label for="cu-code">Code</label><input id="cu-code" maxlength="20" autocapitalize="characters" spellcheck="false" value="${esc(c.code||"")}" placeholder="XMAS10" style="text-transform:uppercase;letter-spacing:1px;font-weight:700"></div>
+    <div class="field"><label for="cu-kind">Type</label><select id="cu-kind"><option value="pct"${k==="pct"?" selected":""}>% off</option><option value="flat"${k==="flat"?" selected":""}>₹ off</option></select></div>
+    <div class="field"><label for="cu-val">Discount</label><input id="cu-val" inputmode="numeric" maxlength="6" value="${esc(c.value||"")}" placeholder="${k==="pct"?"10":"50"}"></div>
+    <div class="field"><label for="cu-min">Min. order ₹ <span class="te">(optional)</span></label><input id="cu-min" inputmode="numeric" maxlength="7" value="${c.min_total?esc(c.min_total):""}" placeholder="0"></div>
+    <div class="field"><label for="cu-exp">Last date <span class="te">(optional)</span></label><input id="cu-exp" type="date" value="${esc(c.expires||"")}"></div>
+    <div class="field"><label for="cu-max">Max uses <span class="te">(optional)</span></label><input id="cu-max" inputmode="numeric" maxlength="7" value="${c.max_uses?esc(c.max_uses):""}" placeholder="No limit"></div>
+   </div>
+   <div class="field"><label for="cu-note">Note for you <span class="te">(optional, customers don't see it)</span></label><input id="cu-note" maxlength="80" value="${esc(c.note||"")}" placeholder="e.g. Instagram Christmas post"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="tog" type="button" id="cu-act" aria-pressed="${c.active!==false}"><i></i>${c.active!==false?"On":"Off"}</button><span style="flex:1"></span>
+    ${CP.edit?'<button class="act link" type="button" id="cu-cancel">Cancel</button>':""}<button class="primary" type="button" id="cu-save">${c.code?"Save coupon":"Add coupon"}</button></div>
+   <p class="hint">Discount comes off the candles total (not delivery). The website checks the code; customers cannot change the amount.</p></div>`}
+function wCoupons(){const box=$("#w-coupons");
+  if(CP.list===null){box.innerHTML=`<div class="empty">Loading…</div>`;cpLoad();return}
+  const ed=CP.edit?CP.list.find(c=>c.code===CP.edit):null;
+  box.innerHTML=`<div style="display:grid;gap:12px">${cpForm(ed)}
+   ${CP.list.length?CP.list.map(c=>{const [st,cl]=cpState(c);return `<div class="cprow${st==="Live"?"":" off"}" data-cp="${esc(c.code)}"><div class="top"><span class="code">${esc(c.code)}</span><span class="pill ${cl}">${st}</span><b>${esc(cpText(c))}</b></div>
+     <div class="meta">${c.min_total?"Min. order "+rs(c.min_total)+" · ":""}${c.expires?"Till "+esc(PI.date(c.expires))+" · ":""}Used ${c.uses}${c.max_uses?" / "+c.max_uses:""} times${c.note?" · "+esc(c.note):""}</div>
+     <div class="acts"><button class="act alt" type="button" data-cpedit>Edit</button><button class="act alt" type="button" data-cpon>${c.active?"Turn off":"Turn on"}</button><button class="act link" type="button" data-cpdel>Delete</button></div></div>`}).join("")
+   :`<div class="empty">No coupons yet. Add one above, then share the code on Instagram or WhatsApp.</div>`}</div>`}
+async function cpSave(data,old,msg){try{const j=await rpc("owner_save_coupon",{p_pass:api.pass,p_old:old||"",p_data:data});if(!j.ok){toast(wErrText(j.err));return false}CP.edit=null;await cpLoad();toast(msg||"Coupon saved ✓");return true}catch(e){toast("No internet. Try again.");return false}}
+
 /* ---- Site text ---- */
 function wText(){
   const box=$("#w-text");
@@ -992,6 +1047,7 @@ function wText(){
    <div class="field"><label for="t-banner">Top banner <span class="te">· పైన వచ్చే line</span></label><textarea id="t-banner" maxlength="160">${esc(s.banner||"")}</textarea></div>
    <div class="field"><label for="t-offer">Offer message <span class="te">· ఆఫర్ (ఖాళీగా ఉంటే కనిపించదు)</span></label><input id="t-offer" maxlength="160" value="${esc(s.offer||"")}" placeholder="e.g. Christmas offer: 10% off on all candles"></div>
    <div class="field"><label for="t-phone">WhatsApp & call number <span class="te">· ఆర్డర్లు వచ్చే నంబర్</span></label><input id="t-phone" inputmode="numeric" maxlength="14" value="${esc(s.phone||"")}" placeholder="10-digit mobile"></div>
+   <div class="field"><label for="t-upi">UPI ID for payments <span class="te">· కస్టమర్లు డబ్బు పంపే UPI ID</span></label><input id="t-upi" maxlength="100" autocapitalize="off" spellcheck="false" value="${esc(s.upi||"")}" placeholder="e.g. 9493735855@ybl"><p class="hint">Customers who choose UPI pay to this ID. Leave empty to hide UPI and allow only Cash on Delivery.</p></div>
    <div><p class="small" style="margin-bottom:6px">Preview</p><div class="sprev"><div class="s1" id="t-p1"></div><div class="s2" id="t-p2"></div><div class="s3">🕯️ Praavi Candles</div></div></div>
    <button class="primary big" type="button" id="t-save">Save site text</button></div>`;
   tPrev();
@@ -1008,12 +1064,24 @@ vs.addEventListener("input",e=>{
 });
 vs.addEventListener("change",e=>{
   const t=e.target,row=t.closest(".prow");
+  if(t.id==="cu-kind"){const v=$("#cu-val");if(v)v.placeholder=t.value==="pct"?"10":"50";return}
   if(row&&t.dataset.wf==="cat"){setDirty(row.dataset.pid,"cat",t.value);return}
   if(t.id==="w-cat"){W.cat=t.value;wProducts();}
 });
 vs.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.wtab){W.tab=d.wtab;wRender();return}
+  if(b.id==="cu-act"){const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",String(on));b.lastChild.textContent=on?"On":"Off";return}
+  if(b.id==="cu-cancel"){CP.edit=null;wCoupons();return}
+  if(b.id==="cu-save"){const g=id=>$("#"+id).value.trim(),code=g("cu-code").replace(/\s/g,"").toUpperCase(),kind=g("cu-kind"),val=g("cu-val").replace(/[^\d]/g,"");
+    if(!/^[A-Z0-9]{3,20}$/.test(code)){toast(W_ERR.code);return}if(!val||+val<1||(kind==="pct"&&+val>90)){toast(W_ERR.value);return}
+    b.disabled=true;await cpSave({code,kind,value:val,min_total:g("cu-min").replace(/[^\d]/g,""),expires:g("cu-exp"),max_uses:g("cu-max").replace(/[^\d]/g,""),note:g("cu-note"),active:$("#cu-act").getAttribute("aria-pressed")==="true"},CP.edit,CP.edit?"Coupon saved ✓":`Coupon ${code} added ✓`);if(b.isConnected)b.disabled=false;return}
+  const cpr=b.closest("[data-cp]");
+  if(cpr){const c=(CP.list||[]).find(x=>x.code===cpr.dataset.cp);if(!c)return;
+    if(d.cpedit!==undefined){CP.edit=c.code;wCoupons();$("#cu-form").scrollIntoView({behavior:"smooth",block:"start"});return}
+    if(d.cpon!==undefined){b.disabled=true;await cpSave(Object.assign({},c,{active:!c.active}),c.code,c.active?`${c.code} turned off`:`${c.code} is live ✓`);return}
+    if(d.cpdel!==undefined){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Sure?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Delete"}},3000);return}
+      try{const j=await rpc("owner_delete_coupon",{p_pass:api.pass,p_code:c.code});if(!j.ok&&j.err){toast(wErrText(j.err));return}if(CP.edit===c.code)CP.edit=null;await cpLoad();toast("Coupon deleted")}catch(e){toast("No internet. Try again.")}return}}
   if(b.id==="w-bulk"){openBulk();return}
   if(d.wt){const row=b.closest(".prow"),p=eff(W.products.find(x=>String(x.id)===row.dataset.pid));const nv=d.wt==="stock"?!(p.stock!==false):!p.active;setDirty(row.dataset.pid,d.wt,nv);
     b.setAttribute("aria-pressed",String(nv));b.lastChild.textContent=d.wt==="stock"?(nv?"In stock":"Out of stock"):(nv?"On website":"Hidden");return}
@@ -1027,7 +1095,7 @@ vs.addEventListener("click",async e=>{
     for(let k=0;k<L.length;k++){if(L[k].sort!==k+1){const ok=await catCall("owner_save_category",{p_old:L[k].name,p_name:L[k].name,p_icon:L[k].icon,p_sort:k+1});if(!ok)return}}
     toast("Order saved ✓");return}
   if(b.id==="t-save"){b.disabled=true;b.textContent="Saving…";
-    try{const j=await rpc("owner_save_settings",{p_pass:api.pass,p_data:{banner:$("#t-banner").value,offer:$("#t-offer").value,phone:$("#t-phone").value}});
+    try{const j=await rpc("owner_save_settings",{p_pass:api.pass,p_data:{banner:$("#t-banner").value,offer:$("#t-offer").value,phone:$("#t-phone").value,upi:$("#t-upi").value}});
       if(!j.ok)toast(wErrText(j.err));else{W.settings=j.settings;toast("Site text saved. Website updated ✓")}}
     catch(e){toast(wErrText(e&&e.status?"http"+e.status:""))}
     b.disabled=false;b.textContent="Save site text";return}
@@ -1238,7 +1306,7 @@ async function removePay(b){if(!b.dataset.armed){b.dataset.armed="1";b.textConte
   try{const j=await rpc("owner_remove_payment",{p_pass:api.pass,p_code:A.payCode,p_id:b.dataset.yrm});if(!j.ok)throw j;await load();if(sheetKind==="pay")$("#sheet").innerHTML=paySheetHTML()}catch(e){toast("Could not remove. Try again.")}}
 
 /* ---- Invoices page ---- */
-function invCalc(o){return PI.calc({items:o.items,buyer_state:o.buyer_state,gst_incl:o.inv_gst_incl!==false})}
+function invCalc(o){return PI.calc({items:o.items,discount:o.discount,buyer_state:o.buyer_state,gst_incl:o.inv_gst_incl!==false})}
 const m2=n=>Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
 function rInv(){
   const all=store.orders.filter(o=>o.inv_no),cur=istDay(Date.now()).slice(0,7);

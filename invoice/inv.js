@@ -16,16 +16,19 @@ function calc(o){
   const lines=(o.items||[]).map(it=>{const qty=+it.qty||0, price=+it.price||0, amt=price*qty;
     const taxable=incl?r2(amt*100/(100+RATE)):amt;return{name:it.name,qty,rate:incl?r2(price*100/(100+RATE)):price,taxable}});
   const gross=lines.reduce((a,l)=>a+(+l.qty* (incl?0:0)),0);void gross;
-  const taxable=r2(lines.reduce((a,l)=>a+l.taxable,0));
+  const itemsTaxable=r2(lines.reduce((a,l)=>a+l.taxable,0));
   const sum=(o.items||[]).reduce((a,it)=>a+(+it.price||0)*(+it.qty||0),0);
-  const base=incl?sum:taxable;
-  const tax=incl?r2(sum-taxable):r2(taxable*RATE/100);
+  /* coupon discount (₹ off the shown prices), taken off before GST */
+  const disc=Math.min(Math.max(Math.round(+o.discount||0),0),sum), net=sum-disc;
+  const taxable=!disc?itemsTaxable:incl?r2(net*100/(100+RATE)):r2(itemsTaxable-disc);
+  const base=incl?net:taxable;
+  const tax=incl?r2(net-taxable):r2(taxable*RATE/100);
   const exact=r2(taxable+tax), grand=Math.round(exact), round=r2(grand-exact);
   const cgst=inter?0:r2(tax/2), sgst=inter?0:r2(tax-cgst), igst=inter?tax:0;
-  return{incl,inter,lines,taxable,tax,cgst,sgst,igst,round,grand,base,qty:lines.reduce((a,l)=>a+l.qty,0)};
+  return{incl,inter,lines,taxable,tax,cgst,sgst,igst,round,grand,base,disc,itemsTaxable,discTaxable:r2(itemsTaxable-taxable),qty:lines.reduce((a,l)=>a+l.qty,0)};
 }
 /* Amount the customer owes for an order: invoice total if made, else by the current GST setting. */
-function due(o,cfgIncl){return calc({items:o.items,buyer_state:o.buyer_state,gst_incl:o.inv_no?o.inv_gst_incl!==false:cfgIncl!==false}).grand}
+function due(o,cfgIncl){return calc({items:o.items,discount:o.discount,buyer_state:o.buyer_state,gst_incl:o.inv_no?o.inv_gst_incl!==false:cfgIncl!==false}).grand}
 const ONES=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"],TENS=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
 function w2(n){return n<20?ONES[n]:TENS[Math.floor(n/10)]+(n%10?" "+ONES[n%10]:"")}
 function w3(n){return (n>=100?ONES[Math.floor(n/100)]+" Hundred"+(n%100?" ":""):"")+(n%100?w2(n%100):"")}
@@ -61,7 +64,7 @@ function html(o,opt){ensureCss();opt=opt||{};const c=calc(o),hsn=o.hsn||opt.hsn|
   ${c.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}<br><small>${l.qty} × ₹${m(l.rate)}</small></td><td>${esc(hsn)}</td><td>${l.qty} NOS</td><td>${m(l.rate)}</td><td>${m(l.taxable)}</td></tr>`).join("")}
   </tbody></table>
   <div class="pi-sum"><div class="pi-wd">Amount in words<br><b>Rupees ${esc(words(c.grand))} Only</b>${c.incl?"<br><br>Prices include GST.":""}${paid&&!bal?'<br><span class="pi-stamp">PAID</span>':""}</div>
-   <dl><dt>Taxable value</dt><dd>${m(c.taxable)}</dd>
+   <dl>${c.disc?`<dt>Items value</dt><dd>${m(c.itemsTaxable)}</dd><dt>Less: discount${o.coupon?" ("+esc(o.coupon)+")":""}</dt><dd>−${m(c.discTaxable)}</dd>`:""}<dt>Taxable value</dt><dd>${m(c.taxable)}</dd>
    ${c.inter?`<dt>IGST ${RATE}%</dt><dd>${m(c.igst)}</dd>`:`<dt>CGST ${RATE/2}%</dt><dd>${m(c.cgst)}</dd><dt>SGST ${RATE/2}%</dt><dd>${m(c.sgst)}</dd>`}
    ${c.round?`<dt>Round off</dt><dd>${c.round>0?"+":""}${m(c.round)}</dd>`:""}
    <dt class="gt">Total</dt><dd class="gt">₹${m(c.grand)}</dd>
