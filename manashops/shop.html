@@ -71,6 +71,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 .waf{position:fixed;right:16px;bottom:18px;z-index:25;width:56px;height:56px;border-radius:50%;background:var(--wa);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.2)}
 .waf svg{width:30px;height:30px;fill:#fff}
 .bulkt{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:24;writing-mode:vertical-rl;background:var(--b);color:#fff;font-weight:700;font-size:12.5px;letter-spacing:.06em;padding:14px 8px;border-radius:12px 0 0 12px;box-shadow:-3px 4px 14px rgba(0,0,0,.18)}
+@media(max-width:700px){.bulkt{writing-mode:horizontal-tb;top:auto;transform:none;right:auto;left:14px;bottom:24px;border-radius:999px!important;padding:12px 16px;font-size:12px;border-right:1px solid var(--g)!important}}
 .scrim{position:fixed;inset:0;background:rgba(20,10,15,.45);z-index:40;opacity:0;pointer-events:none;transition:.2s}.scrim.on{opacity:1;pointer-events:auto}
 .sheet{position:fixed;z-index:50;background:var(--card);color:var(--fg);transition:transform .25s ease;overflow:auto;-webkit-overflow-scrolling:touch}
 .drawer{top:0;right:0;bottom:0;width:min(440px,100%);transform:translateX(105%)}.drawer.on{transform:none}
@@ -320,7 +321,7 @@ function openP(id) {
   drawP(); openSheet("pv");
 }
 function qtyBox(val, fn, small) { return `<div class="qty${small ? " s" : ""}"><button type="button" aria-label="Less" onclick="${fn}(-1)">−</button><input type="number" inputmode="numeric" min="1" value="${val}" aria-label="Quantity" onchange="${fn}(0,this.value)"><button type="button" aria-label="More" onclick="${fn}(1)">+</button></div>`; }
-function pq(d, v) { const p = byId(pick.id); let q = v != null ? parseInt(v) || 1 : pick.qty + d; if (q > maxQ(p)) toast(`Only ${p.qty} left in stock`); pick.qty = Math.max(1, Math.min(maxQ(p), q)); drawP(); }
+function pq(d, v) { const p = byId(pick.id); let q = v != null ? parseInt(v) || 1 : pick.qty + d; if (q > maxQ(p)) toast(`Only ${p.qty} left in stock`); pick.qty = Math.max(1, Math.min(maxQ(p), q)); if (v != null) { const i = $("#pv .qty input"); if (i) i.value = pick.qty; } else drawP(); }
 function drawP() {
   const p = byId(pick.id), price = priceOf(p, pick.set);
   const isSize = arr => arr?.length && arr.every(v => /^2\.\d{1,2}$/.test(String(v).trim()));
@@ -369,9 +370,11 @@ function cq(i, d, v) {
   if (q <= 0) cart.splice(i, 1); else {
     const other = cart.filter((x, j) => j !== i && x.id === l.id).reduce((a, x) => a + x.qty, 0);
     if (p.qty != null && q + other > p.qty) { q = Math.max(1, p.qty - other); toast(`Only ${p.qty} left in stock`); } l.qty = q; }
-  COUPON = null; save(); drawCart();
+  COUPON = null; save();
+  if (v != null && q > 0 && $("#la" + i)) { $("#la" + i).textContent = rs(priceOf(p, l.set) * l.qty); $$(".qty input", $("#la" + i).parentNode)[0].value = l.qty; $("#tots").outerHTML = totalsHTML(); $("#cpm").innerHTML = ""; return; }
+  drawCart();
 }
-function totalsHTML() { const s = subtotal(), d = disc(); return `<div class="tot"><div><span>Items</span><span>${rs(s)}</span></div>${d ? `<div><span>Coupon ${esc(COUPON.code)}</span><span>− ${rs(d)}</span></div>` : ""}<div class="big"><span>Total</span><span>${rs(s - d)}</span></div><div><span>Delivery</span><span>Shared on WhatsApp</span></div></div>`; }
+function totalsHTML() { const s = subtotal(), d = disc(); return `<div class="tot" id="tots"><div><span>Items</span><span>${rs(s)}</span></div>${d ? `<div><span>Coupon ${esc(COUPON.code)}</span><span>− ${rs(d)}</span></div>` : ""}<div class="big"><span>Total</span><span>${rs(s - d)}</span></div><div><span>Delivery</span><span>Shared on WhatsApp</span></div></div>`; }
 function drawCart() {
   cart = cart.filter(l => byId(l.id));
   const head = t => `<div class="shd"><b>${t}</b><button class="x" onclick="closeAll()" aria-label="Close">×</button></div>`;
@@ -379,7 +382,7 @@ function drawCart() {
   const steps = `<div class="steps"><span class="${STEP === "cart" ? "on" : ""}">1 · Cart</span><span class="${STEP === "details" ? "on" : ""}">2 · Address & payment</span></div>`;
   if (STEP === "cart") {
     $("#cart").innerHTML = head("Your cart") + steps + cart.map((l, i) => { const p = byId(l.id); return `<div class="line"><img src="${esc(img(p))}" alt=""><div class="t"><b>${esc(p.name)}</b><small>${esc(lineDesc(l))}</small><small>${rs(priceOf(p, l.set))} each</small>
-      <div style="display:flex;align-items:center;margin-top:6px">${qtyBox(l.qty, "cq.bind(null," + i + ")", true)}<button class="rm" onclick="cq(${i},0,0)">Remove</button></div></div><b>${rs(priceOf(p, l.set) * l.qty)}</b></div>`; }).join("") +
+      <div style="display:flex;align-items:center;margin-top:6px">${qtyBox(l.qty, "cq.bind(null," + i + ")", true)}<button class="rm" onclick="cq(${i},0,0)">Remove</button></div></div><b id="la${i}">${rs(priceOf(p, l.set) * l.qty)}</b></div>`; }).join("") +
       `<form class="cpn" onsubmit="event.preventDefault();applyCoupon()"><input id="cpin" placeholder="Coupon code" maxlength="20" autocomplete="off" value="${esc(COUPON?.ok ? COUPON.code : (COUPON?.try || ""))}"><button>Apply</button></form><div class="cpm" id="cpm">${COUPON?.ok && disc() ? `<span style="color:var(--ok)">✓ You save ${rs(disc())}</span>` : COUPON?.msg ? `<span style="color:#b3261e">${esc(COUPON.msg)}</span>` : ""}</div>` +
       totalsHTML() + `<div class="f"><button class="btn" style="width:100%" onclick="STEP='details';drawCart();$('#cart').scrollTop=0">Checkout →</button><button class="btn o" style="width:100%;margin-top:8px" onclick="closeAll()">Continue shopping</button></div>`;
     return;
@@ -448,7 +451,7 @@ function orderMsg(o) {
   const lines = o.items.map(i => `• ${i.name}${[i.set, i.size && "Size " + i.size, i.colour].filter(Boolean).length ? " (" + [i.set, i.size && "Size " + i.size, i.colour].filter(Boolean).join(", ") + ")" : ""} × ${i.qty} = ${rs(i.price * i.qty)}`).join("\n");
   return `Hello ${SHOP.name}, I placed an order.\nOrder ID: ${o.code}\n\n${lines}\n\n${o.disc ? `Items: ${rs(o.sub)}\nCoupon ${o.coupon}: − ${rs(o.disc)}\n` : ""}Total: ${rs(o.total)} + delivery\nPayment: ${o.pay === "upi" ? "UPI (I have paid " + rs(o.total) + ")" : "Cash on Delivery"}\nName: ${o.name}\nPhone: ${o.phone}\nAddress: ${o.addr}${o.note ? "\nNote: " + o.note : ""}\n\nPlease confirm the delivery charges.`;
 }
-function upiLink(o) { return "upi://pay?pa=" + encodeURIComponent(o.upi) + "&pn=" + encodeURIComponent(SHOP.name) + "&am=" + Number(o.total).toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Order " + o.code); }
+function upiLink(o) { return "upi://pay?pa=" + o.upi + "&pn=" + encodeURIComponent(SHOP.name) + "&am=" + Number(o.total).toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Order " + o.code); }
 function qrImg(text) { try { if (!window.qrcode) return ""; const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createDataURL(4, 6); } catch (e) { return ""; } }
 function payScreen(o) {
   if (!o) return;
