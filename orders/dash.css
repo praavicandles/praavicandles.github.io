@@ -130,3 +130,4 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
   .dx-in .dx-kpi,.dx-in .dx-card,.dx-bar i u,.dx-chart.draw .line,.dx-chart.draw .area,.dx-chart.draw .dot,.dx-chart.draw .tag{animation:none!important;opacity:1!important;stroke-dashoffset:0!important}
   .dx-live.on::before{animation:none}
 }
+.login h1{color:var(--dx-gold)}
