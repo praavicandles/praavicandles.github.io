@@ -32,6 +32,10 @@
       "destination": "/shop"
     },
     {
+      "source": "/",
+      "destination": "/home"
+    },
+    {
       "source": "/:slug",
       "destination": "/shop"
     }
