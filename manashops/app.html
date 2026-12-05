@@ -7,15 +7,15 @@
 <meta name="theme-color" content="#8e1b4a">
 <title>Shop Orders</title>
 <link rel="manifest" href="/app.webmanifest">
-<link rel="icon" href="/icon.svg">
+<link rel="icon" id="favi" href="/icon.svg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
 <div class="login" id="login">
   <form class="box" id="loginbox" onsubmit="event.preventDefault();doLogin()">
-    <div style="font-size:40px">🛍️</div>
-    <h1>Shop Orders</h1>
+    <div class="lgo" id="llogo"><div style="font-size:40px">🛍️</div></div>
+    <h1 id="ltitle">Shop Orders</h1>
     <p class="mu" style="margin:0 0 8px">Sign in to manage your orders and products.</p>
     <label class="l">Shop ID</label><input class="i" id="lcode" placeholder="e.g. SHOP-001" autocomplete="username" autocapitalize="characters">
     <label class="l">Passcode</label><input class="i" id="lpass" type="password" autocomplete="current-password">
@@ -24,7 +24,7 @@
     <p class="hint" style="text-align:center;margin-top:14px">First time? Type your Shop ID and tap <button type="button" style="color:var(--b);font-weight:700;text-decoration:underline" onclick="setupView()">Set my passcode</button>.<br>Forgot your passcode? Ask your website provider to reset it.</p>
   </form>
   <form class="box" id="setupbox" hidden onsubmit="event.preventDefault();doSetup()">
-    <div style="font-size:40px">🔑</div>
+    <div class="lgo" id="slogo2"><div style="font-size:40px">🔑</div></div>
     <h1>Set your passcode</h1>
     <p class="mu" style="margin:0 0 8px">Choose a passcode only you know. You will type it each time you open this app.</p>
     <label class="l">Shop ID</label><input class="i" id="scode" placeholder="e.g. SHOP-002" autocomplete="username" autocapitalize="characters">
@@ -37,7 +37,7 @@
 </div>
 <div id="main" hidden>
   <header><div class="wrap">
-    <div class="hd"><div class="t"><b id="hname"></b><small id="hcode"></small></div>
+    <div class="hd"><img class="hlogo" id="hlogo" alt="" hidden><div class="t"><b id="hname"></b><small id="hcode"></small></div>
       <a class="hb" id="viewsite" target="_blank" rel="noopener">View website</a><button class="hb" onclick="logout()">Sign out</button></div>
     <nav class="tabs" id="tabs">
       <button data-t="orders" class="on">Orders <span id="newn"></span></button><button data-t="enq">Enquiries <span id="enqn"></span></button><button data-t="products">Products</button><button data-t="cats">Categories</button><button data-t="coupons">Coupons</button><button data-t="settings">Settings</button>
@@ -129,8 +129,16 @@ async function doSetup() {
   $("#snew").value = $("#snew2").value = ""; TOK = r.token; sessionStorage.setItem("shop_tok", TOK); localStorage.setItem("shop_code", r.shop.code); loginView(); toast("Passcode saved. Remember it!"); boot();
 }
 async function logout(local) { if (!local && TOK) rpc("shop_logout", { p_tok: TOK }); TOK = ""; sessionStorage.removeItem("shop_tok"); show("login"); }
+function logoOk(u) { u = (u || "").trim(); return /^\/logos\/[a-z0-9._-]+$/i.test(u) ? u : ""; }
+function showLogo(u, name) {
+  u = logoOk(u); if (!u) return;
+  $("#favi").href = u; $("#hlogo").src = u; $("#hlogo").hidden = false;
+  const im = `<img src="${esc(u)}" alt="${esc((name || "") + " logo")}" class="lgimg">`; $("#llogo").innerHTML = im; $("#slogo2").innerHTML = im;
+  if (name) $("#ltitle").textContent = name;
+}
+async function brand(code) { if (!code) return; const r = await rpc("shop_setup_status", { p_code: code }); if (r?.ok) showLogo(r.logo, r.name); }
 async function boot() {
-  if (!TOK) { $("#lcode").value = localStorage.getItem("shop_code") || (new URLSearchParams(location.search).get("code") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 12); return show("login"); }
+  if (!TOK) { $("#lcode").value = localStorage.getItem("shop_code") || (new URLSearchParams(location.search).get("code") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 12); brand($("#lcode").value); return show("login"); }
   const r = await call("shop_me", {}); if (!r?.ok) { if (r?.err !== "expired") { show("login"); $("#lerr").textContent = "Can't connect. Check internet and try again."; } return; }
   apply(r); show("main"); loadOrders();
 }
@@ -138,7 +146,7 @@ function apply(r) {
   ME = r.shop; PRODUCTS = r.products; CATS = r.cats;
   const th0 = ME.settings?.theme || "classic"; document.documentElement.style.setProperty("--b", th0 === "classic" ? (ME.settings?.color || "#8e1b4a") : THEME_C[th0] || "#8e1b4a");
   $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--b").trim();
-  $("#hname").textContent = ME.name; $("#hcode").textContent = ME.code;
+  $("#hname").textContent = ME.name; $("#hcode").textContent = ME.code; showLogo(ME.settings?.logo, ME.name);
   const url = location.origin + "/" + ME.slug; $("#viewsite").href = url; $("#slink").value = url;
   $("#sharewa").href = "https://wa.me/?text=" + encodeURIComponent(`Order from ${ME.name} online: ${url}`);
   let n = "";
