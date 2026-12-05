@@ -368,10 +368,10 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
 <main id="view-login" class="gut login" hidden>
   <form id="login" novalidate>
     <h1>Praavi Orders</h1>
-    <p class="small" style="margin:0">ఇది owner కి మాత్రమే. మీ passcode type చేయండి. ఒక్కసారి చేస్తే చాలు, ఈ phone గుర్తుపెట్టుకుంటుంది.</p>
-    <div class="field"><label for="pass">Passcode</label><input id="pass" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>
+    <p class="small" style="margin:0">For the owner only. Type your passcode each time you open the app. <span>ప్రతిసారి passcode అడుగుతుంది.</span></p>
+    <div class="field"><label for="pass">Passcode</label><input id="pass" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>
     <p class="err" id="l-err" hidden></p>
-    <button class="primary" type="submit" id="l-btn">Open చేయి</button>
+    <button class="primary" type="submit" id="l-btn">Open</button>
   </form>
   <form id="newpass" novalidate hidden>
     <h1>Set new passcode</h1>
@@ -532,13 +532,13 @@ async function login(){
   const btn=$("#l-btn");btn.disabled=true;btn.textContent="చూస్తోంది…";
   try{
     const s=await rpc("owner_login",{p_pass:p});
-    if(!s.ok){er.textContent=ERR[s.err]||"Error";er.hidden=false;btn.disabled=false;btn.textContent="Open చేయి";return}
+    if(!s.ok){er.textContent=ERR[s.err]||"Error";er.hidden=false;btn.disabled=false;btn.textContent="Open";return}
     $("#pass").value="";
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
     else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);wLoad(true);aLoadCfg();startPolling()}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
-  btn.disabled=false;btn.textContent="Open చేయి";
+  btn.disabled=false;btn.textContent="Open";
 }
 function confirmLogout(b){if(b.dataset.armed)return true;b.dataset.armed="1";b.textContent="నిజంగా logout?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Logout"}},3000);return false}
 function logout(){if(api.pass)rpc("owner_logout",{p_token:api.pass}).catch(()=>{});W.dirty={};W.loaded=false;W.bulk=[];api.pass="";setPass("");store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
