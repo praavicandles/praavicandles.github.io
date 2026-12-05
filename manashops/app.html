@@ -228,11 +228,19 @@ function drawProducts() {
     <label class="sw" title="Show on website"><input type="checkbox" ${p.active ? "checked" : ""} onchange="quick(${p.id},{active:this.checked})"><span></span></label><button class="btn g s" onclick="editP(${p.id})">Edit</button></div>`).join("") : `<div class="empty">${PRODUCTS.length ? "No product matches." : "No products yet. Tap “Add product”."}</div>`;
 }
 async function quick(id, ch) { const p = PRODUCTS.find(x => x.id === id); const r = await call("shop_save_products", { p_rows: [{ id, name: p.name, price: String(p.price), cat: p.cat, ...ch }] }); if (r?.ok) { toast("Saved"); reloadMe(); } else toast("Not saved"); }
-let PIMG = "";
+let PIMGS = [];
+function drawPics() {
+  const n = PIMGS.length;
+  $("#epics").innerHTML = PIMGS.map((u, i) => `<div class="pic"><img src="${esc(u)}" alt="">${i === 0 ? `<span class="main">Main</span>` : `<button type="button" class="mk" onclick="mainPic(${i})" title="Make main photo">★</button>`}<button type="button" class="rm" onclick="rmPic(${i})" aria-label="Remove photo">×</button></div>`).join("")
+    + (n < 4 ? `<button type="button" class="addpic" onclick="$('#efile').click()"><b>+</b><span>${n ? "Add another" : "Add photo"}</span></button>` : "");
+  $("#eup").textContent = n ? `${n} of 4 photos. Customers see only these, in this order.` : "Add up to 4 photos from different angles. JPG or PNG.";
+}
+function rmPic(i) { PIMGS.splice(i, 1); drawPics(); }
+function mainPic(i) { const [u] = PIMGS.splice(i, 1); PIMGS.unshift(u); drawPics(); }
 function editP(id) {
-  const p = PRODUCTS.find(x => x.id === id) || { name: "", cat: CATS[0]?.name || "", price: "", mrp: "", d: "", tag: "", opt: {}, stock: true, qty: null, lim: false, active: true, img: "" }; PIMG = p.img || "";
+  const p = PRODUCTS.find(x => x.id === id) || { name: "", cat: CATS[0]?.name || "", price: "", mrp: "", d: "", tag: "", opt: {}, stock: true, qty: null, lim: false, active: true, img: "", imgs: [] }; PIMGS = [p.img, ...(p.imgs || [])].filter(u => u && !/^\/demo\//.test(u)).slice(0, 4); if (!PIMGS.length && p.img) PIMGS = [p.img];
   dlg(`<div class="dh"><b>${id ? "Edit product" : "Add product"}</b><button class="x" onclick="closeDlg()">×</button></div>
-  <div class="row" style="align-items:center"><img class="thumb" id="eimg" src="${esc(pimg({img: PIMG, name: p.name || "New"}, ME.settings?.color))}" style="flex:0 0 84px"><div><button class="btn o s" onclick="$('#efile').click()">${PIMG ? "Change photo" : "Add photo"}</button>${PIMG ? ` <button class="btn g s" onclick="PIMG='';$('#eimg').src=ph('New')">Remove</button>` : ""}<input type="file" id="efile" accept="image/*" hidden onchange="upload(this.files[0])"><div class="hint" id="eup">JPG or PNG. Big photos are made smaller.</div></div></div>
+  <label class="l" style="margin-top:0">Photos (up to 4)</label><div class="pics" id="epics"></div><input type="file" id="efile" accept="image/*" multiple hidden onchange="uploadMany(this.files);this.value=''"><div class="hint" id="eup"></div>
   <label class="l">Product name *</label><input class="i" id="ename" maxlength="80" value="${esc(p.name)}">
   <div class="row"><div><label class="l">Category</label><input class="i" id="ecat" list="catlist" maxlength="40" value="${esc(p.cat)}"><datalist id="catlist">${CATS.map(c => `<option value="${esc(c.name)}">`).join("")}</datalist></div><div><label class="l">Label (optional)</label><input class="i" id="etag" maxlength="20" placeholder="New / Bestseller" value="${esc(p.tag)}"></div></div>
   <div class="row"><div><label class="l">Price (₹) *</label><input class="i" id="eprice" inputmode="numeric" value="${esc(p.price)}"></div><div><label class="l">MRP (₹, optional)</label><input class="i" id="emrp" inputmode="numeric" value="${esc(p.mrp ?? "")}"></div></div>
@@ -247,6 +255,7 @@ function editP(id) {
   <label class="row" style="margin:12px 0 0;gap:10px;align-items:center"><span class="sw" style="flex:0 0 46px"><input type="checkbox" id="eact" ${p.active ? "checked" : ""}><span></span></span><span>Show on website</span></label>
   <div class="err" id="eerr"></div>
   <div class="row">${id ? `<button class="btn r" style="flex:0 0 auto" onclick="delP(${id})">Delete</button>` : ""}<button class="btn" id="esave" onclick="saveP(${id || 0})">Save product</button></div>`);
+  drawPics();
 }
 function parseSets(t) { const out = []; for (const line of t.split("\n")) { const m = line.match(/^\s*(.+?)\s*[=:\-–]\s*₹?\s*(\d{1,6})\s*$/); if (line.trim() && !m) return null; if (m) out.push({ l: m[1], p: +m[2] }); } return out; }
 async function saveP(id) {
@@ -255,7 +264,7 @@ async function saveP(id) {
   const price = $("#eprice").value.replace(/\D/g, ""); if (!price && !sets?.length) return e.textContent = "Enter the price.";
   if (sets === null) return e.textContent = "Packs: write each line like “Set of 12 = 240”.";
   const split = v => v.split(",").map(s => s.trim()).filter(Boolean);
-  const row = { name: $("#ename").value.trim(), cat: $("#ecat").value.trim(), tag: $("#etag").value.trim(), price: price || String(sets[0].p), mrp: $("#emrp").value.replace(/\D/g, ""), d: $("#ed").value.trim(), img: PIMG,
+  const row = { name: $("#ename").value.trim(), cat: $("#ecat").value.trim(), tag: $("#etag").value.trim(), price: price || String(sets[0].p), mrp: $("#emrp").value.replace(/\D/g, ""), d: $("#ed").value.trim(), img: PIMGS[0] || "", imgs: PIMGS.slice(1),
     opt: { sizes: split($("#esizes").value), colours: split($("#ecolours").value), sets }, qty: $("#elim").checked ? $("#eqty").value.replace(/\D/g, "") : "", lim: $("#elim").checked, stock: $("#estock").value === "1", active: $("#eact").checked };
   if (row.lim && !row.qty) return e.textContent = "Type the stock count, or switch the limit off.";
   if (id) row.id = id;
@@ -270,12 +279,19 @@ async function shrink(file) {
   return await new Promise(r => c.toBlob(r, "image/jpeg", .85));
 }
 async function upload(file) {
-  if (!file) return; $("#eup").textContent = "Uploading…"; $("#esave").disabled = true;
-  try {
-    const blob = await shrink(file);
-    const r = await fetch(SB_URL + "/functions/v1/shop-upload", { method: "POST", headers: { apikey: SB_KEY, "x-shop-token": TOK, "Content-Type": "image/jpeg" }, body: blob }).then(x => x.json());
-    if (!r.ok) throw 0; PIMG = r.url; $("#eimg").src = PIMG; $("#eup").textContent = "Photo added ✓";
-  } catch (e) { $("#eup").textContent = "Upload failed. Try another photo."; }
+  const blob = await shrink(file);
+  const r = await fetch(SB_URL + "/functions/v1/shop-upload", { method: "POST", headers: { apikey: SB_KEY, "x-shop-token": TOK, "Content-Type": "image/jpeg" }, body: blob }).then(x => x.json());
+  if (!r.ok) throw 0; return r.url;
+}
+async function uploadMany(files) {
+  const list = [...(files || [])].slice(0, 4 - PIMGS.length); if (!list.length) return;
+  $("#esave").disabled = true; let bad = 0;
+  for (let i = 0; i < list.length; i++) {
+    $("#eup").textContent = `Uploading ${i + 1} of ${list.length}…`;
+    try { PIMGS.push(await upload(list[i])); drawPics(); } catch (e) { bad++; }
+  }
+  drawPics(); if (bad) $("#eup").textContent = `${bad} photo${bad > 1 ? "s" : ""} failed. Try again.`;
+  if ((files?.length || 0) > list.length) toast("Only 4 photos per product");
   $("#esave").disabled = false;
 }
 function bulk() { dlg(`<div class="dh"><b>Bulk add products</b><button class="x" onclick="closeDlg()">×</button></div>

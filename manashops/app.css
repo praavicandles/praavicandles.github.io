@@ -63,3 +63,11 @@ textarea.i{min-height:70px;resize:vertical}
 .hlogo{width:40px;height:40px;border-radius:50%;flex:none;object-fit:cover;box-shadow:0 0 0 2px #ffffff55}
 .lgo{display:flex;justify-content:center;margin-bottom:6px}.lgimg{width:112px;height:112px;border-radius:50%;object-fit:cover;box-shadow:0 2px 10px #0003}
 .login h1#ltitle{text-align:center}
+.pics{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0 4px}
+.pic{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;background:#f3eef0}
+.pic img{width:100%;height:100%;object-fit:cover;display:block}
+.pic .rm{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:24px;padding:0}
+.pic .mk{position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,.85);color:#b8860b;font-size:13px;line-height:24px;padding:0}
+.pic .main{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;text-align:center;padding:2px 0}
+.addpic{width:84px;height:84px;border-radius:12px;border:2px dashed #cbbfc4;color:#6d6569;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:2px}
+.addpic b{font-size:24px;line-height:1;color:var(--b)}

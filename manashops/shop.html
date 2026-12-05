@@ -93,6 +93,16 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 .pv{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:20px}@media(max-width:700px){.pv{grid-template-columns:1fr;padding:0 0 20px}.pv>div:last-child{padding:0 18px}}
 .pv img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:16px;background:var(--soft)}@media(max-width:700px){.pv img{border-radius:0}}
 .pv h2{font-family:var(--hf);margin:0 0 6px;font-size:26px;line-height:1.2}
+.gal{position:relative}
+.gtrack{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;border-radius:16px}.gtrack::-webkit-scrollbar{display:none}
+.gtrack img{flex:0 0 100%;scroll-snap-align:center;border-radius:0!important}
+@media(max-width:700px){.gtrack{border-radius:0}}
+.gdots{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:6px}
+.gdots button{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.6);box-shadow:0 0 0 1px rgba(0,0,0,.15);padding:0}
+.gdots button.on{background:#fff;width:20px;border-radius:5px}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.85);color:var(--fg);font-size:22px;line-height:32px;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.gnav.l{left:8px}.gnav.r{right:8px}
+@media(hover:none){.gnav{display:none}}
 .og{margin:16px 0}.og label{display:flex;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:8px;color:var(--mu);text-transform:uppercase;letter-spacing:.05em}
 .og label button{color:var(--b);text-transform:none;letter-spacing:0;font-weight:600;text-decoration:underline;font-size:13px}
 .ops{display:flex;flex-wrap:wrap;gap:8px}.op{padding:8px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);font-weight:500;display:inline-flex;align-items:center;gap:7px;text-align:left}.op.on{border-color:var(--b);background:var(--b2);color:var(--b)}
@@ -195,6 +205,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 [data-theme=royal] .pv h2{font-size:32px;font-style:italic;color:var(--b)}
 [data-theme=royal] .pv img{border-radius:180px 180px 16px 16px;box-shadow:inset 0 0 0 1px #c9a24c}
 @media(max-width:700px){[data-theme=royal] .pv img{border-radius:0 0 30px 30px}}
+[data-theme=royal] .gtrack{border-radius:180px 180px 16px 16px;box-shadow:inset 0 0 0 1px #c9a24c}@media(max-width:700px){[data-theme=royal] .gtrack{border-radius:0 0 30px 30px}}
 [data-theme=royal] .done h3{font-style:italic;color:var(--b)}
 [data-theme=royal] .done .tl{font-family:var(--tf);color:#a88232;font-size:18px}
 
@@ -335,11 +346,22 @@ function openP(id) {
 }
 function qtyBox(val, fn, small) { return `<div class="qty${small ? " s" : ""}"><button type="button" aria-label="Less" onclick="${fn}(-1)">−</button><input type="number" inputmode="numeric" min="1" value="${val}" aria-label="Quantity" onchange="${fn}(0,this.value)"><button type="button" aria-label="More" onclick="${fn}(1)">+</button></div>`; }
 function pq(d, v) { const p = byId(pick.id); let q = v != null ? parseInt(v) || 1 : pick.qty + d; if (q > maxQ(p)) toast(`Only ${p.qty} left in stock`); pick.qty = Math.max(1, Math.min(maxQ(p), q)); if (v != null) { const i = $("#pv .qty input"); if (i) i.value = pick.qty; } else drawP(); }
+function pics(p) { const extra = (p.imgs || []).filter(u => /^https:\/\//.test(u)); return [img(p), ...extra]; }
+function gallery(p) {
+  const ps = pics(p);
+  if (ps.length < 2) return `<img src="${esc(ps[0])}" alt="${esc(p.name)}">`;
+  return `<div class="gal"><div class="gtrack" onscroll="galDot(this)">${ps.map((u, i) => `<img src="${esc(u)}" alt="${esc(p.name)} photo ${i + 1} of ${ps.length}" loading="${i ? "lazy" : "eager"}">`).join("")}</div>
+    <button type="button" class="gnav l" onclick="galGo(this,-1)" aria-label="Previous photo">‹</button><button type="button" class="gnav r" onclick="galGo(this,1)" aria-label="Next photo">›</button>
+    <div class="gdots">${ps.map((_, i) => `<button type="button" class="${i ? "" : "on"}" onclick="galTo(this,${i})" aria-label="Photo ${i + 1}"></button>`).join("")}</div></div>`;
+}
+function galDot(t) { const i = Math.round(t.scrollLeft / t.clientWidth); t.parentNode.querySelectorAll(".gdots button").forEach((b, k) => b.classList.toggle("on", k === i)); }
+function galTo(b, i) { const t = b.closest(".gal").querySelector(".gtrack"); t.scrollTo({ left: i * t.clientWidth, behavior: "smooth" }); }
+function galGo(b, d) { const t = b.closest(".gal").querySelector(".gtrack"), n = t.children.length; let i = Math.round(t.scrollLeft / t.clientWidth) + d; i = (i + n) % n; t.scrollTo({ left: i * t.clientWidth, behavior: "smooth" }); }
 function drawP() {
   const p = byId(pick.id), price = priceOf(p, pick.set);
   const isSize = arr => arr?.length && arr.every(v => /^2\.\d{1,2}$/.test(String(v).trim()));
   $("#pv").innerHTML = `<div class="shd"><b>${esc(p.cat || "Product")}</b><button class="x" onclick="closeAll()" aria-label="Close">×</button></div>
-  <div class="pv"><div><img src="${esc(img(p))}" alt="${esc(p.name)}"></div><div>
+  <div class="pv"><div>${gallery(p)}</div><div>
     <h2>${esc(p.name)}</h2><div class="pr" style="font-size:22px">${rs(price)}${p.mrp && p.mrp > price ? `<s>${rs(p.mrp)}</s>` : ""}</div>
     ${pick.set && perPiece(pick.set, price) ? `<div style="color:var(--mu);font-size:13px">${esc(perPiece(pick.set, price))}</div>` : ""}
     ${p.d ? `<p style="color:var(--mu);white-space:pre-line">${esc(p.d)}</p>` : ""}
@@ -571,6 +593,7 @@ function applyShop(d) {
   const ib = [["About us", s.about], ["Visit us", [s.address, s.hours].filter(Boolean).join("\n")], ["Delivery", s.delivery], ["Payment", [SHOP.pay_cod && "Cash on Delivery", SHOP.pay_upi && "UPI (Google Pay, PhonePe, Paytm)"].filter(Boolean).join("\n")], ["Order on WhatsApp", "+91 " + SHOP.whatsapp.replace(/(\d{5})(\d{5})/, "$1 $2")]].filter(x => x[1]);
   $("#info").innerHTML = ib.map(([h, t]) => `<div class="ib rv"><h4>${esc(h)}</h4><p>${esc(t)}</p></div>`).join("");
   $("#yr").textContent = new Date().getFullYear();
+  const pvl = document.querySelector('footer a[href^="/privacy"]'); if (pvl) pvl.href = "/privacy?s=" + encodeURIComponent(SLUG);
   drawHero(); render(); badge(); drawPend();
 }
 function screen(icon, title, text) { $("#site").hidden = true; $("#state").innerHTML = `<div class="center"><div><div style="font-size:54px">${icon}</div><h1>${esc(title)}</h1><p style="color:#6d6569;max-width:420px;margin:0 auto">${esc(text)}</p></div></div>`; }
