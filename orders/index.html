@@ -531,7 +531,7 @@ async function load(){
     const j=await rpc("owner_orders",{p_pass:api.pass});
     if(!j.ok){api.busy=false;if(j.err==="bad"||j.err==="expired"){logout();$("#l-err").textContent=ERR[j.err];$("#l-err").hidden=false;return}api.err=ERR[j.err]||"Error";renderDash();return}
     store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
-    api.err="";api.at=Date.now();
+    api.err="";api.at=Date.now();await loadEnq();
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
   api.busy=false;renderCurrent();
 }
@@ -547,7 +547,7 @@ async function login(){
     $("#pass").value="";
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
-    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);wLoad(true);aLoadCfg();startPolling()}
+    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());wLoad(true);aLoadCfg();startPolling()}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open";
 }
@@ -595,7 +595,7 @@ function closeSheet(){$("#scrim").hidden=true;sheetKind=""}
 
 /* ===== dashboard ===== */
 let filter="open";
-const FILTERS=[["open","చేయాల్సినవి"],["new","కొత్తవి"],["making","తయారవుతోంది"],["ready","Ready"],["delivered","Delivered"],["all","అన్నీ"],["pending","UPI pending"]];
+const FILTERS=[["open","చేయాల్సినవి"],["new","కొత్తవి"],["making","తయారవుతోంది"],["ready","Ready"],["delivered","Delivered"],["all","అన్నీ"],["pending","UPI pending"],["enq","Enquiries"]];
 function renderDash(){
   const os=store.orders, live=os.filter(o=>o.status!=="cancelled");
   const open=os.filter(o=>o.status==="new"||o.status==="making");
@@ -611,9 +611,11 @@ function renderDash(){
   const tm=Object.values(agg).sort((a,b)=>b.q-a.q);
   $("#tomake").innerHTML=tm.length?tm.map(x=>`<div class="tm"><span class="th">${thumb(byId[x.id])}</span><span class="n">${esc(x.name)}</span><span class="q">× ${x.q}</span></div>`).join("")
     :`<p class="small" style="margin:0">ఇప్పుడు తయారు చేయాల్సినవి ఏమీ లేవు.</p>`;
-  $("#filters").innerHTML=FILTERS.map(([k,l])=>{const n=k==="open"?open.length:k==="all"?os.length:k==="pending"?(store.pending||[]).length:cnt(k);return`<button type="button" data-filter="${k}" aria-pressed="${k===filter}">${l} ${n}</button>`}).join("");
+  $("#filters").innerHTML=FILTERS.map(([k,l])=>{const n=k==="open"?open.length:k==="all"?os.length:k==="pending"?(store.pending||[]).length:k==="enq"?(store.enq||[]).filter(e=>e.status==="new"||e.status==="contacted").length:cnt(k);return`<button type="button" data-filter="${k}" aria-pressed="${k===filter}">${l} ${n}</button>`}).join("");
   const list=os.filter(o=>filter==="all"?true:filter==="open"?(o.status==="new"||o.status==="making"):o.status===filter);
-  if(filter==="pending"){const pl=store.pending||[];
+  if(filter==="enq"){const el=store.enq||[];
+    $("#orders").innerHTML=`<div class="empty" style="text-align:left"><b>Bulk order enquiries</b><span>Website లో "Bulk Orders" ద్వారా వచ్చినవి. కస్టమర్‌తో మాట్లాడి ధర ఒప్పుకున్నాక, ఒక్క candle ధర type చేసి "Convert to order" నొక్కండి. అప్పుడు అది orders లోకి వస్తుంది.</span></div>`+(el.length?el.map(enqCard).join(""):`<div class="empty">ఇంకా enquiries లేవు.</div>`);
+  } else if(filter==="pending"){const pl=store.pending||[];
     $("#orders").innerHTML=`<div class="empty" style="text-align:left"><b>UPI payment కోసం ఆగుతున్న orders</b><span>కస్టమర్ UPI ఎంచుకుని, ఇంకా "I have paid" నొక్కలేదు. పే చేసి నొక్కితే ఇవి పైన orders లోకి వస్తాయి. 2 గంటల్లో నొక్కకపోతే తనంతట అదే cancel అవుతుంది. మీ UPI app లో డబ్బు వచ్చి ఉంటే "Paid · move" నొక్కండి.</span></div>`+(pl.length?pl.map(pendCard).join(""):`<div class="empty">ఇప్పుడు ఏమీ లేవు.</div>`);
   } else if(!os.length){
     $("#orders").innerHTML=`<div class="empty"><b>ఇంకా orders లేవు</b><span>Website లో order వస్తే, లేదా WhatsApp order paste చేస్తే ఇక్కడ కనిపిస్తుంది.</span>
@@ -642,6 +644,30 @@ function orderCard(o){
    </div></article>`;
 }
 function findOrder(id){return store.orders.find(o=>(o._id||o.code)===id)}
+async function loadEnq(){try{const e=await rpc("owner_enquiries",{p_pass:api.pass});if(e&&e.ok)store.enq=e.data||[]}catch(x){}}
+const ENQ_ST={new:["కొత్తది","p-new"],contacted:["మాట్లాడాను","p-making"],closed:["Closed","p-cancelled"],converted:["Order అయింది","p-ready"]};
+function enqCard(e){const c=esc(e.code),ph=String(e.phone||""),st=ENQ_ST[e.status]||ENQ_ST.new,open=e.status==="new"||e.status==="contacted";
+  const wa=`నమస్తే ${e.name||""}, Praavi Candles నుంచి. మీ bulk enquiry ${e.code} (${e.product} × ${e.qty}) గురించి మాట్లాడుతున్నాను.`;
+  return `<article class="order s-${e.status==="converted"?"ready":open?"new":"cancelled"}"><div class="o-top"><span class="who">${esc(e.name)}<small>${c}</small></span><span class="pill ${st[1]}">${esc(st[0])}</span></div>
+   <div class="o-meta"><span>${esc(ago(Date.parse(e.created_at)||Date.now()))}</span><span>📞 ${esc(ph)}</span>${e.addr?`<span>${esc(e.addr)}</span>`:""}${e.needed?`<span>Needed by ${esc(e.needed)}</span>`:""}</div>
+   <ul class="o-items"><li><span>${esc(e.product)} × ${esc(e.qty)}</span></li></ul>
+   ${e.specs?`<div class="o-meta">Needs: ${esc(e.specs)}</div>`:""}
+   ${e.order_code?`<div class="o-meta">Order ${esc(e.order_code)}</div>`:""}
+   <div class="o-foot">${ph.length===10?`<a class="act wa" href="${waLink("91"+ph,wa)}" target="_blank" rel="noopener">WhatsApp</a><a class="act" href="tel:+91${esc(ph)}">Call</a>`:""}
+    ${e.status==="new"?`<button class="act" type="button" data-enqst="${c}|contacted">మాట్లాడాను</button>`:""}
+    ${open?`<button class="act link" type="button" data-enqst="${c}|closed">Close</button>`:""}
+    ${e.status==="closed"?`<button class="act link" type="button" data-enqst="${c}|new">Reopen</button>`:""}</div>
+   ${open?`<div class="o-foot" style="gap:6px;flex-wrap:wrap"><label class="small">ఒక్కటి ₹ <input id="eqp-${c}" inputmode="numeric" maxlength="7" style="width:76px" placeholder="ధర"></label><label class="small">Qty <input id="eqq-${c}" inputmode="numeric" maxlength="6" style="width:70px" value="${esc(e.qty)}"></label><button class="act" type="button" data-enqconv="${c}">Convert to order</button></div>`:""}
+  </article>`}
+async function enqStatus(b,v){const[code,st]=v.split("|");b.disabled=true;
+  try{const j=await rpc("owner_set_enquiry",{p_pass:api.pass,p_code:code,p_status:st});if(!j.ok){toast(ERR[j.err]||"Could not save.");b.disabled=false;return}
+    await loadEnq();renderCurrent();toast(code+": "+(ENQ_ST[st]||[st])[0])}catch(x){toast("No internet. Try again.");b.disabled=false}}
+async function enqConvert(b,code){const pr=parseInt(($("#eqp-"+code)||{}).value,10),q=parseInt(($("#eqq-"+code)||{}).value,10)||0;
+  if(!(pr>=0)||String(($("#eqp-"+code)||{}).value||"").trim()===""){toast("ఒక్క candle ధర type చేయండి.");$("#eqp-"+code)?.focus();return}
+  if(!b.dataset.armed){b.dataset.armed="1";b.textContent=`${q} × ₹${pr} = ₹${q*pr}. మళ్ళీ నొక్కండి`;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Convert to order"}},5000);return}
+  b.disabled=true;
+  try{const j=await rpc("owner_convert_enquiry",{p_pass:api.pass,p_code:code,p_price:pr,p_qty:q});if(!j.ok){toast(ERR[j.err]||(j.err==="price"?"ధర సరిగా లేదు.":"Could not convert."));b.disabled=false;return}
+    toast(`${code} → Order ${j.order} ✓`);filter="open";await load()}catch(x){toast("No internet. Try again.");b.disabled=false}}
 function pendCard(o){const ph=String(o.phone||"").replace(/\D/g,""),c=esc(o.code);
   return `<article class="order s-new"><div class="o-top"><span class="who">${esc(o.name||"కస్టమర్")}<small>${c}</small></span><span class="pill p-upi">UPI · waiting for payment</span></div>
    <div class="o-meta"><span>${esc(ago(+o.createdAt||Date.now()))}</span>${ph?`<span>📞 ${esc(ph)}</span>`:""}${o.addr?`<span>${esc(o.addr)}</span>`:""}</div>
@@ -755,6 +781,8 @@ document.addEventListener("click",async e=>{
   if(d.filter){filter=d.filter;renderDash();return}
   if(d.paid){await togglePaid(b,d.paid);return}
   if(d.release){await releaseOrder(b,d.release);return}
+  if(d.enqst){await enqStatus(b,d.enqst);return}
+  if(d.enqconv){await enqConvert(b,d.enqconv);return}
   if(d.next){const o=findOrder(d.next);if(o){const n=STATUS[o.status].next;await setStatus(o,n);toast(`${o.code}: ${STATUS[n].te}`)}return}
   if(d.cancel){const o=findOrder(d.cancel);if(!o)return;if(b.dataset.armed){await setStatus(o,"cancelled");return}b.dataset.armed="1";b.textContent="నిజంగా cancel?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Cancel"}},3000);return}
 });
