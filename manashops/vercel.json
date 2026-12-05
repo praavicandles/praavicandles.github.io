@@ -2,6 +2,16 @@
   "cleanUrls": true,
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "riyas-bangles-studio.vercel.app"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
       "source": "/:slug",
       "destination": "/shop"
     }

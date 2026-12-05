@@ -147,7 +147,7 @@ function apply(r) {
   const th0 = ME.settings?.theme || "classic"; document.documentElement.style.setProperty("--b", th0 === "classic" ? (ME.settings?.color || "#8e1b4a") : THEME_C[th0] || "#8e1b4a");
   $('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue("--b").trim();
   $("#hname").textContent = ME.name; $("#hcode").textContent = ME.code; showLogo(ME.settings?.logo, ME.name);
-  const url = location.origin + "/" + ME.slug; $("#viewsite").href = url; $("#slink").value = url;
+  const su = (ME.settings?.site || "").trim(); const url = /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(su) ? su : location.origin + "/" + ME.slug; $("#viewsite").href = url; $("#slink").value = url;
   $("#sharewa").href = "https://wa.me/?text=" + encodeURIComponent(`Order from ${ME.name} online: ${url}`);
   let n = "";
   if (!ME.active) n = `<div class="banner red">Your website is paused right now, so customers can't see it or order. Your products and orders are safe. Contact your website provider to switch it back on.</div>`;
