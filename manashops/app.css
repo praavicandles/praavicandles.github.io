@@ -71,3 +71,4 @@ textarea.i{min-height:70px;resize:vertical}
 .pic .main{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;text-align:center;padding:2px 0}
 .addpic{width:84px;height:84px;border-radius:12px;border:2px dashed #cbbfc4;color:#6d6569;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:2px}
 .addpic b{font-size:24px;line-height:1;color:var(--b)}
+.brow{border:1px solid #ece4e6;border-radius:14px;padding:10px 12px;margin:0 0 10px}.brow .bt{display:flex;flex-direction:column}.brow .pics{margin-top:8px}

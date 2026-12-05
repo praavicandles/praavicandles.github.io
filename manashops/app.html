@@ -295,15 +295,36 @@ async function uploadMany(files) {
   $("#esave").disabled = false;
 }
 function bulk() { dlg(`<div class="dh"><b>Bulk add products</b><button class="x" onclick="closeDlg()">×</button></div>
-  <p class="mu">One product per line: <b>Name, Category, Price</b>. You can add photos and options later with Edit.</p>
+  <p class="mu">One product per line: <b>Name, Category, Price</b>. Next you can add up to 4 photos for each product.</p>
   <textarea class="i" id="btxt" style="min-height:200px" placeholder="Red glass bangles, Glass bangles, 120&#10;Gold bridal set, Bridal, 1450"></textarea>
-  <div class="err" id="berr"></div><button class="btn" style="width:100%" onclick="saveBulk()">Add all</button>`); }
+  <div class="err" id="berr"></div><button class="btn" style="width:100%" onclick="saveBulk()">Next: photos →</button>`); }
 async function saveBulk() {
   const rows = []; const lines = $("#btxt").value.split("\n").map(s => s.trim()).filter(Boolean);
   for (const [i, l] of lines.entries()) { const p = l.split(",").map(s => s.trim()); const price = (p[p.length - 1] || "").replace(/[^\d]/g, ""); if (p.length < 2 || !price) return $("#berr").textContent = `Line ${i + 1}: write it like “Name, Category, Price”.`; rows.push({ name: p[0], cat: p.length > 2 ? p.slice(1, -1).join(", ") : "", price }); }
   if (!rows.length) return $("#berr").textContent = "Type at least one line.";
-  const r = await call("shop_save_products", { p_rows: rows }); if (!r?.ok) return $("#berr").textContent = "Not saved. Check the lines and try again.";
-  closeDlg(); toast(`${rows.length} products added`); reloadMe();
+  BROWS = rows.map(r => ({ ...r, pics: [] })); bulkPics();
+}
+let BROWS = [], BI = -1;
+function bulkPics() {
+  dlg(`<div class="dh"><b>Photos for ${BROWS.length} product${BROWS.length === 1 ? "" : "s"}</b><button class="x" onclick="closeDlg()">×</button></div>
+  <p class="mu">Tap <b>+</b> to pick up to 4 photos for each product (first one is the main photo). Products without photos are fine too.</p>
+  <div id="blist">${BROWS.map((r, i) => `<div class="brow"><div class="bt"><b>${esc(r.name)}</b><span class="mu">${esc(r.cat || "")} · ₹${esc(r.price)}</span></div>
+    <div class="pics">${r.pics.map((u, k) => `<div class="pic"><img src="${esc(u)}" alt="">${k === 0 ? `<span class="main">Main</span>` : ""}<button type="button" class="rm" onclick="BROWS[${i}].pics.splice(${k},1);bulkPics()" aria-label="Remove photo">×</button></div>`).join("")}${r.pics.length < 4 ? `<button type="button" class="addpic" onclick="BI=${i};$('#bfile').click()"><b>+</b><span>${r.pics.length ? "More" : "Photos"}</span></button>` : ""}</div></div>`).join("")}</div>
+  <input type="file" id="bfile" accept="image/*" multiple hidden onchange="bulkUp(this.files);this.value=''">
+  <div class="hint" id="bup"></div><div class="err" id="berr"></div><button class="btn" style="width:100%" id="bsave" onclick="bulkSave()">Add all ${BROWS.length}</button>`);
+}
+async function bulkUp(files) {
+  const r = BROWS[BI]; if (!r) return; const list = [...(files || [])].slice(0, 4 - r.pics.length); if (!list.length) return;
+  $("#bsave").disabled = true; let bad = 0;
+  for (let i = 0; i < list.length; i++) { $("#bup").textContent = `Uploading ${i + 1} of ${list.length}…`; try { r.pics.push(await upload(list[i])); } catch (e) { bad++; } }
+  if ((files?.length || 0) > list.length) toast("Only 4 photos per product");
+  bulkPics(); if (bad) $("#bup").textContent = `${bad} photo${bad > 1 ? "s" : ""} failed. Try again.`;
+}
+async function bulkSave() {
+  const rows = BROWS.map(({ pics, ...r }) => ({ ...r, img: pics[0] || "", imgs: pics.slice(1) }));
+  $("#bsave").disabled = true; const r = await call("shop_save_products", { p_rows: rows }); $("#bsave").disabled = false;
+  if (!r?.ok) return $("#berr").textContent = "Not saved. Go back and check the lines.";
+  closeDlg(); toast(`${rows.length} products added`); BROWS = []; reloadMe();
 }
 
 /* ---------- categories ---------- */
