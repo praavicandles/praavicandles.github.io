@@ -17,7 +17,7 @@ const SB_URL = "https://bukxbchcxbgvujlxvyin.supabase.co";
 const SB_KEY = "sb_publishable_K76zTZ3fc-xVWwz_9cNffw_iXKQz19c";
 // Security (Phase 1): public order forms and logins go through the "shop-gate" server check.
 // Orders/enquiries carry a Cloudflare Turnstile token; logins get per-IP limits. GATE_ON stays false until shop-gate is deployed.
-const GATE_ON = false;
+const GATE_ON = true;
 const TS_SITEKEY = "0x4AAAAAAGiPeD1My6H261f6"; // public Turnstile site key (the secret key lives only on the server)
 const GATED = { place_order: "order", place_enquiry: "enquiry", shop_login: "shop_login", admin_login: "admin_login" };
 const NEEDS_CAPTCHA = { order: 1, enquiry: 1 };
