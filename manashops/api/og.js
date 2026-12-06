@@ -48,6 +48,18 @@ async function asDataUrl(url) {
   return null;
 }
 
+// A logo kept in this site's own /logos folder is read from disk (bundled with the function),
+// using its .png twin because the card can't draw .webp.
+function localImage(p) {
+  if (!/^\/logos\/[a-z0-9._-]+$/i.test(p)) return null;
+  const png = p.replace(/\.webp$/i, ".png");
+  if (!/\.(png|jpe?g)$/i.test(png)) return null;
+  try {
+    const buf = fs.readFileSync(path.join(here, "..", png));
+    return `data:image/${/\.png$/i.test(png) ? "png" : "jpeg"};base64,${buf.toString("base64")}`;
+  } catch { return null; }
+}
+
 export async function GET(request) {
   const url = new URL(request.url);
   const slug = (url.searchParams.get("s") || "").toLowerCase();
@@ -76,7 +88,7 @@ export async function GET(request) {
     const du = await asDataUrl(u);
     if (du) photos.push(du);
   }
-  const logo = st.logo ? await asDataUrl(abs(st.logo)) : null;
+  const logo = st.logo ? (localImage(st.logo) || await asDataUrl(abs(st.logo))) : null;
 
   const el = card({
     name: s.name || "Shop",
