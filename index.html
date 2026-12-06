@@ -340,6 +340,29 @@ header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:60;box-s
 .odl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;text-align:left;background:#faf7f2;border-radius:12px;padding:12px 14px;margin:12px 0 4px;font-size:13.5px}
 .odl span{color:var(--ink3)}.odl b{color:var(--ink);text-align:right}
 .waopt{font-size:12.5px;color:var(--ink3);margin:14px 0 0;text-align:center}
+/* track my order */
+.trk-in{display:grid;gap:2px}.trk-in input{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;font:inherit;font-size:15px;outline:0;background:#fff}
+.trk-in input:focus{border-color:var(--brand)}
+.trk-code{text-transform:uppercase;letter-spacing:1px;font-weight:600}
+.trk-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.trk-head small{display:block;color:var(--ink3);font-size:12px;margin-top:2px}
+.trk-tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--brand-l);color:var(--brand);white-space:nowrap}
+.trk-tag.x{background:#fdecec;color:#b42318}.trk-tag.ok{background:#e8f6ee;color:#1d7a46}
+.tl{list-style:none;margin:16px 0 4px;padding:0 0 0 4px}
+.tl li{position:relative;padding:0 0 18px 30px;color:var(--ink3);font-size:14px}
+.tl li:last-child{padding-bottom:2px}
+.tl li:before{content:"";position:absolute;left:7px;top:18px;bottom:-2px;width:2px;background:var(--line)}
+.tl li:last-child:before{display:none}
+.tl li i{position:absolute;left:0;top:2px;width:16px;height:16px;border-radius:50%;border:2px solid #d9cfc4;background:#fff}
+.tl li.done{color:var(--ink)}.tl li.done i{background:var(--brand);border-color:var(--brand)}
+.tl li.done:before{background:var(--brand)}
+.tl li.now i{box-shadow:0 0 0 5px var(--brand-l)}
+.tl li b{display:block;font-size:14.5px}.tl li span{font-size:12px;color:var(--ink3)}
+.tl li em{font-style:normal;font-size:12px;color:var(--ink3);margin-left:6px}
+.trk-ship{background:#faf7f2;border:1px dashed #d8c3a5;border-radius:12px;padding:10px 12px;margin:10px 0 0;font-size:13.5px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.trk-ship b{letter-spacing:.5px}.trk-ship button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600}
+.trk-items{margin:12px 0 0;border-top:1px solid var(--line);padding-top:10px;font-size:13.5px}
+.trk-items div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.trk-items .t{font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
 .cpn{display:flex;gap:6px;margin:6px 0 2px}
 .cpn input{flex:1;min-width:0;border:1.5px dashed #d9b9c6;border-radius:10px;padding:9px 11px;font:600 13.5px/1 inherit;text-transform:uppercase;letter-spacing:1px;outline:0;background:#fffafc}
 .cpn input:focus{border-style:solid;border-color:var(--brand)}
@@ -407,7 +430,7 @@ footer a:hover{color:#fff}
 footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-align:center;color:#a8999f;font-size:12px}
 
 /* bottom nav (mobile) */
-.bnav{position:fixed;left:0;right:0;bottom:0;height:62px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);z-index:70;box-shadow:0 -2px 12px #0000000d}
+.bnav{position:fixed;left:0;right:0;bottom:0;height:62px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);z-index:70;box-shadow:0 -2px 12px #0000000d}
 @media(min-width:900px){.bnav{display:none}}
 .bnav a{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--ink3);gap:2px;position:relative;font-weight:600}
 .bnav a.on{color:var(--brand)}
@@ -509,6 +532,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
         <button aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
       </form>
       <div class="hact">
+        <a class="hbtn" href="#track" aria-label="Track my order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.6V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span class="t">Track order</span></a>
         <a class="hbtn" href="#wishlist" aria-label="Wishlist"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 4.5 6.8 4.5c2.2 0 3.6 1.2 5.2 3 1.6-1.8 3-3 5.2-3 3.8 0 5.9 4 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg><span class="t">Wishlist</span><span class="badge hide" id="wb"></span></a>
         <a class="hbtn" href="#cart" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg><span class="t">Cart</span><span class="badge hide" id="cb"></span></a>
       </div>
@@ -615,7 +639,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
     <div class="fg">
       <div><h5>🕯️ Praavi Candles</h5><p>Handmade diyas, urli candles, lotus candles, tealights and festive gift sets — made with love in Dimmidijola, Nandigam mandal, Srikakulam, Andhra Pradesh.</p></div>
       <div><h5>Shop</h5><div id="fcats"></div></div>
-      <div><h5>Help</h5><a href="#how">How to order</a><a href="#faq">FAQs</a><a href="#custom">Custom orders</a><a href="#cart">My cart</a></div>
+      <div><h5>Help</h5><a href="#how">How to order</a><a href="#faq">FAQs</a><a href="#custom">Custom orders</a><a href="#track">Track my order</a><a href="#cart">My cart</a></div>
       <div><h5>Contact</h5><a id="fwa" href="#" target="_blank" rel="noopener">WhatsApp: +91 94937 35855</a><a id="ftel" href="tel:+919493735855">Call: +91 94937 35855</a><a href="https://www.google.com/maps/search/?api=1&query=Praavi+Candles+Dimmidijola" target="_blank" rel="noopener">📍 Find us on Google Maps</a></div>
     </div>
     <div class="cp">© <span id="yr"></span> Praavi Candles • All prices in ₹ (INR) • <a href="privacy.html" style="color:inherit">Privacy</a></div>
@@ -627,6 +651,7 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
   <a href="#" onclick="goHome(event)" id="bn-home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
   <a href="#" onclick="openSheet(event)" id="bn-cat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Categories</a>
   <a href="#wishlist" id="bn-wish"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.5 3 4.5 6.8 4.5c2.2 0 3.6 1.2 5.2 3 1.6-1.8 3-3 5.2-3 3.8 0 5.9 4 4.4 7.3C19.5 16.4 12 21 12 21z"/></svg>Wishlist<span class="badge hide" id="wb2"></span></a>
+  <a href="#track" id="bn-track"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.6V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Track</a>
   <a href="#cart" id="bn-cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>Cart<span class="badge hide" id="cb2"></span></a>
 </nav>
 
@@ -639,6 +664,8 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 <div class="page" id="pg-cart" role="dialog" aria-modal="true"></div>
 <!-- Wishlist page -->
 <div class="page" id="pg-wish" role="dialog" aria-modal="true"></div>
+<!-- Track my order page -->
+<div class="page" id="pg-track" role="dialog" aria-modal="true"></div>
 
 <!-- Filter sheet -->
 <div class="scrim" id="scrim" onclick="closeSheet()"></div>
@@ -959,7 +986,7 @@ function newOrderCode(){
 // Cloudflare Turnstile token. GATE_ON stays false until the gate is deployed; then flip it to true.
 const GATE_ON=true;
 const TS_SITEKEY="0x4AAAAAAGiPeD1My6H261f6"; // public Turnstile site key (the secret key lives only on the server)
-const GATED={place_order:"order",place_custom:"custom",place_enquiry:"enquiry"};
+const GATED={place_order:"order",place_custom:"custom",place_enquiry:"enquiry"}; // track goes through viaGate("track") too
 let tsLoading=null,tsWidget=null;
 function tsLoad(){
   if(window.turnstile) return Promise.resolve(window.turnstile);
@@ -1021,7 +1048,8 @@ function orderMsg(code,items,total,d,fullAddr,x){
   if(x.disc>0) msg+=`\nSubtotal: ${rs(x.sub)}\nCoupon ${x.coupon}: − ${rs(x.disc)}`;
   else if(x.coupon) msg+=`\nCoupon: ${x.coupon} (please check)`;
   msg+=`\n*Total: ${rs(total)}* (+ delivery)\n\n*Payment:* ${x.pay==="upi"?`UPI — ${rs(total)}`:"Cash on Delivery"}\n*Name:* ${d.name}\n*Phone:* ${d.phone}\n*Address:* ${fullAddr}\n\n`;
-  return msg+(x.pay==="upi"?"I have paid by UPI. Please confirm delivery charges.":"Please confirm delivery charges.");
+  msg+=(x.pay==="upi"?"I have paid by UPI. Please confirm delivery charges.":"Please confirm delivery charges.");
+  return msg+`\n\nTrack this order: ${location.origin}${location.pathname}#track/${code}`;
 }
 /* ---------- payment choice, coupon, UPI ---------- */
 function keepAddr(){ const v=id=>($("#"+id)?.value||"").trim(); if(!$("#oname")) return; store.set("pc_addr",{name:v("oname"),phone:v("ophone"),addr:v("oaddr"),city:v("ocity"),pin:v("opin"),state:v("ostate")}); }
@@ -1162,8 +1190,11 @@ function showPlaced(h,openWa){
   ${h.changed?`<p style="font-size:12.5px">Prices were updated to today's prices.</p>`:""}
   <p style="margin-top:8px">${h.payAs==="upi"?"We will check your payment and confirm.":"Pay in cash when your parcel arrives."} We will message you the delivery charges on WhatsApp.</p>
   <a class="btn w" style="width:100%;margin-top:10px" href="${esc(waLink(h.msg))}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="#fff"><use href="#wa"/></svg>Send order details on WhatsApp</a>
+  <a class="btn o" style="width:100%;margin-top:10px" href="#track/${esc(h.code)}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.6V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg>Track your order · ఆర్డర్ ట్రాక్</a>
+  <p class="waopt" style="margin-top:8px">Keep your Order ID <b>${esc(h.code)}</b>. Type it with your mobile number in <b>Track</b> to see where your order is.</p>
   <button class="btn o" style="width:100%;margin-top:10px" onclick="goHome()">Continue shopping</button></div></div></div>`;
   showPage("pg-cart");
+  store.set("pc_trk",{code:h.code,phone:h.phone});
   toast("✓ Order placed");
   if(openWa){ try{ window.open(waLink(h.msg),"_blank","noopener"); }catch(x){} }
 }
@@ -1176,18 +1207,70 @@ function renderWish(){
   showPage("pg-wish");
 }
 
+/* ---------- track my order (mobile number + Order ID, checked on the server) ---------- */
+const TRK=[["new","Order placed","ఆర్డర్ అందింది"],["making","Making your candles","తయారవుతోంది"],["ready","Packed","ప్యాక్ అయింది"],["shipped","Shipped","కొరియర్‌లో పంపించాం"],["delivered","Delivered","డెలివరీ అయింది"]];
+function istWhen(t){ if(!t) return ""; const d=new Date(t); if(isNaN(d)) return ""; return d.toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}); }
+function renderTrack(code){
+  const last=store.get("pc_trk",{})||{}, a=store.get("pc_addr",{})||{};
+  const c=code||last.code||"", ph=(code&&last.code===code?last.phone:"")||last.phone||a.phone||"";
+  $("#pg-track").innerHTML=`<div class="ptop"><button class="bk" onclick="back()" aria-label="Back">${backSvg}</button><h3>Track my order</h3></div>
+  <div class="wrap" style="padding-top:16px;max-width:560px"><div class="box"><form class="f" onsubmit="doTrack(event)" novalidate>
+   <h4 class="done-h" style="margin-top:0">Where is my order?</h4><p style="color:var(--ink3);font-size:13.5px;margin:0">మీ ఆర్డర్ ఎక్కడుందో చూడండి. Type the mobile number you ordered with and your Order ID.</p>
+   <div class="trk-in"><label for="tphone">Mobile number</label><input id="tphone" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="10-digit mobile" value="${esc(ph)}"></div>
+   <div class="trk-in"><label for="tcode">Order ID</label><input id="tcode" class="trk-code" autocapitalize="characters" maxlength="14" placeholder="PC-XXXXXX" value="${esc(c)}"></div>
+   <div class="err" id="terr"></div>
+   <button class="btn p" id="tbtn" style="width:100%;margin-top:12px">Track order</button>
+   <p class="waopt">Your Order ID is on the order page and in your WhatsApp message to us.</p>
+  </form></div><div id="tout"></div><div style="height:24px"></div></div>`;
+  showPage("pg-track"); tsWarm("track");
+  if(c&&ph&&code) doTrack();
+}
+async function doTrack(e){
+  if(e) e.preventDefault();
+  const ph=($("#tphone").value||"").replace(/\D/g,"").slice(-10), code=($("#tcode").value||"").replace(/\s/g,"").toUpperCase(), er=$("#terr"), b=$("#tbtn");
+  er.textContent="";
+  if(ph.length!==10){ er.textContent="Please type your 10-digit mobile number."; return; }
+  if(code.replace(/^PC-/,"").length<4){ er.textContent="Please type your Order ID, like PC-AB12CD."; return; }
+  b.disabled=true; b.textContent="Checking…";
+  let j=null; try{ j=await viaGate("track",{p_code:code,p_phone:ph}); }catch(x){}
+  b.disabled=false; b.textContent="Track order";
+  if(!j){ er.textContent="No internet. Please check and try again."; return; }
+  if(!j.ok){ er.textContent=j.err==="busy"?"Too many tries. Please wait 10 minutes and try again.":j.err==="captcha"?"The security check did not finish. Please tap Track order again.":"We could not find this order. Please check the mobile number and Order ID."; return; }
+  store.set("pc_trk",{code:j.code,phone:ph});
+  $("#tout").innerHTML=trackCard(j); $("#tout").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function trackCard(j){
+  const at=j.status_at||{}, ship=!!(j.shipped_at||j.awb), x=j.status==="cancelled";
+  const idx=j.status==="delivered"?4:ship?3:j.status==="ready"?2:j.status==="making"?1:0;
+  const when=k=>istWhen(k==="new"?(at.new||j.created_at):k==="shipped"?j.shipped_at:at[k]);
+  let tag=x?`<span class="trk-tag x">Cancelled</span>`:j.held?`<span class="trk-tag">Waiting for payment</span>`:idx===4?`<span class="trk-tag ok">Delivered</span>`:`<span class="trk-tag">${TRK[idx][1]}</span>`;
+  let body;
+  if(x) body=`<p style="margin:14px 0 0;font-size:14px">This order was cancelled${at.cancelled?" on "+esc(istWhen(at.cancelled)):""}. If you have a question, message us on WhatsApp.</p>`;
+  else if(j.held) body=`<p style="margin:14px 0 0;font-size:14px">We have not got your UPI payment for this order yet. If you paid, open the order page and tap <b>I have paid</b>, or message us on WhatsApp.</p>`;
+  else body=`<ol class="tl">${TRK.map(([k,en,te],i)=>`<li class="${i<=idx?"done":""}${i===idx&&idx<4?" now":""}"><i></i><b>${en}${i<=idx&&when(k)?`<em>${esc(when(k))}</em>`:""}</b><span>${te}</span></li>`).join("")}</ol>
+   ${j.awb?`<div class="trk-ship"><div>${esc(j.courier||"Courier")} tracking no.<br><b>${esc(j.awb)}</b></div><button type="button" onclick="navigator.clipboard&&navigator.clipboard.writeText('${esc(String(j.awb).replace(/[^A-Za-z0-9-]/g,""))}').then(()=>toast('Copied'))">Copy</button></div>`:""}`;
+  const items=(j.items||[]).map(i=>`<div><span>${esc(i.name)} × ${esc(i.qty)}</span><span>${rs((+i.price||0)*(+i.qty||0))}</span></div>`).join("");
+  const help=waLink(`Hi, about my order ${j.code}`);
+  return `<div class="box" style="margin-top:14px"><div class="trk-head"><div><b style="font-size:16px">Order ${esc(j.code)}</b><small>Placed ${esc(istWhen(j.created_at))}</small></div>${tag}</div>${body}
+  <div class="trk-items">${items}${j.discount?`<div><span>Coupon</span><span>− ${rs(j.discount)}</span></div>`:""}<div class="t"><span>Total</span><span>${rs(j.total)} + delivery</span></div>
+  <div><span>Payment</span><span>${j.pay==="upi"?"UPI":"Cash on Delivery"}${j.paid?" · Paid":""}</span></div></div>
+  <a class="btn w" style="width:100%;margin-top:14px" href="${esc(help)}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" fill="#fff"><use href="#wa"/></svg>Ask about this order</a></div>`;
+}
+
 /* ---------- routing ---------- */
-function showPage(id){ ["pg-product","pg-cart","pg-wish"].forEach(p=>{ const el=$("#"+p); el.classList.toggle("show",p===id); }); document.body.style.overflow="hidden"; $("#"+id).scrollTop=0; nav(); }
-function closePages(){ ["pg-product","pg-cart","pg-wish"].forEach(p=>$("#"+p).classList.remove("show")); document.body.style.overflow=""; nav(); }
+function showPage(id){ ["pg-product","pg-cart","pg-wish","pg-track"].forEach(p=>{ const el=$("#"+p); el.classList.toggle("show",p===id); }); document.body.style.overflow="hidden"; $("#"+id).scrollTop=0; nav(); }
+function closePages(){ ["pg-product","pg-cart","pg-wish","pg-track"].forEach(p=>$("#"+p).classList.remove("show")); document.body.style.overflow=""; nav(); }
 let inApp=false; window.addEventListener("hashchange",()=>{inApp=true});
 function back(){ if(inApp) history.back(); else goHome(); }
-function nav(){ const h=location.hash; [["bn-home",!/^#(cart|wishlist)$/.test(h)],["bn-wish",h==="#wishlist"],["bn-cart",h==="#cart"]].forEach(([i,on])=>$("#"+i).classList.toggle("on",on)); }
+function nav(){ const h=location.hash; [["bn-home",!/^#(cart|wishlist|track.*)$/.test(h)],["bn-wish",h==="#wishlist"],["bn-cart",h==="#cart"],["bn-track",/^#track/.test(h)]].forEach(([i,on])=>$("#"+i).classList.toggle("on",on)); }
 function route(){
   const h=location.hash;
   const m=h.match(/^#p-(\d+)$/);
   if(m) return renderProduct(+m[1]);
   if(h==="#cart") return renderCart();
   if(h==="#wishlist") return renderWish();
+  const t=h.match(/^#track(?:\/([A-Za-z0-9-]{4,14}))?$/);
+  if(t) return renderTrack(t[1]||"");
   closePages();
 }
 window.addEventListener("hashchange",route);

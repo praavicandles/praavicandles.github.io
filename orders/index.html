@@ -167,6 +167,10 @@ h1,h2,h3{font-family:var(--f-head);font-weight:700;line-height:1.2;margin:0;text
 .o-items .th{width:40px;height:48px;border-radius:6px;overflow:hidden;flex:none;background:var(--surface-2);position:relative;display:grid;place-items:center;color:var(--amber)}
 .o-items .th img{width:100%;height:100%;object-fit:cover;display:block}
 .o-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ship{border:1px dashed var(--line);border-radius:10px;padding:7px 10px;font-size:.82rem}
+.ship summary{cursor:pointer;color:var(--muted);list-style:none}.ship summary b{color:var(--fg)}
+.ship-f{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}.ship-f input{flex:1 1 120px;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;background:var(--surface);color:var(--fg)}
+.ship small{color:var(--muted);font-size:.72rem}
 .o-foot .tot{font-weight:700;font-variant-numeric:tabular-nums;flex:1}
 .act{background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:7px 12px;font-size:.82rem;font-weight:700}
 .act.wa{background:var(--wa);color:var(--wa-ink);text-decoration:none}
@@ -344,7 +348,7 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
 .alist{display:grid;gap:8px}
 .arow{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:6px 10px;align-items:center;border-left:4px solid var(--line);animation:rise .22s ease backwards}
 .arow.s-new{border-left-color:var(--st-new)}.arow.s-making{border-left-color:var(--st-make)}.arow.s-ready{border-left-color:var(--st-ready)}.arow.s-delivered{border-left-color:var(--st-done)}.arow.s-cancelled{border-left-color:var(--st-cancel);opacity:.7}
-.arow .dt{text-align:center;line-height:1.05;font-size:.7rem;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:6px 0}.arow .dt b{display:block;font-size:1.15rem;color:var(--fg)}
+.arow .dt{text-align:center;line-height:1.05;font-size:.7rem;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:6px 0}.arow .dt b{display:block;font-size:1.15rem;color:var(--fg)}.arow .dt small{display:block;font-size:.62rem;margin-top:2px;white-space:nowrap}
 .arow .th{width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--surface-2);display:grid;place-items:center;color:var(--amber)}.arow .th img{width:100%;height:100%;object-fit:cover}
 .arow .who{font-weight:700;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.arow .who small{font-weight:400;color:var(--muted);margin-left:6px}
 .arow .it{font-size:.78rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -518,8 +522,10 @@ const waLink=(num,msg)=>"https://wa.me/"+num+"?text="+encodeURIComponent(msg);
 const FLAME='<svg width="30" height="38" viewBox="0 0 30 38" aria-hidden="true"><path d="M15 2c4 6 9 9 9 16a9 9 0 0 1-18 0c0-5 4-7 5-12 2 3 2 5 4 6 0-4-1-7 0-10z" fill="currentColor" opacity=".8"/><rect x="9" y="28" width="12" height="9" rx="2" fill="currentColor" opacity=".45"/></svg>';
 function thumb(p){return p&&p.img?`<img src="${p.img}" alt="" loading="lazy" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ph',innerHTML:'${FLAME.replace(/"/g,"&quot;")}'}))">`:`<span class="ph">${FLAME}</span>`}
 let tt;function toast(t){const el=$("#toast");el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2200)}
-function ago(ms){const s=(Date.now()-ms)/1000;if(s<60)return"ఇప్పుడే";if(s<3600)return Math.floor(s/60)+" ని. క్రితం";if(s<86400)return Math.floor(s/3600)+" గం. క్రితం";
-  const d=new Date(ms);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short"})+" "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
+// Order time in India time, e.g. "6 Dec, 7:01 pm" (Dinesh: show the time an order came, not only the date)
+const istT=ms=>new Date(ms).toLocaleString("en-IN",{timeZone:"Asia/Kolkata",day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+const istClock=ms=>new Date(ms).toLocaleTimeString("en-IN",{timeZone:"Asia/Kolkata",hour:"numeric",minute:"2-digit"});
+function ago(ms){const s=(Date.now()-ms)/1000;if(s<60)return"ఇప్పుడే · "+istClock(ms);if(s<3600)return Math.floor(s/60)+" ని. క్రితం · "+istClock(ms);return istT(ms)}
 
 
 /* ===== Supabase (owner passcode RPCs; tables are not readable without it) ===== */
@@ -555,7 +561,7 @@ async function load(){
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
   api.busy=false;renderCurrent();
 }
-function startPolling(){if(!api.timer)api.timer=setInterval(()=>{if(!document.hidden)load()},30000)}
+function startPolling(){if(!api.timer)api.timer=setInterval(()=>{if(!document.hidden&&!document.querySelector(".ship[open]"))load()},30000)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&api.pass)load()});
 async function login(){
   const p=$("#pass").value.trim().toUpperCase();const er=$("#l-err");er.hidden=true;
@@ -581,6 +587,23 @@ async function saveOrder(o){
   catch(e){toast("Save కాలేదు. Internet చూడండి.");throw e}
   if(!j.ok){toast(ERR[j.err]||"Save కాలేదు.");throw j}
   o.code=j.code;await load();
+}
+// Courier + tracking number: the customer sees it on the website's Track page (phone + Order ID).
+const TRACK_URL="https://praavicandles.github.io/#track/";
+function shipBox(o,ph){
+  if(o.kind==="custom"||o.status==="cancelled"||o.held) return "";
+  const k=esc(o.code), aw=o.ship_awb||"", cr=o.ship_courier||"Delhivery";
+  const msg=`నమస్తే ${o.name||""}, మీ Praavi Candles order ${o.code} ${cr} లో పంపించాం. Tracking no: ${aw}. మీ order ఎక్కడుందో ఇక్కడ చూడండి: ${TRACK_URL}${o.code}`;
+  return `<details class="ship"><summary>📦 ${aw?`${esc(cr)} · <b>${esc(aw)}</b>${o.shipped_at?` · ${esc(istT(Date.parse(o.shipped_at)))}`:""}`:"Courier tracking no. add చేయండి"}</summary>
+   <div class="ship-f"><input id="sc-${k}" maxlength="40" placeholder="Courier (Delhivery)" value="${esc(cr)}"><input id="sa-${k}" maxlength="40" placeholder="Tracking / AWB no." value="${esc(aw)}" inputmode="text">
+   <button class="act" type="button" data-ship="${k}">Save</button>${aw&&ph.length>=10?`<a class="act wa" href="${waLink("91"+ph.slice(-10),msg)}" target="_blank" rel="noopener">Shipped msg</a>`:""}</div>
+   <small>కస్టమర్ website లో Track లో ఫోన్ + Order ID కొడితే ఈ నంబర్ కనిపిస్తుంది.</small></details>`;
+}
+async function saveShip(code){
+  const o=findOrder(code);if(!o)return;
+  const c=($("#sc-"+CSS.escape(o.code))?.value||"").trim(),a=($("#sa-"+CSS.escape(o.code))?.value||"").trim();
+  try{const j=await rpc("owner_set_shipping",{p_pass:api.pass,p_code:o.code,p_courier:c,p_awb:a});if(!j.ok)throw j;await load();toast(a?"Tracking no. saved":"Tracking no. removed")}
+  catch(e){toast("Save కాలేదు. మళ్ళీ ప్రయత్నించండి.")}
 }
 async function setStatus(o,status){
   try{const j=await rpc("owner_set_status",{p_pass:api.pass,p_code:o.code,p_status:status});if(!j.ok)throw j;await load()}
@@ -656,6 +679,7 @@ function orderCard(o){
    ${o.note?`<div class="o-meta">Note: ${esc(o.note)}</div>`:""}
    ${payRow(o)}
    ${moneyRow(o)}
+   ${shipBox(o,ph)}
    <div class="o-foot"><span class="tot">${rs(o.total)}</span>${paidBtn(o)}${acctBtns(o)}
     ${st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
     ${o.status==="ready"&&ph.length>=10?`<a class="act wa" href="${waLink("91"+ph.slice(-10),readyMsg)}" target="_blank" rel="noopener">Ready msg</a>`:""}
@@ -803,6 +827,7 @@ document.addEventListener("click",async e=>{
   if(d.release){await releaseOrder(b,d.release);return}
   if(d.enqst){await enqStatus(b,d.enqst);return}
   if(d.enqconv){await enqConvert(b,d.enqconv);return}
+  if(d.ship){b.disabled=true;await saveShip(d.ship);b.disabled=false;return}
   if(d.next){const o=findOrder(d.next);if(o){const n=STATUS[o.status].next;await setStatus(o,n);toast(`${o.code}: ${STATUS[n].te}`)}return}
   if(d.cancel){const o=findOrder(d.cancel);if(!o)return;if(b.dataset.armed){await setStatus(o,"cancelled");return}b.dataset.armed="1";b.textContent="నిజంగా cancel?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Cancel"}},3000);return}
 });
@@ -1324,7 +1349,7 @@ function dxTrack(os){
   const lab={new:"New",making:"Making",ready:"Ready",delivered:"Delivered",cancelled:"Cancelled"};
   $("#d-track").innerHTML=`<div class="dx-ch"><h2>Order tracking</h2><button class="dx-link" type="button" data-go="orders:all">View all →</button></div>
   <div class="dx-track">${L.length?L.map(o=>{const n=(o.items||[]).reduce((a,i)=>a+(+i.qty||0),0);
-    return `<button type="button" class="dx-row" data-go="orders:all"><span class="id">#${esc(String(o.code||"").replace(/^PC-/,""))}</span><span class="dx-badge ${esc(o.status)}">${lab[o.status]||esc(o.status)}</span><span class="who">${esc(o.name||"Customer")}</span><span class="sub">${o.kind==="custom"?"Custom request":n+(n===1?" item":" items")} · ${rs(+o.total||0)} · ${esc(agoEn(+o.createdAt||Date.now()))}</span></button>`}).join("")
+    return `<button type="button" class="dx-row" data-go="orders:all"><span class="id">#${esc(String(o.code||"").replace(/^PC-/,""))}</span><span class="dx-badge ${esc(o.status)}">${lab[o.status]||esc(o.status)}</span><span class="who">${esc(o.name||"Customer")}</span><span class="sub">${o.kind==="custom"?"Custom request":n+(n===1?" item":" items")} · ${rs(+o.total||0)} · ${esc(istT(+o.createdAt||Date.now()))}</span></button>`}).join("")
     :`<p class="dx-empty">No orders yet. Website and WhatsApp orders will show here.</p>`}</div>`;
 }
 /* Best sellers this month by pieces */
@@ -1346,7 +1371,7 @@ function inPer(o,k){const d=istDay(+o.createdAt),td=istDay(Date.now());
   if(k==="month")return d.slice(0,7)===td.slice(0,7);
   if(k==="last"){const n=new Date();const lm=new Date(n.getFullYear(),n.getMonth()-1,15);return d.slice(0,7)===istDay(lm.getTime()).slice(0,7)}return true}
 function arow(o){const d=new Date(+o.createdAt),st=STATUS[o.status]||STATUS.new,b=balOf(o),its=o.items||[];
-  return `<article class="arow s-${esc(o.status)}"><div class="dt"><b>${d.getDate()}</b>${MON[d.getMonth()]}</div>
+  return `<article class="arow s-${esc(o.status)}"><div class="dt"><b>${d.getDate()}</b>${MON[d.getMonth()]}<small>${esc(istClock(d))}</small></div>
    <div><div class="who">${esc(o.name||"Customer")}<small>${esc(o.code)}</small></div><div class="it">${its.length?esc(its.map(i=>i.name+" ×"+i.qty).join(", ")):esc(o.note||"Custom request")}</div></div>
    <div class="r"><b>${rs(dueOf(o)||o.total)}</b><span class="pill p-${esc(o.status)}">${esc(st.te)}</span>${billable(o)?(b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Paid</span>`):""}</div>
    ${billable(o)?`<div class="btns"><button class="act alt" type="button" data-inv="${esc(o.code)}">${svg("inv")}${o.inv_no?esc(o.inv_no):"Invoice"}</button><button class="act alt" type="button" data-pay="${esc(o.code)}">${svg("bal")}Payment</button></div>`:""}</article>`}
