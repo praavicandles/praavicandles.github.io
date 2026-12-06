@@ -175,6 +175,7 @@ h1,h2,h3{font-family:var(--f-head);font-weight:700;line-height:1.2;margin:0;text
 .act{background:var(--accent);color:var(--accent-ink);border-radius:10px;padding:7px 12px;font-size:.82rem;font-weight:700}
 .act.wa{background:var(--wa);color:var(--wa-ink);text-decoration:none}
 .act.link{background:none;color:var(--muted);padding:7px 6px;font-weight:600}
+.act.ok{background:#1f7a46;color:#fff}.act.no{background:var(--st-cancel-bg);color:var(--st-cancel);border:1px solid var(--st-cancel)}
 .empty{text-align:center;color:var(--muted);padding:24px 12px;border:1px dashed var(--line);border-radius:14px;display:grid;gap:10px;justify-items:center}
 .note-box{font-size:.8rem;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:10px 12px;margin:0}
 .preview{background:var(--surface);border-radius:10px;padding:10px;font-size:.85rem;display:grid;gap:4px}
@@ -590,6 +591,13 @@ async function saveOrder(o){
 }
 // Courier + tracking number: the customer sees it on the website's Track page (phone + Order ID).
 const TRACK_URL="https://praavicandles.github.io/#track/";
+// WhatsApp message to the customer with the order's current status and the Track link (owner presses Send in WhatsApp).
+function statusMsg(o){
+  const ship=o.ship_awb&&o.status!=="delivered"&&o.status!=="cancelled";
+  const st=ship?`Courier లో పంపించాం (Shipped)${o.ship_courier?" · "+o.ship_courier:""} · Tracking no: ${o.ship_awb}`
+    :{new:"మాకు అందింది (Received)",making:"Accept చేశాం, తయారవుతోంది (Accepted, being made)",ready:"Ready అయింది, త్వరలో పంపిస్తాం (Ready)",delivered:"Delivered అయింది (Delivered). ధన్యవాదాలు!",cancelled:"Cancel అయింది (Cancelled)"}[o.status]||o.status;
+  return `నమస్తే ${o.name||""}, Praavi Candles నుంచి.\nమీ order ${o.code}: ${st}\nమొత్తం ${rs(o.total)}\n\nమీ order ఎక్కడుందో ఇక్కడ చూడండి (Track your order): ${TRACK_URL}${o.code}`;
+}
 function shipBox(o,ph){
   if(o.kind==="custom"||o.status==="cancelled"||o.held) return "";
   const k=esc(o.code), aw=o.ship_awb||"", cr=o.ship_courier||"Delhivery";
@@ -671,7 +679,6 @@ function renderDash(){
 function orderCard(o){
   const st=STATUS[o.status]||STATUS.new, id=esc(o._id||o.code);
   const ph=String(o.phone||"").replace(/\D/g,"");
-  const readyMsg=`నమస్తే ${o.name||""}, మీ Praavi Candles order ${o.code} Ready అయింది. మొత్తం ${rs(o.total)}. ధన్యవాదాలు!`;
   return `<article class="order s-${esc(o.status)}">
    <div class="o-top"><span class="who">${esc(o.name||"కస్టమర్")}<small>${esc(o.code||"")}</small></span>${o.sample?'<span class="pill p-sample">Sample</span>':""}${o.kind==="custom"?'<span class="pill p-making">Custom request</span>':""}<span class="pill p-${esc(o.status)}">${esc(st.te)}</span></div>
    <div class="o-meta"><span>${esc(ago(+o.createdAt||Date.now()))}</span>${ph?`<span>📞 ${esc(ph)}</span>`:""}${o.addr?`<span>${esc(o.addr)}</span>`:""}<span>${o.source==="whatsapp"?"WhatsApp నుంచి":o.source==="website"?"Website నుంచి":"Catalog నుంచి"}</span></div>
@@ -681,9 +688,9 @@ function orderCard(o){
    ${moneyRow(o)}
    ${shipBox(o,ph)}
    <div class="o-foot"><span class="tot">${rs(o.total)}</span>${paidBtn(o)}${acctBtns(o)}
-    ${st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
-    ${o.status==="ready"&&ph.length>=10?`<a class="act wa" href="${waLink("91"+ph.slice(-10),readyMsg)}" target="_blank" rel="noopener">Ready msg</a>`:""}
-    ${o.status==="new"||o.status==="making"?`<button class="act link" type="button" data-cancel="${id}">Cancel</button>`:""}
+    ${o.status==="new"?`<button class="act ok" type="button" data-accept="${id}">✓ Accept</button><button class="act no" type="button" data-reject="${id}">✕ Reject</button>`:st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
+    ${ph.length>=10&&!o.held?`<a class="act wa" href="${waLink("91"+ph.slice(-10),statusMsg(o))}" target="_blank" rel="noopener">📲 Status పంపు</a>`:""}
+    ${o.status==="making"?`<button class="act link" type="button" data-cancel="${id}">Cancel</button>`:""}
     <button class="act link" type="button" data-del="${id}">Delete</button>
    </div></article>`;
 }
@@ -829,6 +836,8 @@ document.addEventListener("click",async e=>{
   if(d.enqconv){await enqConvert(b,d.enqconv);return}
   if(d.ship){b.disabled=true;await saveShip(d.ship);b.disabled=false;return}
   if(d.next){const o=findOrder(d.next);if(o){const n=STATUS[o.status].next;await setStatus(o,n);toast(`${o.code}: ${STATUS[n].te}`)}return}
+  if(d.accept){const o=findOrder(d.accept);if(!o)return;b.disabled=true;await setStatus(o,"making");toast(`${o.code}: Accept చేశారు · తయారవుతోంది`);return}
+  if(d.reject){const o=findOrder(d.reject);if(!o)return;if(b.dataset.armed){b.disabled=true;await setStatus(o,"cancelled");toast(`${o.code}: Reject చేశారు`);return}b.dataset.armed="1";b.textContent="నిజంగా Reject?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="✕ Reject"}},3000);return}
   if(d.cancel){const o=findOrder(d.cancel);if(!o)return;if(b.dataset.armed){await setStatus(o,"cancelled");return}b.dataset.armed="1";b.textContent="నిజంగా cancel?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Cancel"}},3000);return}
 });
 document.addEventListener("submit",e=>{if(e.target.id==="login"){e.preventDefault();login()}if(e.target.id==="newpass"){e.preventDefault();setNewPass()}});
