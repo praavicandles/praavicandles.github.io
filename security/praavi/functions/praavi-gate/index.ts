@@ -7,6 +7,7 @@ const routes: Record<string, Route> = {
   order: { fn: "gate_place_order", captcha: "order", args: { p_code: "text", p_name: "text", p_phone: "text", p_addr: "text", p_note: "text", p_items: "json", p_pay: "text", p_coupon: "text" } },
   custom: { fn: "gate_place_custom", captcha: "custom", args: { p_code: "text", p_name: "text", p_phone: "text", p_note: "text" } },
   enquiry: { fn: "gate_place_enquiry", captcha: "enquiry", args: { p_code: "text", p_name: "text", p_phone: "text", p_addr: "text", p_product: "text", p_qty: "int", p_specs: "text", p_needed: "text" } },
+  track: { fn: "gate_track_order", captcha: "track", args: { p_code: "text", p_phone: "text" } },
   login: { fn: "gate_owner_login", args: { p_pass: "text" } },
 };
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
