@@ -1245,6 +1245,15 @@ async function doTrack(e){
   store.set("pc_trk",{code:j.code,phone:ph});
   $("#tout").innerHTML=trackCard(j); $("#tout").scrollIntoView({behavior:"smooth",block:"start"});
 }
+// Pay a balance by UPI: link the shop sends on WhatsApp (#pay/<amount>/<order>). Shows the UPI button + QR for that amount.
+function renderPay(amt,code){
+  $("#pg-track").innerHTML=`<div class="ptop"><button class="bk" onclick="goHome()" aria-label="Back">${backSvg}</button><h3>Pay for your order</h3></div>
+  <div class="wrap" style="padding-top:16px;max-width:560px"><div class="box"><div class="empty" style="padding-top:4px">
+  <h4 class="done-h">Order ${esc(code)}</h4><p>బాకీ మొత్తం UPI తో పే చేయండి. Pay the balance with any UPI app.</p>
+  ${UPI_ID&&amt>0?upiPanel(amt,code):`<p>Please message us on WhatsApp to pay.</p>`}
+  <a class="btn o" style="width:100%;margin-top:12px" href="#track/${esc(code)}">Track your order</a></div></div></div>`;
+  showPage("pg-track");
+}
 function trackCard(j){
   const at=j.status_at||{}, ship=!!(j.shipped_at||j.awb), x=j.status==="cancelled";
   const idx=j.status==="delivered"?4:ship?3:j.status==="ready"?2:j.status==="making"?1:0;
@@ -1277,6 +1286,8 @@ function route(){
   if(h==="#wishlist") return renderWish();
   const t=h.match(/^#track(?:\/([A-Za-z0-9-]{4,14}))?$/);
   if(t) return renderTrack(t[1]||"");
+  const pm=h.match(/^#pay\/(\d{1,7})\/([A-Za-z0-9-]{4,14})$/);
+  if(pm) return renderPay(+pm[1],pm[2].toUpperCase());
   closePages();
 }
 window.addEventListener("hashchange",route);
