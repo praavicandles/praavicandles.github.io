@@ -19,8 +19,8 @@ const SB_KEY = "sb_publishable_K76zTZ3fc-xVWwz_9cNffw_iXKQz19c";
 // Orders/enquiries carry a Cloudflare Turnstile token; logins get per-IP limits. GATE_ON stays false until shop-gate is deployed.
 const GATE_ON = true;
 const TS_SITEKEY = "0x4AAAAAAGiPeD1My6H261f6"; // public Turnstile site key (the secret key lives only on the server)
-const GATED = { place_order: "order", place_enquiry: "enquiry", shop_login: "shop_login", admin_login: "admin_login" };
-const NEEDS_CAPTCHA = { order: 1, enquiry: 1 };
+const GATED = { place_order: "order", place_enquiry: "enquiry", track_order: "track", shop_login: "shop_login", admin_login: "admin_login" };
+const NEEDS_CAPTCHA = { order: 1, enquiry: 1, track: 1 };
 let tsLoading = null, tsWidget = null;
 function tsLoad() {
   if (window.turnstile) return Promise.resolve(window.turnstile);
@@ -100,7 +100,7 @@ function toast(msg, ms = 2400) {
   t.innerHTML = msg; t.classList.add("show"); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), ms);
 }
 function fmtDate(d) { if (!d) return ""; const x = new Date(d); return x.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }); }
-function fmtTime(d) { const x = new Date(d); return x.toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); }
+function fmtTime(d) { const x = new Date(d); return x.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); } // India time with the clock time
 function daysLeft(d) { if (!d) return null; const a = new Date(d + "T23:59:59+05:30"); return Math.ceil((a - Date.now()) / 864e5); }
 // placeholder art when a product has no photo: soft gradient + initials
 function ph(name, color) {
