@@ -687,6 +687,11 @@ let UPI_ID = "9493735855@ybl";    // UPI ID for payments (changed from the Order
 // This is the public "publishable" key: it can only place orders, never read them.
 const SUPABASE_URL = "https://detnfqaqdiptorozexpg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_bkVW-0vuZdhFSVJTuOnNow_ZTIIrTZs";
+// Visitor counting for the owner's dashboard (free): a random id kept on this browser, no name, number or IP.
+const VSID=(()=>{try{let v=localStorage.getItem("pc_vsid");if(!v||!/^[a-z0-9]{16,40}$/.test(v)){v=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join("")+Date.now().toString(36);localStorage.setItem("pc_vsid",v)}return v}catch(e){return""}})();
+function visit(kind){if(!VSID)return;try{fetch(SUPABASE_URL+"/rest/v1/rpc/track_visit",{method:"POST",headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_sid:VSID,p_kind:kind}),keepalive:true}).catch(()=>{})}catch(e){}}
+visit("view");
+document.addEventListener("click",e=>{const a=e.target&&e.target.closest&&e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"]');if(a)visit("wa")},true);
 
 // Products now come from the dashboard (Supabase). This list is only a backup if the internet is slow.
 // id, name, category, price (₹), image, short description, tag (optional)
@@ -1195,6 +1200,7 @@ function showPlaced(h,openWa){
   <button class="btn o" style="width:100%;margin-top:10px" onclick="goHome()">Continue shopping</button></div></div></div>`;
   showPage("pg-cart");
   store.set("pc_trk",{code:h.code,phone:h.phone});
+  visit("order");
   toast("✓ Order placed");
   if(openWa){ try{ window.open(waLink(h.msg),"_blank","noopener"); }catch(x){} }
 }
