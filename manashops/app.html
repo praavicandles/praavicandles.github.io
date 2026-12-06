@@ -213,7 +213,9 @@ function statusMsg(o) {
     : ({ new: "Received · మాకు అందింది", confirmed: "Accepted · ఆర్డర్ ఒప్పుకున్నాం", packed: "Packed · ప్యాక్ అయింది", delivered: "Delivered · డెలివరీ అయింది. Thank you!", cancelled: "Cancelled · క్యాన్సల్ అయింది" }[o.status] || o.status);
   const head = `Hello ${o.name}, from ${ME.name}.\nYour order ${o.code}: ${st}`;
   if (o.status === "cancelled") return head; // cancelled: no total, no track link
-  return `${head}\nTotal ${rs(o.total)}\n\nTrack your order · మీ ఆర్డర్ ఎక్కడుందో చూడండి: ${shopLink()}#track/${o.code}`;
+  const bal = Math.max(o.total - o.paid, 0); // still to pay (COD or balance): bill page with the UPI QR for that amount
+  const pay = bal > 0 && o.bill_key ? `\nBalance · బాకీ: ${rs(bal)}\nPay by UPI (QR) · UPI తో పే చేయండి: ${billUrl(o)}` : "";
+  return `${head}\nTotal ${rs(o.total)}${pay}\n\nTrack your order · మీ ఆర్డర్ ఎక్కడుందో చూడండి: ${shopLink()}#track/${o.code}`;
 }
 function shipBox(o) {
   if (o.status === "cancelled" || o.kind === "custom") return "";
