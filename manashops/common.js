@@ -15,7 +15,54 @@
 // Shared by the shop website, the shop Orders app and the admin dashboard.
 const SB_URL = "https://bukxbchcxbgvujlxvyin.supabase.co";
 const SB_KEY = "sb_publishable_K76zTZ3fc-xVWwz_9cNffw_iXKQz19c";
+// Security (Phase 1): public order forms and logins go through the "shop-gate" server check.
+// Orders/enquiries carry a Cloudflare Turnstile token; logins get per-IP limits. GATE_ON stays false until shop-gate is deployed.
+const GATE_ON = true;
+const TS_SITEKEY = "0x4AAAAAAGiPeD1My6H261f6"; // public Turnstile site key (the secret key lives only on the server)
+const GATED = { place_order: "order", place_enquiry: "enquiry", shop_login: "shop_login", admin_login: "admin_login" };
+const NEEDS_CAPTCHA = { order: 1, enquiry: 1 };
+let tsLoading = null, tsWidget = null;
+function tsLoad() {
+  if (window.turnstile) return Promise.resolve(window.turnstile);
+  return tsLoading || (tsLoading = new Promise((res, rej) => {
+    const sc = document.createElement("script");
+    sc.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"; sc.async = true;
+    sc.onload = () => res(window.turnstile); sc.onerror = () => { tsLoading = null; rej(new Error("captcha load")); };
+    document.head.appendChild(sc);
+  }));
+}
+async function tsToken(action) {
+  // A fresh one-time token for every try. Usually invisible; a small box shows only if Cloudflare wants a click.
+  const ts = await tsLoad();
+  let box = document.getElementById("ts-box");
+  if (!box) { box = document.createElement("div"); box.id = "ts-box"; box.style.cssText = "position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999"; document.body.appendChild(box); }
+  if (tsWidget !== null) { try { ts.remove(tsWidget); } catch (e) {} tsWidget = null; }
+  return await new Promise(res => {
+    const t = setTimeout(() => res(""), 60000);
+    tsWidget = ts.render(box, { sitekey: TS_SITEKEY, action, appearance: "interaction-only",
+      callback: tok => { clearTimeout(t); res(tok); }, "error-callback": () => { clearTimeout(t); res(""); } });
+  });
+}
+async function gateCall(action, args, tries) {
+  for (let i = 0; i < tries; i++) {
+    try {
+      let captcha = "";
+      if (NEEDS_CAPTCHA[action]) { captcha = await tsToken(action).catch(() => ""); if (!captcha) return { ok: false, err: "captcha" }; }
+      const r = await fetch(`${SB_URL}/functions/v1/shop-gate`, {
+        method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({ action, args: args || {}, captcha }),
+      });
+      const j = await r.json().catch(() => null);
+      if (j && j.ok !== undefined) {
+        if (j.shop && j.shop.code && window.Sentry && Sentry.setTag) Sentry.setTag("shop_id", j.shop.code);
+        return j;                                  // includes captcha / busy / slow answers
+      }
+      if (i === tries - 1) return { ok: false, err: "server", status: r.status };
+    } catch (e) { if (i === tries - 1) return { ok: false, err: "network" }; await new Promise(r => setTimeout(r, 800)); }
+  }
+}
 async function rpc(fn, args, tries = 2) {
+  if (GATE_ON && GATED[fn]) return gateCall(GATED[fn], args, tries);
   for (let i = 0; i < tries; i++) {
     try {
       const r = await fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {

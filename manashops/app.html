@@ -115,7 +115,7 @@ async function call(fn, args) { const r = await rpc(fn, { p_tok: TOK, ...args })
 async function doLogin() {
   const b = $("#lbtn"); $("#lerr").textContent = ""; b.disabled = true;
   const r = await rpc("shop_login", { p_code: $("#lcode").value, p_pass: $("#lpass").value }); b.disabled = false;
-  if (!r?.ok) return $("#lerr").textContent = { bad: "Shop ID or passcode is wrong.", locked: "Too many wrong tries. Please wait and try later.", nopass: "This shop has no passcode yet. Ask your website provider to set one." }[r?.err] || "Can't connect. Check internet and try again.";
+  if (!r?.ok) return $("#lerr").textContent = { bad: "Shop ID or passcode is wrong.", locked: "Too many wrong tries. Please wait and try later.", slow: `Too many wrong tries. Please wait ${r?.wait || 30} seconds and try again.`, nopass: "This shop has no passcode yet. Ask your website provider to set one." }[r?.err] || "Can't connect. Check internet and try again.";
   TOK = r.token; sessionStorage.setItem("shop_tok", TOK); localStorage.setItem("shop_code", r.shop.code); $("#lpass").value = ""; boot();
 }
 function setupView() { $("#loginbox").hidden = true; $("#setupbox").hidden = false; $("#scode").value = $("#lcode").value; $("#serr2").textContent = ""; }
@@ -376,7 +376,7 @@ const THEME_C = { royal: "#7a1128", mint: "#0f766e", marigold: "#c2410c", midnig
 let THEME = "classic";
 function drawThemes() { $("#themes").innerHTML = THEMES_L.map(([k, n, a, b, d]) => `<button type="button" class="thc${THEME === k ? " on" : ""}" onclick="THEME='${k}';drawThemes()"><span style="background:linear-gradient(135deg,${a} 0 55%,${b} 55%)"></span><b>${n}</b><small>${d}</small></button>`).join(""); $("#colorrow").hidden = THEME !== "classic"; }
 function copyLink() { navigator.clipboard?.writeText($("#slink").value).then(() => toast("Link copied")); }
-async function changePass() { const r = await call("shop_change_pass", { p_old: $("#cp_old").value, p_new: $("#cp_new").value }); $("#cperr").textContent = r?.ok ? "" : ({ bad: "Current passcode is wrong.", short: "New passcode needs 8 to 30 characters, with letters and numbers.", locked: "Too many wrong tries. Please wait and try later." }[r?.err] || "Not changed. Try again."); if (r?.ok) { $("#cp_old").value = $("#cp_new").value = ""; toast("Passcode changed"); } }
+async function changePass() { const r = await call("shop_change_pass", { p_old: $("#cp_old").value, p_new: $("#cp_new").value }); $("#cperr").textContent = r?.ok ? "" : ({ slow: `Too many wrong tries. Please wait ${r?.wait || 30} seconds and try again.`, bad: "Current passcode is wrong.", short: "New passcode needs 8 to 30 characters, with letters and numbers.", locked: "Too many wrong tries. Please wait and try later." }[r?.err] || "Not changed. Try again."); if (r?.ok) { $("#cp_old").value = $("#cp_new").value = ""; toast("Passcode changed"); } }
 
 /* ---------- enquiries ---------- */
 const ES = { new: "New", quoted: "Price sent", converted: "Made order", closed: "Closed" };
