@@ -48,7 +48,7 @@
     <section id="t-orders">
       <div class="stats" id="ostats"></div>
       <div class="row" style="gap:8px"><input class="i" id="oq" placeholder="Search name, phone or Order ID" oninput="drawOrders()" style="flex:3"><button class="btn g s" style="flex:0 0 auto" onclick="loadOrders()">↻ Refresh</button></div>
-      <div class="chips" id="ochips" style="margin-top:8px"></div>
+      <div class="sboxes" id="ochips" style="margin-top:8px"></div>
       <div id="olist"></div>
     </section>
     <section id="t-enq" hidden>
@@ -107,7 +107,7 @@
 <script src="/common.js"></script>
 <script>
 // The session code lives only for this browser tab: the passcode is asked every time the app is opened.
-let TOK = sessionStorage.getItem("shop_tok") || "", ME = null, PRODUCTS = [], CATS = [], ORDERS = [], PENDING = [], ENQ = [], CPS = [], OF = "open", EF = "new";
+let TOK = sessionStorage.getItem("shop_tok") || "", ME = null, PRODUCTS = [], CATS = [], ORDERS = [], PENDING = [], ENQ = [], CPS = [], OF = "new", EF = "new"; // first page shows only new orders
 const ST = { new: "New", confirmed: "Confirmed", packed: "Packed", delivered: "Delivered", cancelled: "Cancelled" };
 const COLORS = ["#8e1b4a", "#b8336a", "#c2410c", "#a16207", "#15803d", "#0f766e", "#1d4ed8", "#6d28d9", "#1f2937"];
 function show(id) { $("#login").hidden = id !== "login"; $("#main").hidden = id !== "main"; }
@@ -173,11 +173,14 @@ function drawOrders() {
   const due = ORDERS.filter(o => o.status !== "cancelled").reduce((a, o) => a + Math.max(o.total - o.paid, 0), 0);
   $("#ostats").innerHTML = `<div class="st"><b>${ORDERS.filter(o => o.status === "new").length}</b><span>New orders</span></div><div class="st"><b>${open.length}</b><span>Open orders</span></div><div class="st"><b>${rs(today.reduce((a, o) => a + o.total, 0))}</b><span>Today's sales</span></div><div class="st"><b>${rs(due)}</b><span>Balance to collect</span></div>`;
   const nn = ORDERS.filter(o => o.status === "new").length; $("#newn").textContent = nn ? `(${nn})` : "";
-  const F = [["open", "Open"], ["upi", `UPI pending${PENDING.length ? " (" + PENDING.length + ")" : ""}`], ["all", "All"], ...Object.entries(ST)];
-  $("#ochips").innerHTML = F.map(([k, l]) => `<button class="chip${OF === k ? " on" : ""}" onclick="OF='${k}';drawOrders()">${l}</button>`).join("");
+  // Status boxes: tap a box to see only those orders.
+  const isDue = o => o.status !== "cancelled" && o.total - o.paid > 0;
+  const F = [["new", "New", "కొత్తవి"], ["confirmed", "Accepted", "ఒప్పుకున్నవి"], ["packed", "Packed", "ప్యాక్ అయినవి"], ["delivered", "Delivered", "డెలివరీ అయినవి"], ["due", "To be paid", "డబ్బు రావాలి"], ["cancelled", "Cancelled", "రద్దు"], ["upi", "UPI pending", "పేమెంట్ కోసం"], ["all", "All", "అన్నీ"]];
+  const cnt = k => k === "all" ? ORDERS.length : k === "due" ? ORDERS.filter(isDue).length : k === "upi" ? PENDING.length : ORDERS.filter(o => o.status === k).length;
+  $("#ochips").innerHTML = F.map(([k, l, te]) => `<button class="sbx b-${k}${OF === k ? " on" : ""}" onclick="OF='${k}';drawOrders()"><b>${cnt(k)}</b><span>${l}</span><small>${te}</small></button>`).join("");
   const q = $("#oq").value.trim().toLowerCase();
   if (OF === "upi") return drawPending(q);
-  const list = ORDERS.filter(o => (OF === "all" || (OF === "open" ? !["delivered", "cancelled"].includes(o.status) : o.status === OF)) && (!q || (o.code + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
+  const list = ORDERS.filter(o => (OF === "all" || (OF === "due" ? isDue(o) : o.status === OF)) && (!q || (o.code + " " + o.name + " " + o.phone).toLowerCase().includes(q)));
   $("#olist").innerHTML = list.length ? list.map(o => { const bal = o.total - o.paid; return `<div class="card oc">
     <div class="top"><div><b>${esc(o.name)}</b> <span class="pill s-${o.status}">${ST[o.status]}</span><div class="mu">${esc(o.code)} · ${fmtTime(o.created_at)} · ${payTag(o)}</div></div><div style="text-align:right"><b style="font-size:18px">${rs(o.total)}</b><div class="mu ${bal <= 0 && o.total ? "ok" : ""}">${o.status === "cancelled" ? "" : bal <= 0 ? "Paid" : o.paid ? "Paid " + rs(o.paid) + " · Due " + rs(bal) : "Not paid"}</div></div></div>
     <div class="items">${itemsHTML(o)}${o.discount ? `<div class="mu"><span>Coupon ${esc(o.coupon)}</span><b>− ${rs(o.discount)}</b></div>` : ""}</div>
