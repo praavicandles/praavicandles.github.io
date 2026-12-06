@@ -82,7 +82,7 @@ function draw() {
     <div style="min-width:0"><div><span class="code">${esc(s.code)}</span> <span class="pill p-${s.plan}">${PL[s.plan]}${s.fee ? " · " + rs(s.fee) + "/mo" : ""}</span> ${s.active ? "" : `<span class="pill p-off">Paused</span>`}</div>
       <b style="font-size:17px;display:block;margin-top:4px">${esc(s.name)}</b>
       <div class="meta"><span>📱 ${esc(s.whatsapp)}</span>${s.owner_name ? `<span>👤 ${esc(s.owner_name)}</span>` : ""}<span>🏷️ ${esc(s.kind)}</span><span>${until(s)}</span></div>
-      <div class="meta"><span>${s.n_products} products</span><span>${s.n_orders_30} orders · ${rs(s.sales_30)} in 30 days</span>${s.last_order ? `<span>Last order ${fmtDate(s.last_order)}</span>` : ""}${s.has_pass ? "" : `<b style="color:var(--amber)">No passcode yet</b>`}</div>
+      <div class="meta"><span>${s.n_products} of ${s.max_products || 50} items</span><span>${s.n_orders_30} orders · ${rs(s.sales_30)} in 30 days</span>${s.last_order ? `<span>Last order ${fmtDate(s.last_order)}</span>` : ""}${s.has_pass ? "" : `<b style="color:var(--amber)">No passcode yet</b>`}</div>
       ${s.notes ? `<div class="mu" style="margin-top:4px">📝 ${esc(s.notes)}</div>` : ""}
       <div class="acts"><a class="btn o s" href="/${esc(s.slug)}" target="_blank" rel="noopener">Website</a><button class="btn g s" onclick="edit(${s.id})">Edit</button><button class="btn g s" onclick="pwDlg(${s.id})">${s.has_pass ? "Reset passcode" : "Set passcode"}</button><a class="btn wa s" target="_blank" rel="noopener" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent(`Hello ${s.owner_name || s.name}, your shop website: ${location.origin}/${s.slug}\nOrders app: ${location.origin}/app\nShop ID: ${s.code}`)}">WhatsApp owner</a></div></div>
     <label class="swl"><span class="sw"><input type="checkbox" ${s.active ? "checked" : ""} onchange="toggle(${s.id},this.checked,this)"><span></span></span>${s.active ? "Active" : "Paused"}</label></div>`).join("") : `<div class="empty">${SHOPS.length ? "No shop matches." : "No shops yet. Tap “New shop”."}</div>`;
@@ -104,6 +104,7 @@ function edit(id) {
   <div><label class="l">Plan</label><select class="i" id="f_plan" onchange="planUI()"><option value="demo"${s.plan === "demo" ? " selected" : ""}>Free demo</option><option value="paid"${s.plan === "paid" ? " selected" : ""}>Paid</option><option value="due"${s.plan === "due" ? " selected" : ""}>Fee due</option><option value="free"${s.plan === "free" ? " selected" : ""}>Free (no fee ever)</option></select></div></div>
   <div class="row"><div id="w_demo"><label class="l">Demo ends</label><input class="i" type="date" id="f_demo" value="${esc(s.demo_until || "")}"><div class="hint">Empty = 30 days from today</div></div>
   <div><label class="l">Monthly fee (₹)</label><input class="i" id="f_fee" inputmode="numeric" value="${s.fee || ""}"></div><div><label class="l">Paid till</label><input class="i" type="date" id="f_paid" value="${esc(s.paid_until || "")}"></div></div>
+  <label class="l">Item limit (products this shop can add)</label><input class="i" id="f_max" inputmode="numeric" value="${s.max_products || 50}"><div class="hint">Default 50. ${id ? `They have ${s.n_products} now.` : ""}</div>
   <label class="l">Notes (only you see this)</label><textarea class="i" id="f_notes" maxlength="500">${esc(s.notes)}</textarea>
   <div class="err" id="ferr"></div><button class="btn" style="width:100%" id="fsave" onclick="saveShop(${id || 0})">${id ? "Save" : "Create shop"}</button>`);
   if (id) $("#f_slug").dataset.t = 1; planUI();
@@ -111,9 +112,9 @@ function edit(id) {
 function planUI() { $("#w_demo").hidden = $("#f_plan").value !== "demo"; const n = SHOPS.filter(x => x.plan === "demo").length; if ($("#f_plan").value === "demo" && n >= 5) $("#ferr").textContent = `You already have ${n} free demos.`; }
 async function saveShop(id) {
   const p = { id: id || "", name: $("#f_name").value, slug: $("#f_slug").value, whatsapp: $("#f_wa").value, owner_name: $("#f_owner").value, kind: $("#f_kind").value, plan: $("#f_plan").value,
-    fee: $("#f_fee").value.replace(/\D/g, ""), demo_until: $("#f_plan").value === "demo" ? $("#f_demo").value : (SHOPS.find(x => x.id === id)?.demo_until || ""), paid_until: $("#f_paid").value, notes: $("#f_notes").value };
+    fee: $("#f_fee").value.replace(/\D/g, ""), demo_until: $("#f_plan").value === "demo" ? $("#f_demo").value : (SHOPS.find(x => x.id === id)?.demo_until || ""), paid_until: $("#f_paid").value, notes: $("#f_notes").value, max_products: $("#f_max").value.replace(/\D/g, "") || "50" };
   $("#fsave").disabled = true; const r = await call("admin_save_shop", { p }); $("#fsave").disabled = false;
-  if (!r?.ok) return $("#ferr").textContent = { name: "Enter the shop name.", slug: "Website link: 3 to 40 small letters, numbers or -.", slug_taken: "That website link is already used.", whatsapp: "Enter a 10-digit WhatsApp number.", fee: "Fee must be a number." }[r?.err] || "Not saved. Try again.";
+  if (!r?.ok) return $("#ferr").textContent = { name: "Enter the shop name.", slug: "Website link: 3 to 40 small letters, numbers or -.", slug_taken: "That website link is already used.", whatsapp: "Enter a 10-digit WhatsApp number.", fee: "Fee must be a number.", max_products: "Item limit: a number from 1 to 10000." }[r?.err] || "Not saved. Try again.";
   closeDlg(); await reload(); toast(id ? "Saved" : `${r.shop.code} created`); if (!id) pwDlg(r.shop.id);
 }
 function pwDlg(id) { const s = SHOPS.find(x => x.id === id); dlg(`<div class="dh"><b>Passcode for ${esc(s.name)}</b><button class="x" onclick="closeDlg()">×</button></div>

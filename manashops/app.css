@@ -72,3 +72,7 @@ textarea.i{min-height:70px;resize:vertical}
 .addpic{width:84px;height:84px;border-radius:12px;border:2px dashed #cbbfc4;color:#6d6569;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;gap:2px}
 .addpic b{font-size:24px;line-height:1;color:var(--b)}
 .brow{border:1px solid #ece4e6;border-radius:14px;padding:10px 12px;margin:0 0 10px}.brow .bt{display:flex;flex-direction:column}.brow .pics{margin-top:8px}
+.limbar{margin:10px 0 0}.lim{position:relative;overflow:hidden;border-radius:12px;background:#f3eef0;padding:9px 12px;font-size:13px}
+.lim>div{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px}.lim span{color:#6d6569}.lim .te{font-size:12px}
+.lim i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--b) 14%,transparent)}
+.lim.near i{background:#f6d58e}.lim.full{background:#fde7e7}.lim.full i{background:#f7b9b9}.lim.full b{color:#b3261e}
