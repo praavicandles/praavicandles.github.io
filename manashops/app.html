@@ -186,10 +186,25 @@ function drawOrders() {
       <select class="i" style="flex:1 1 140px" onchange="setStatus('${esc(o.code)}',this.value)">${Object.entries(ST).map(([k, l]) => `<option value="${k}"${o.status === k ? " selected" : ""}>${l}</option>`).join("")}</select>
       <a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.phone)}?text=${encodeURIComponent(`Hello ${o.name}, about your order ${o.code} from ${ME.name}: `)}">WhatsApp</a>
       <a class="btn g s" style="flex:0 0 auto" href="tel:+91${esc(o.phone)}">Call</a>
+      ${o.bill_key && o.status !== "cancelled" ? `<a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="${esc(billWa(o))}">🧾 Bill on WhatsApp</a>` : ""}
       ${o.status !== "cancelled" && bal > 0 ? `<button class="btn o s" style="flex:0 0 auto" onclick="payDlg('${esc(o.code)}')">+ Payment</button>` : ""}
       <button class="btn r s" style="flex:0 0 auto" onclick="delDlg('${esc(o.code)}')">Delete</button>
     </div></div>`; }).join("") : `<div class="empty">No orders here yet.</div>`;
 }
+function siteBase() { const su = (ME.settings?.site || "").trim(); return /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(su) ? su : location.origin; }
+function billUrl(o) { return siteBase() + "/bill?k=" + encodeURIComponent(o.bill_key); }
+function billText(o) {
+  const opt = i => [i.set, i.size && "Size " + i.size, i.colour].filter(Boolean).join(", ");
+  const due = Math.max(0, o.total - o.paid), d = new Date(o.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  const L = [`Hello ${o.name}, here is your bill from ${ME.name}.`, "", `Order ${o.code} · ${d}`,
+    ...o.items.map(i => `• ${i.name}${opt(i) ? " (" + opt(i) + ")" : ""} × ${i.qty} = ${rs(i.price * i.qty)}`)];
+  if (o.discount) L.push(`Coupon ${o.coupon || ""}: − ${rs(o.discount)}`);
+  L.push(`Total: ${rs(o.total)}`);
+  if (due <= 0) L.push("Payment: Paid ✓"); else if (o.paid) L.push(`Paid: ${rs(o.paid)} · Balance: ${rs(due)}`); else L.push(`To pay: ${rs(due)}${o.pay_method === "cod" ? " (Cash on Delivery)" : ""}`);
+  L.push("", `Bill${due > 0 && ME.settings?.upi ? " and UPI pay" : ""}: ${billUrl(o)}`, "", "Thank you!");
+  return L.join("\n");
+}
+function billWa(o) { return `https://wa.me/91${o.phone}?text=${encodeURIComponent(billText(o))}`; }
 function payTag(o) { return o.kind === "bulk" ? "Bulk order" : o.pay_method === "upi" ? "<b>UPI</b>" : "<b>Cash on Delivery</b>"; }
 function drawPending(q) {
   const list = PENDING.filter(o => !q || (o.code + " " + o.name + " " + o.phone).toLowerCase().includes(q));

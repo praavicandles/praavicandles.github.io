@@ -1,7 +1,7 @@
 // Error alerts (Sentry): errors only, no personal data. Tagged with page and shop (slug on shop pages, Shop ID after login).
 (function () {
   const seg = (location.pathname.split("/").filter(Boolean)[0] || "").toLowerCase();
-  const page = ["app", "admin", "privacy"].includes(seg) ? seg : (seg ? "shop" : "home");
+  const page = ["app", "admin", "privacy", "bill"].includes(seg) ? seg : (seg ? "shop" : "home");
   window.sentryOnLoad = function () {
     Sentry.init({ sendDefaultPii: false });
     Sentry.setTag("app", "manashops-" + page);
