@@ -57,7 +57,7 @@ async function go() {
   const p = $("#lpass").value; $("#lerr").textContent = "";
   if (SETUP) { if (p !== $("#lpass2").value) return $("#lerr").textContent = "The two passcodes are not the same."; const r = await rpc("admin_setup", { p_new: p }); if (!r?.ok) return $("#lerr").textContent = r?.err === "short" ? "Use 8 to 40 characters, with letters and numbers." : "Setup is closed."; SETUP = false; }
   const r = await rpc("admin_login", { p_pass: p });
-  if (!r?.ok) return $("#lerr").textContent = { bad: "Wrong passcode.", locked: "Too many wrong tries. Please wait and try later." }[r?.err] || "Can't connect. Try again.";
+  if (!r?.ok) return $("#lerr").textContent = { bad: "Wrong passcode.", locked: "Too many wrong tries. Please wait and try later.", slow: `Too many wrong tries. Please wait ${r?.wait || 30} seconds and try again.` }[r?.err] || "Can't connect. Try again.";
   TOK = r.token; sessionStorage.setItem("adm_tok", TOK); $("#lpass").value = $("#lpass2").value = ""; start();
 }
 function logout() { rpc("admin_logout", { p_tok: TOK }); TOK = ""; sessionStorage.removeItem("adm_tok"); start(); }

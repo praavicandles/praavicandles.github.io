@@ -471,7 +471,7 @@ async function checkout() {
   if (!r?.ok) {
     if (r?.err === "details") return bad({ name: "oname", phone: "ophone", addr: "oh" }[r.field] || "oname", "Please check your " + ({ name: "name", phone: "mobile number", addr: "address and PIN" }[r.field] || "details") + ".");
     if (r?.err === "coupon") COUPON = null;
-    const m = { stock: `“${r.name}” has only ${r.left} left. Please lower the quantity.`, option: `Please choose a ${r.what} for “${r.name}”.`, unknown: "Some items are no longer available. Please refresh the page.", paused: "This shop is not taking orders right now.", pay: "This payment method is not available. Please choose another.", busy: "Too many orders from this number just now. Please message the shop on WhatsApp.", coupon: "The coupon could not be used. Go back to the cart and remove it.", qty: "Please check the quantities." }[r?.err];
+    const m = { stock: `“${r.name}” has only ${r.left} left. Please lower the quantity.`, option: `Please choose a ${r.what} for “${r.name}”.`, unknown: "Some items are no longer available. Please refresh the page.", paused: "This shop is not taking orders right now.", captcha: "The security check did not finish. Please tap Place Order again.", pay: "This payment method is not available. Please choose another.", busy: "Too many orders from this number just now. Please message the shop on WhatsApp.", coupon: "The coupon could not be used. Go back to the cart and remove it.", qty: "Please check the quantities." }[r?.err];
     e.textContent = m || "Could not save your order. Check your internet and tap Place Order again (it will not be ordered twice).";
     if (r?.err === "unknown" || r?.err === "stock") load(true);
     return;
@@ -547,7 +547,7 @@ async function sendBulk() {
   const b = $("#bbtn"); b.disabled = true; b.textContent = "Sending…";
   const r = await rpc("place_enquiry", { p_slug: SLUG, p_name: name, p_phone: phone, p_place: place, p_need: need, p_qty: qty, p_when: when }, 3);
   b.disabled = false; b.textContent = "Send enquiry";
-  if (!r?.ok) return e.textContent = r?.err === "busy" ? "You have sent a few already. Please message the shop on WhatsApp." : "Could not send. Check your internet and try again.";
+  if (!r?.ok) return e.textContent = r?.err === "busy" ? "You have sent a few already. Please message the shop on WhatsApp." : r?.err === "captcha" ? "The security check did not finish. Please tap Send again." : "Could not send. Check your internet and try again.";
   const msg = `Hello ${SHOP.name}, bulk order enquiry ${r.code}.\n\nNeed: ${need}${qty ? "\nQuantity: " + qty : ""}${when ? "\nNeeded by: " + fmtDate(when) : ""}${place ? "\nTown: " + place : ""}\nName: ${name}\nPhone: ${phone}\n\nPlease share the price.`;
   $("#bulk").innerHTML = `<div class="shd"><b>Enquiry sent</b><button class="x" onclick="closeAll()">×</button></div><div class="done"><div class="ck">✓</div><h3>Thank you!</h3><p style="color:var(--mu)">Your enquiry <b>${esc(r.code)}</b> reached the shop. Send it on WhatsApp too for a faster reply.</p><a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">Send on WhatsApp</a></div>`;
   window.open(wa(msg), "_blank");
