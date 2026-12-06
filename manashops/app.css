@@ -76,3 +76,23 @@ textarea.i{min-height:70px;resize:vertical}
 .lim>div{position:relative;z-index:1;display:flex;flex-direction:column;gap:2px}.lim span{color:#6d6569}.lim .te{font-size:12px}
 .lim i{position:absolute;left:0;top:0;bottom:0;background:color-mix(in srgb,var(--b) 14%,transparent)}
 .lim.near i{background:#f6d58e}.lim.full{background:#fde7e7}.lim.full i{background:#f7b9b9}.lim.full b{color:#b3261e}
+/* Owner app colours (Dinesh, Dec 6): warm cream page, white cards, purple buttons. Shop colour stays on the header. */
+:root{--btn:#6b2fa8;--btn-d:#55238a;--btn-l:#f1e9fa;--bg:#fbf6ee;--line:#ece2d4;--cream2:#f6eee2}
+body{background:var(--bg)}
+.card,.st{border-color:var(--line);box-shadow:0 1px 2px rgba(90,60,20,.05)}
+.st b{color:var(--b)}
+.btn{background:var(--btn)}
+.btn:active{background:var(--btn-d)}
+.btn.o{background:#fff;color:var(--btn);border-color:var(--btn)}
+.btn.g{background:var(--btn-l);color:var(--btn-d)}
+.btn.wa{background:var(--wa)}
+.btn.r{background:#fff}
+.chip{background:#fff;border-color:var(--line)}
+.chip.on{background:var(--btn);border-color:var(--btn);color:#fff}
+input.i:focus,textarea.i:focus,select.i:focus{border-color:var(--btn)}
+.oc .items{background:var(--cream2)}
+.pl img,.thumb{background:var(--cream2)}
+.addpic b{color:var(--btn)}
+.login{background:radial-gradient(120% 90% at 20% 0%,#fff8ec 0%,var(--bg) 55%,#f3e6d3 100%)}
+.login .box{box-shadow:0 10px 30px rgba(90,60,20,.12);border:1px solid var(--line)}
+.lim{background:var(--cream2)}
