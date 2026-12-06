@@ -7,8 +7,9 @@ const IMG_OK = /^(\/logos\/[A-Za-z0-9._-]+|https:\/\/bukxbchcxbgvujlxvyin\.supab
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 module.exports = async (req, res) => {
-  const slug = String(req.query.slug || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
-  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "manashops.vercel.app").replace(/[^a-z0-9.:-]/gi, "");
+  const host = String(req.headers["x-forwarded-host"] || req.headers.host || "manashops.vercel.app").replace(/[^a-z0-9.:-]/gi, "").toLowerCase();
+  const own = (m => !m || /^manashops(-|$)/.test(m[1]) ? "" : m[1].replace(/-manashops$/, ""))(/^([a-z0-9-]+)\.vercel\.app$/.exec(host));
+  const slug = String(req.query.slug || own || "").toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 40);
   const origin = "https://" + host;
   let page = "";
   try { page = require("fs").readFileSync(require("path").join(process.cwd(), "shop.html"), "utf8"); } catch (e) {}
@@ -24,7 +25,7 @@ module.exports = async (req, res) => {
       if (img.startsWith("/")) img = origin + img;
       const title = d.shop.name + (s.tagline ? " – " + s.tagline : "");
       const desc = [s.tel, "Tap to order on WhatsApp."].filter(Boolean).join(" · ");
-      const url = origin + (req.query.root ? "/" : "/" + slug);
+      const url = origin + (req.query.root || (own && !req.query.slug) ? "/" : "/" + slug);
       meta = `<meta property="og:type" content="website"><meta property="og:site_name" content="${esc(d.shop.name)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${esc(url)}">`
         + (img ? `<meta property="og:image" content="${esc(img)}"><meta property="og:image:alt" content="${esc(d.shop.name)}">` + (s.og === img ? `<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">` : "") + `<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${esc(img)}">` : "")
         + `<meta name="description" content="${esc(desc)}"><title>${esc(title)}</title>`;

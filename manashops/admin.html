@@ -179,8 +179,10 @@ async function saveShop(id) {
   if (!id) { // new shop: give it a starting passcode the owner can change later
     $("#fsave").textContent = "Setting passcode…"; const pw = newPass(); const q = await call("admin_set_shop_pass", { p_id: shop.id, p_new: pw }); if (q?.ok) JUSTPASS[shop.id] = pw;
   }
+  if (!shop.settings?.site) { $("#fsave").textContent = "Making own address…"; const d = await addDomain(shop.slug); DOMMSG[shop.id] = d?.ok ? "" : (d?.err || "server");
+    if (d?.ok) { const r3 = await call("admin_save_shop", { p: shopP(shop, { s: { site: d.site } }) }); if (r3?.ok) shop = r3.shop; } }
   $("#fsave").textContent = "Making WhatsApp preview…";
-  try { const og = await buildOg(shop); if (og) { const u = await upBlob(og, "image/jpeg", shop.code); const r2 = await call("admin_save_shop", { p: { ...p, id: shop.id, demo_until: shop.demo_until || "", s: { og: u } } }); if (r2?.ok) shop = r2.shop; } } catch (e) { console.warn("preview", e); }
+  try { const og = await buildOg(shop); if (og) { const u = await upBlob(og, "image/jpeg", shop.code); const r2 = await call("admin_save_shop", { p: shopP(shop, { s: { og: u } }) }); if (r2?.ok) shop = r2.shop; } } catch (e) { console.warn("preview", e); }
   await reload(); toast(id ? "Saved" : `${shop.code} created`); linksDlg(shop.id);
 }
 function newPass() { const L = "ABCDEFGHJKMNPQRSTUVWXYZ", a = new Uint32Array(8); crypto.getRandomValues(a); return [...a].map((n, i) => i < 4 ? L[n % L.length] : String(n % 10)).join(""); }
@@ -214,22 +216,36 @@ async function buildOg(shop) {
   const tel = (st.tel || "ఇప్పుడే ఆర్డర్ చేయండి").trim(); x.fillStyle = acc; fitText(x, tel, W, 36, '600 % "Noto Sans Telugu", sans-serif'); x.fillText(tel, L, y); y += 46;
   const tag = (st.tagline || shop.kind || "").trim(); if (tag) { x.fillStyle = "#ffffffcc"; fitText(x, tag, W, 26, '500 % Inter, sans-serif'); x.fillText(tag, L, y); }
   x.fillStyle = "#25d366"; x.beginPath(); x.roundRect(L, 440, 300, 76, 38); x.fill(); x.fillStyle = "#fff"; x.font = '700 32px Inter, sans-serif'; x.textAlign = "center"; x.fillText("Tap to order", L + 150, 489); x.textAlign = "left";
-  x.fillStyle = "#ffffffb3"; x.font = '500 22px Inter, sans-serif'; x.fillText((location.host + "/" + shop.slug).slice(0, 44), L, 570);
+  x.fillStyle = "#ffffffb3"; x.font = '500 22px Inter, sans-serif'; x.fillText((st.site ? st.site.replace(/^https:\/\//, "") : location.host + "/" + shop.slug).slice(0, 44), L, 570);
   return await new Promise(r => c.toBlob(r, "image/jpeg", .86));
 }
 function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const ch = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * (1 + f)))); return "#" + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, "0")).join(""); }
+function shopP(s, extra) { return { id: s.id, name: s.name, slug: s.slug, whatsapp: s.whatsapp, owner_name: s.owner_name || "", kind: s.kind || "", plan: s.plan, fee: String(s.fee || ""), demo_until: s.demo_until || "", paid_until: s.paid_until || "", notes: s.notes || "", max_products: String(s.max_products || 50), ...extra }; }
+async function addDomain(slug) { try { return await fetch("/api/add-domain", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tok: TOK, slug }) }).then(r => r.json()); } catch (e) { return { ok: false, err: "server" }; } }
+const siteOf = s => s.settings?.site || `${location.origin}/${s.slug}`;
+const DOMERR = { taken: "This name is already taken on vercel.app. Type another name and tap Try.", setup: "Own address is not switched on yet (Vercel token missing). The shop works at the link below.", server: "Could not make the own address now. Try again.", expired: "Please sign in again." };
+let DOMMSG = {};
+async function tryName(id) {
+  const s = SHOPS.find(x => x.id === id), nm = ($("#d_name")?.value || s.slug).toLowerCase().replace(/[^a-z0-9-]/g, "").replace(/^-+|-+$/g, "");
+  if (nm.length < 3) return toast("Name: 3 or more letters"); $("#d_btn").disabled = true; $("#d_btn").textContent = "Trying…";
+  if (nm !== s.slug) { const r = await call("admin_save_shop", { p: shopP(s, { slug: nm }) }); if (!r?.ok) { $("#d_btn").disabled = false; $("#d_btn").textContent = "Try"; return toast(r?.err === "slug_taken" ? "Another shop already uses this name" : "Name not allowed"); } }
+  const d = await addDomain(nm);
+  if (d?.ok) { await call("admin_save_shop", { p: shopP({ ...s, slug: nm }, { s: { site: d.site } }) }); DOMMSG[id] = ""; await reload(); const sh = SHOPS.find(x => x.id === id); try { const og = await buildOg(sh); if (og) { const u = await upBlob(og, "image/jpeg", sh.code); await call("admin_save_shop", { p: shopP(sh, { s: { og: u } }) }); await reload(); } } catch (e) {} toast("Own address ready"); }
+  else { DOMMSG[id] = d?.err || "server"; await reload(); }
+  linksDlg(id);
+}
 function linkText(s) {
-  const site = `${location.origin}/${s.slug}`, app = `${location.origin}/app?code=${s.code}`, pw = JUSTPASS[s.id];
+  const site = siteOf(s), app = `${location.origin}/app?code=${s.code}`, pw = JUSTPASS[s.id];
   return `నమస్తే ${s.owner_name || s.name} గారు, మీ షాప్ వెబ్‌సైట్ రెడీ!\n\nమీ వెబ్‌సైట్ (కస్టమర్లకు పంపండి):\n${site}\n\nమీ ఆర్డర్స్ యాప్:\n${app}\n\nAndroid యాప్:\n${APK_URL}\n\nShop ID: ${s.code}${pw ? `\nPasscode: ${pw}\n(ఈ passcode ఎవరికీ చెప్పకండి. యాప్‌లో మార్చుకోవచ్చు.)` : ""}`;
 }
 function copy(t, msg) { navigator.clipboard?.writeText(t).then(() => toast(msg || "Copied"), () => toast("Copy failed")); }
 function linksDlg(id) {
   const s = SHOPS.find(x => x.id === id); if (!s) return closeDlg();
-  const site = `${location.origin}/${s.slug}`, app = `${location.origin}/app?code=${s.code}`, pw = JUSTPASS[s.id];
+  const site = siteOf(s), app = `${location.origin}/app?code=${s.code}`, pw = JUSTPASS[s.id];
   const row = (h, v) => `<div class="lk"><div><small>${h}</small><b>${esc(v)}</b></div><button class="btn g s" data-v="${esc(v)}" onclick="copy(this.dataset.v)">Copy</button></div>`;
   dlg(`<div class="dh"><b>${esc(s.name)} · ${esc(s.code)}</b><button class="x" onclick="closeDlg()">×</button></div>
   ${s.settings?.og ? `<img src="${esc(s.settings.og)}" alt="WhatsApp preview" style="width:100%;border-radius:12px;margin-bottom:10px">` : ""}
-  ${row("Website (for customers)", site)}${row("Owner Orders app", app)}${row("Owner Android app", APK_URL)}${row("Shop ID", s.code)}${pw ? row("Starting passcode", pw) : `<p class="hint">Passcode: ${s.has_pass ? "already set. Use “Reset passcode” to make a new one." : "not set yet."}</p>`}
+  ${row("Website (for customers)", site)}${s.settings?.site ? "" : `<div class="card" style="padding:10px;margin:8px 0"><b style="font-size:14px">Own address (name.vercel.app)</b><p class="hint" style="margin:4px 0">${esc(DOMERR[DOMMSG[s.id]] || "Make an address with the shop's own name.")}</p><div class="row" style="gap:6px;align-items:center"><input class="i" id="d_name" value="${esc(s.slug)}" maxlength="40"><span class="mu" style="flex:0 0 auto">.vercel.app</span><button class="btn s" id="d_btn" onclick="tryName(${s.id})">Try</button></div></div>`}${row("Owner Orders app", app)}${row("Owner Android app", APK_URL)}${row("Shop ID", s.code)}${pw ? row("Starting passcode", pw) : `<p class="hint">Passcode: ${s.has_pass ? "already set. Use “Reset passcode” to make a new one." : "not set yet."}</p>`}
   <a class="btn wa" style="width:100%;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent(linkText(s))}">WhatsApp లో పంపు</a>
   <button class="btn g" style="width:100%;margin-top:8px" onclick='copy(linkText(SHOPS.find(x=>x.id===${s.id})),"All links copied")'>అన్నీ Copy</button>
   <a class="btn o" style="width:100%;margin-top:8px" href="/${esc(s.slug)}" target="_blank" rel="noopener">Website చూడండి</a>`);
