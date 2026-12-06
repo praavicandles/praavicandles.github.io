@@ -150,6 +150,9 @@ h1,h2,h3{font-family:var(--f-head);font-weight:700;line-height:1.2;margin:0;text
 .tm .q{font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--st-new)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .toolbar .chips{flex:1;min-width:0;padding:0}
+.vp{display:flex;gap:6px;margin:4px 0 10px}.vp button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:600}.vp button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.vbx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.vbx>div{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--surface);min-width:0}
+.vbx b{display:block;font-size:1.4rem;font-variant-numeric:tabular-nums}.vbx span{display:block;font-weight:700;font-size:.82rem}.vbx small{display:block;font-size:.72rem;color:var(--muted)}
 .sboxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;padding:12px 0 4px}
 .sbx{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;min-width:0;border-top:4px solid var(--line)}
 .sbx b{font-size:1.35rem;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--fg)}.sbx span{font-weight:700;font-size:.85rem}.sbx small{font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -426,7 +429,7 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
       <section class="dx-card dx-chart" id="d-chart" aria-label="Sales, last 14 days"></section>
       <section class="dx-card" id="d-track" aria-label="Latest orders"></section>
       <section class="dx-card" id="d-top" aria-label="Top candles this month"></section>
-      <section class="dx-card dx-soon" aria-label="Website visitors"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><p><b>Website visitors · coming soon</b><br>Live visitor numbers will show here once visitor counting is added to the website.</p></section>
+      <section class="dx-card" id="d-vis" aria-label="Website visitors"></section>
     </div>
     <div class="cols">
       <section class="panel" aria-label="Orders">
@@ -564,10 +567,17 @@ async function load(){
     const j=await rpc("owner_orders",{p_pass:api.pass});
     if(!j.ok){api.busy=false;if(j.err==="bad"||j.err==="expired"){logout();$("#l-err").textContent=ERR[j.err];$("#l-err").hidden=false;return}api.err=ERR[j.err]||"Error";renderDash();return}
     store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
-    api.err="";api.at=Date.now();await loadEnq();
+    api.err="";api.at=Date.now();await loadEnq();await loadVis();
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
-  api.busy=false;renderCurrent();
+  api.busy=false;renderCurrent();renderVis();
 }
+// Website visitors (free, counted by the website itself; no names, numbers or IPs): saw the site / asked on WhatsApp / left.
+let VP="today";
+async function loadVis(){try{const v=await rpc("owner_visits",{p_pass:api.pass});if(v&&v.ok)store.vis=v.data}catch(e){}}
+function renderVis(){const el=$("#d-vis");if(!el)return;const d=(store.vis||{})[VP]||{saw:0,wa:0,left:0,ordered:0};
+  el.innerHTML=`<div class="dx-ch"><h2>Website visitors</h2></div><div class="vp">${[["today","Today"],["d7","7 days"],["d30","30 days"]].map(([k,l])=>`<button type="button" data-vp="${k}" aria-pressed="${k===VP}">${l}</button>`).join("")}</div>
+  <div class="vbx"><div><b>${d.saw}</b><span>Saw the site</span><small>సైట్ చూశారు</small></div><div><b>${d.wa}</b><span>Asked on WhatsApp</span><small>WhatsApp లో అడిగారు</small></div><div><b>${d.left}</b><span>Left</span><small>ఏమీ అడగకుండా వెళ్ళారు</small></div></div>
+  <p class="small" style="margin:8px 0 0">${d.ordered} placed an order. ఒకే ఫోన్/బ్రౌజర్ ఎన్నిసార్లు వచ్చినా ఒక్కరిగా లెక్క.</p>`}
 function startPolling(){if(!api.timer)api.timer=setInterval(()=>{if(!document.hidden&&!document.querySelector(".ship[open]"))load()},30000)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&api.pass)load()});
 async function login(){
@@ -750,7 +760,7 @@ function payRow(o){if(o.kind==="custom")return"";const m=o.pay_method==="upi"?'<
 function paidBtn(o){if(!billable(o))return"";const on=isPaid(o),c=esc(o.code);
   return `<button class="tog paytg" type="button" data-paid="${c}" aria-pressed="${on}" title="${on?"Tap to mark not paid":"Tap after you see the money in your UPI app / cash in hand"}"><i></i>${on?"Paid":"Not paid"}</button>`}
 async function togglePaid(b,code){const o=findOrder(code);if(!o)return;const on=isPaid(o);
-  if(on&&!b.dataset.armed){b.dataset.armed="1";b.lastChild.textContent="Mark not paid?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.lastChild.textContent="Paid"}},3000);return}
+  // one tap switches Paid <-> Not paid (Dinesh, Dec 6: no second tap)
   b.disabled=true;
   try{const bal=Math.max(dueOf(o)-paidOf(o),0);
     const j=await rpc("owner_set_paid",{p_pass:api.pass,p_code:o.code,p_paid:!on,p_amt:bal});
@@ -838,6 +848,7 @@ document.addEventListener("click",async e=>{
     catch(e){say("No internet. Try again.")}
     if(b.isConnected){b.disabled=false;b.textContent="Save new passcode"}return}
   if(d.filter){filter=d.filter;renderDash();return}
+  if(d.vp){VP=d.vp;renderVis();return}
   if(d.ast!==undefined){A.st=d.ast;rAll();return}
   if(d.paid){await togglePaid(b,d.paid);return}
   if(d.release){await releaseOrder(b,d.release);return}
