@@ -211,7 +211,9 @@ function statusMsg(o) {
   const ship = o.ship_awb && !["delivered", "cancelled"].includes(o.status);
   const st = ship ? `Sent by courier${o.ship_courier ? " (" + o.ship_courier + ")" : ""}. Tracking no: ${o.ship_awb} · కొరియర్‌లో పంపించాం`
     : ({ new: "Received · మాకు అందింది", confirmed: "Accepted · ఆర్డర్ ఒప్పుకున్నాం", packed: "Packed · ప్యాక్ అయింది", delivered: "Delivered · డెలివరీ అయింది. Thank you!", cancelled: "Cancelled · క్యాన్సల్ అయింది" }[o.status] || o.status);
-  return `Hello ${o.name}, from ${ME.name}.\nYour order ${o.code}: ${st}\nTotal ${rs(o.total)}\n\nTrack your order · మీ ఆర్డర్ ఎక్కడుందో చూడండి: ${shopLink()}#track/${o.code}`;
+  const head = `Hello ${o.name}, from ${ME.name}.\nYour order ${o.code}: ${st}`;
+  if (o.status === "cancelled") return head; // cancelled: no total, no track link
+  return `${head}\nTotal ${rs(o.total)}\n\nTrack your order · మీ ఆర్డర్ ఎక్కడుందో చూడండి: ${shopLink()}#track/${o.code}`;
 }
 function shipBox(o) {
   if (o.status === "cancelled" || o.kind === "custom") return "";
