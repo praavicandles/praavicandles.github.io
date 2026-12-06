@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://detnfqaqdiptorozexpg.supabase.co; connect-src 'self' https://detnfqaqdiptorozexpg.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://detnfqaqdiptorozexpg.supabase.co; connect-src 'self' https://detnfqaqdiptorozexpg.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>window.sentryOnLoad=function(){Sentry.init({sendDefaultPii:false});Sentry.setTag("shop_id","PRAAVI");Sentry.setTag("app","site");};</script>
 <script src="https://js.sentry-cdn.com/befab0135d01512af48b32bf91b03a06.min.js" crossorigin="anonymous"></script>
 <meta charset="UTF-8">
@@ -949,8 +949,42 @@ function newOrderCode(){
   try{ crypto.getRandomValues(new Uint8Array(6)).forEach(x=>s+=abc[x%abc.length]); }catch(e){ s=String(Date.now()).slice(-6); }
   return "PC-"+s;
 }
+// Security (Phase 1): orders, custom requests and enquiries go through the "praavi-gate" server check with a
+// Cloudflare Turnstile token. GATE_ON stays false until the gate is deployed; then flip it to true.
+const GATE_ON=false;
+const TS_SITEKEY="0x4AAAAAAGiPeD1My6H261f6"; // public Turnstile site key (the secret key lives only on the server)
+const GATED={place_order:"order",place_custom:"custom",place_enquiry:"enquiry"};
+let tsLoading=null,tsWidget=null;
+function tsLoad(){
+  if(window.turnstile) return Promise.resolve(window.turnstile);
+  return tsLoading||(tsLoading=new Promise((res,rej)=>{const sc=document.createElement("script");
+    sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";sc.async=true;
+    sc.onload=()=>res(window.turnstile);sc.onerror=()=>{tsLoading=null;rej(new Error("captcha load"))};document.head.appendChild(sc);}));
+}
+async function tsToken(action){
+  // A fresh one-time token for every submit. Usually invisible; a small box shows only if Cloudflare wants a click.
+  const ts=await tsLoad();
+  let box=document.getElementById("ts-box");
+  if(!box){box=document.createElement("div");box.id="ts-box";box.style.cssText="position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9999";document.body.appendChild(box);}
+  if(tsWidget!==null){try{ts.remove(tsWidget)}catch(e){} tsWidget=null;}
+  return await new Promise(res=>{const t=setTimeout(()=>res(""),60000);
+    tsWidget=ts.render(box,{sitekey:TS_SITEKEY,action,appearance:"interaction-only",
+      callback:tok=>{clearTimeout(t);res(tok)},"error-callback":()=>{clearTimeout(t);res("")}});});
+}
+async function viaGate(action,args){
+  const captcha=await tsToken(action);
+  if(!captcha) return {ok:false,err:"captcha"};
+  const ctl=window.AbortController?new AbortController():null; const t=setTimeout(()=>ctl&&ctl.abort(),20000);
+  try{
+    const r=await fetch(SUPABASE_URL+"/functions/v1/praavi-gate",{method:"POST",headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({action,args,captcha}),signal:ctl?ctl.signal:undefined});
+    const j=await r.json().catch(()=>null);
+    if(j&&j.ok!==undefined) return j;          // includes captcha / busy answers
+    throw new Error("http "+r.status);
+  } finally { clearTimeout(t); }
+}
 async function saveToApp(fn,args){
   // Waits for the database. Returns its answer, or throws when the internet or server fails.
+  if(GATE_ON&&GATED[fn]) return viaGate(GATED[fn],args);
   const ctl=window.AbortController?new AbortController():null; const t=setTimeout(()=>ctl&&ctl.abort(),15000);
   try{
     const r=await fetch(SUPABASE_URL+"/rest/v1/rpc/"+fn,{method:"POST",headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify(args),signal:ctl?ctl.signal:undefined});
@@ -1062,6 +1096,7 @@ async function checkout(){
     if(j.err==="coupon"){ keepAddr(); COUPON=null; renderCart(); say(cpnWhy(j)+" We removed the coupon. Please tap Place order again."); return; }
     if(j.err==="details"){ keepAddr(); renderCart(); goFix(); const e=$("#oerr"); if(e) e.textContent="Please check your name, mobile number and full address."; return; }
     if(j.err==="busy"){ err.textContent="We are getting many orders right now. Please wait a few minutes and try again."; return; }
+    if(j.err==="captcha"){ err.textContent="The security check did not finish. Please tap Place order again."; return; }
     err.textContent="We could not save your order. Please try again."; return;
   }
   const items=Array.isArray(j.items)&&j.items.length?j.items:lines.map(({p,q})=>({name:p.name,qty:q,price:p.price}));

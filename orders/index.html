@@ -535,7 +535,15 @@ async function rpc(fn,args){
   if(!r.ok)throw{code:"http",status:r.status};
   return r.json();
 }
-const ERR={bad:"Passcode తప్పు.",expired:"Login time అయిపోయింది. Passcode మళ్ళీ type చేయండి.",locked:"చాలా సార్లు తప్పు passcode వచ్చింది. 10 నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి."};
+const ERR={bad:"Passcode తప్పు.",expired:"Login time అయిపోయింది. Passcode మళ్ళీ type చేయండి.",locked:"చాలా సార్లు తప్పు passcode వచ్చింది. 10 నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి.",slow:"చాలా సార్లు తప్పు passcode వచ్చింది. కొన్ని సెకన్లు ఆగి మళ్ళీ ప్రయత్నించండి."};
+// Security (Phase 1): login goes through the "praavi-gate" server check (per-IP limits). GATE_ON stays false until it is deployed.
+const GATE_ON=false;
+async function ownerLogin(p){
+  if(!GATE_ON) return rpc("owner_login",{p_pass:p});
+  const r=await fetch(SUPABASE_URL+"/functions/v1/praavi-gate",{method:"POST",headers:{"Content-Type":"application/json",apikey:SUPABASE_KEY,Authorization:"Bearer "+SUPABASE_KEY},body:JSON.stringify({action:"login",args:{p_pass:p}})});
+  const j=await r.json().catch(()=>null); if(j&&j.ok!==undefined) return j;
+  throw{code:"http",status:r.status};
+}
 const newCode=()=>"PC-W"+String(Date.now()).slice(-6);
 async function load(){
   if(api.busy)return;api.busy=true;
@@ -554,8 +562,8 @@ async function login(){
   if(!p){er.textContent="Passcode type చేయండి.";er.hidden=false;return}
   const btn=$("#l-btn");btn.disabled=true;btn.textContent="చూస్తోంది…";
   try{
-    const s=await rpc("owner_login",{p_pass:p});
-    if(!s.ok){er.textContent=ERR[s.err]||"Error";er.hidden=false;btn.disabled=false;btn.textContent="Open";return}
+    const s=await ownerLogin(p);
+    if(!s.ok){er.textContent=s.err==="slow"&&s.wait?ERR.slow.replace("కొన్ని",String(s.wait)):(ERR[s.err]||"Error");er.hidden=false;btn.disabled=false;btn.textContent="Open";return}
     $("#pass").value="";
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
