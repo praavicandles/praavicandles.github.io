@@ -591,6 +591,13 @@ async function saveOrder(o){
 }
 // Courier + tracking number: the customer sees it on the website's Track page (phone + Order ID).
 const TRACK_URL="https://praavicandles.github.io/#track/";
+// WhatsApp message to the customer with the order's current status and the Track link (owner presses Send in WhatsApp).
+function statusMsg(o){
+  const ship=o.ship_awb&&o.status!=="delivered"&&o.status!=="cancelled";
+  const st=ship?`Courier లో పంపించాం (Shipped)${o.ship_courier?" · "+o.ship_courier:""} · Tracking no: ${o.ship_awb}`
+    :{new:"మాకు అందింది (Received)",making:"Accept చేశాం, తయారవుతోంది (Accepted, being made)",ready:"Ready అయింది, త్వరలో పంపిస్తాం (Ready)",delivered:"Delivered అయింది (Delivered). ధన్యవాదాలు!",cancelled:"Cancel అయింది (Cancelled)"}[o.status]||o.status;
+  return `నమస్తే ${o.name||""}, Praavi Candles నుంచి.\nమీ order ${o.code}: ${st}\nమొత్తం ${rs(o.total)}\n\nమీ order ఎక్కడుందో ఇక్కడ చూడండి (Track your order): ${TRACK_URL}${o.code}`;
+}
 function shipBox(o,ph){
   if(o.kind==="custom"||o.status==="cancelled"||o.held) return "";
   const k=esc(o.code), aw=o.ship_awb||"", cr=o.ship_courier||"Delhivery";
@@ -672,7 +679,6 @@ function renderDash(){
 function orderCard(o){
   const st=STATUS[o.status]||STATUS.new, id=esc(o._id||o.code);
   const ph=String(o.phone||"").replace(/\D/g,"");
-  const readyMsg=`నమస్తే ${o.name||""}, మీ Praavi Candles order ${o.code} Ready అయింది. మొత్తం ${rs(o.total)}. ధన్యవాదాలు!`;
   return `<article class="order s-${esc(o.status)}">
    <div class="o-top"><span class="who">${esc(o.name||"కస్టమర్")}<small>${esc(o.code||"")}</small></span>${o.sample?'<span class="pill p-sample">Sample</span>':""}${o.kind==="custom"?'<span class="pill p-making">Custom request</span>':""}<span class="pill p-${esc(o.status)}">${esc(st.te)}</span></div>
    <div class="o-meta"><span>${esc(ago(+o.createdAt||Date.now()))}</span>${ph?`<span>📞 ${esc(ph)}</span>`:""}${o.addr?`<span>${esc(o.addr)}</span>`:""}<span>${o.source==="whatsapp"?"WhatsApp నుంచి":o.source==="website"?"Website నుంచి":"Catalog నుంచి"}</span></div>
@@ -683,7 +689,7 @@ function orderCard(o){
    ${shipBox(o,ph)}
    <div class="o-foot"><span class="tot">${rs(o.total)}</span>${paidBtn(o)}${acctBtns(o)}
     ${o.status==="new"?`<button class="act ok" type="button" data-accept="${id}">✓ Accept</button><button class="act no" type="button" data-reject="${id}">✕ Reject</button>`:st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
-    ${o.status==="ready"&&ph.length>=10?`<a class="act wa" href="${waLink("91"+ph.slice(-10),readyMsg)}" target="_blank" rel="noopener">Ready msg</a>`:""}
+    ${ph.length>=10&&!o.held?`<a class="act wa" href="${waLink("91"+ph.slice(-10),statusMsg(o))}" target="_blank" rel="noopener">📲 Status పంపు</a>`:""}
     ${o.status==="making"?`<button class="act link" type="button" data-cancel="${id}">Cancel</button>`:""}
     <button class="act link" type="button" data-del="${id}">Delete</button>
    </div></article>`;
