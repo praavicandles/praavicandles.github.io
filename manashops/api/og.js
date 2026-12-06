@@ -96,6 +96,7 @@ export async function GET(request) {
     px = o;
   }
   const body = jpeg.encode({ data: px, width: png.width, height: png.height }, 84).data;
+  if (url.searchParams.get("b64")) return new Response(Buffer.from(body).toString("base64") + "|" + photos.length + "|" + !!logo);
   return new Response(body, {
     headers: {
       "Content-Type": "image/jpeg",
