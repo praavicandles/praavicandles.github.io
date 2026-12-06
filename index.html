@@ -961,7 +961,21 @@ function tsLoad(){
     sc.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";sc.async=true;
     sc.onload=()=>res(window.turnstile);sc.onerror=()=>{tsLoading=null;rej(new Error("captcha load"))};document.head.appendChild(sc);}));
 }
+// Speed: get the one-time token in the background while the customer fills the form, so "Place Order" does not wait.
+// A token lives 5 minutes and works once; we use one only if it is under 4 minutes old, else we get a fresh one.
+let tsPre=null,gateWarm=false;
+function tsWarm(action){
+  if(!GATE_ON) return;
+  if(!gateWarm){ gateWarm=true; fetch(SUPABASE_URL+"/functions/v1/praavi-gate",{method:"POST",headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},body:'{"action":"whoami"}'}).catch(()=>{}); }
+  if(tsPre&&tsPre.action===action&&Date.now()-tsPre.at<240000) return;
+  const at=Date.now(), p=tsMake(action).catch(()=>"");
+  tsPre={action,at,p}; p.then(t=>{ if(!t&&tsPre&&tsPre.at===at) tsPre=null; });
+}
 async function tsToken(action){
+  if(tsPre&&tsPre.action===action&&Date.now()-tsPre.at<240000){ const p=tsPre.p; tsPre=null; const t=await p; if(t) return t; }
+  tsPre=null; return tsMake(action);
+}
+async function tsMake(action){
   // A fresh one-time token for every submit. Usually invisible; a small box shows only if Cloudflare wants a click.
   const ts=await tsLoad();
   let box=document.getElementById("ts-box");
@@ -1057,7 +1071,7 @@ function payGate(mark){
   ["oname","ophone","oaddr","ocity","opin"].forEach(id=>{ const el=$("#"+id); if(el) el.classList.toggle("bad",gateTried&&bad.some(b=>b[0]===id)); });
   $("#paybox").hidden=bad.length>0; $("#paylock").hidden=!bad.length;
   $("#paymiss").innerHTML=bad.map(b=>`<li>${esc(b[1])}</li>`).join("");
-  if(!bad.length) keepAddr();
+  if(!bad.length){ keepAddr(); tsWarm("order"); }
   return !bad.length;
 }
 function goFix(){ payGate(true); const b=detailProblems(readDetails())[0]; const el=b&&$("#"+b[0]); if(el){ el.scrollIntoView({block:"center",behavior:"smooth"}); setTimeout(()=>el.focus({preventScroll:true}),250); } }
@@ -1193,6 +1207,7 @@ function openBulk(e){ if(e) e.preventDefault(); const a=store.get("pc_addr",{});
   </form>`;
   $("#sheet").classList.add("show"); $("#scrim").classList.add("show");
   $("#bqf").addEventListener("submit",sendBulk);
+  tsWarm("enquiry");
 }
 function bqAdd(t){ const s=$("#bq-s"); s.value=(s.value.trim()?s.value.trim()+", ":"")+t+": "; s.focus(); }
 async function sendBulk(e){
@@ -1222,6 +1237,7 @@ async function sendBulk(e){
 
 /* ---------- custom order form ---------- */
 let pendingCustom=null;
+$("#cform").addEventListener("focusin",()=>tsWarm("custom"));
 $("#cform").addEventListener("submit",async e=>{
   e.preventDefault();
   const g=id=>$("#"+id).value.trim();
