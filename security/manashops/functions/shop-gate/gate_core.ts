@@ -99,7 +99,10 @@ export function turnstileVerifier(secret: string | undefined, hostnames: string[
       const r = await fetchFn("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form, signal: ctl.signal });
       if (!r.ok) return { ok: false, reason: "unavailable" };
       const j = await r.json() as { success?: boolean; action?: string; hostname?: string; "error-codes"?: string[] };
-      if (!j.success) return { ok: false, reason: (j["error-codes"] || []).includes("timeout-or-duplicate") ? "reused" : "invalid" };
+      const codes = j["error-codes"] || [];
+      // A wrong or missing secret is a server setup problem, not the visitor's fault: answer 503 so it shows up at once.
+      if (codes.includes("invalid-input-secret") || codes.includes("missing-input-secret")) return { ok: false, reason: "unavailable" };
+      if (!j.success) return { ok: false, reason: codes.includes("timeout-or-duplicate") ? "reused" : "invalid" };
       if (j.action && j.action !== action) return { ok: false, reason: "action" };
       if (hostnames.length && j.hostname && !hostnames.includes(j.hostname)) return { ok: false, reason: "hostname" };
       return { ok: true };
