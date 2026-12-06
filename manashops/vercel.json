@@ -5,6 +5,28 @@
       "source": "/",
       "has": [
         {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot|Iframely|Embedly|vkShare).*"
+        }
+      ],
+      "destination": "/api/share"
+    },
+    {
+      "source": "/:slug((?!app$|admin$|bill$|privacy$|home$|shop$|api$)[a-z0-9-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot|Iframely|Embedly|vkShare).*"
+        }
+      ],
+      "destination": "/api/share?s=:slug"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
           "type": "host",
           "value": "riyasbangles-studio.vercel.app"
         }
@@ -87,5 +109,14 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/og.js": {
+      "maxDuration": 20,
+      "includeFiles": "{api/fonts/**,node_modules/harfbuzzjs/hb.wasm,node_modules/@vercel/og/dist/*.wasm,node_modules/@vercel/og/dist/*.ttf}"
+    },
+    "api/share.js": {
+      "maxDuration": 10
+    }
+  }
 }

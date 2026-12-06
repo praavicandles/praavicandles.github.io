@@ -1,0 +1,11 @@
+{
+  "name": "manashops",
+  "private": true,
+  "type": "module",
+  "description": "Mana Shops site. Static pages plus /api/share and /api/og for WhatsApp link previews.",
+  "dependencies": {
+    "@vercel/og": "1.0.3",
+    "fast-png": "8.0.0",
+    "jpeg-js": "0.4.4"
+  }
+}
