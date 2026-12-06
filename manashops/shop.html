@@ -298,6 +298,10 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 const HOSTS = { "riyasbangles-studio.vercel.app": "riya-bangles-studio", "riyabangles-studio.vercel.app": "riya-bangles-studio", "riyasbanglesstudio.vercel.app": "riya-bangles-studio", "riyas-bangles-studio-manashops.vercel.app": "riya-bangles-studio", "riyas-bangles-studio.vercel.app": "riya-bangles-studio" }; // shop's own free address -> shop link
 const SLUG = (new URLSearchParams(location.search).get("s") || location.pathname.split("/").filter(Boolean)[0] || HOSTS[location.hostname] || "").toLowerCase();
 let SHOP = null, P = [], CATS = [], CPNS = [], F = { cat: "All", q: "" }, STEP = "cart", COUPON = null, PAY = "cod";
+// Visitor counting for the shop owner (free): a random id kept on this browser, no name, number or IP.
+const VSID = (() => { try { let v = localStorage.getItem("ms_vsid"); if (!v || !/^[a-z0-9]{16,40}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join("") + Date.now().toString(36); localStorage.setItem("ms_vsid", v); } return v; } catch (e) { return ""; } })();
+function visit(kind) { if (VSID && SLUG) rpc("shop_track_visit", { p_slug: SLUG, p_sid: VSID, p_kind: kind }, 1).catch(() => {}); }
+document.addEventListener("click", e => { if (e.target.closest && e.target.closest('a[href*="wa.me"],a[href*="api.whatsapp.com"]')) visit("wa"); }, true);
 const CK = "cart_" + SLUG, OK = "ordercode_" + SLUG, AK = "addr2_" + SLUG, HK = "held_" + SLUG;
 let cart = JSON.parse(localStorage.getItem(CK) || "[]");
 const byId = id => P.find(p => p.id === +id);
@@ -535,7 +539,7 @@ function doneScreen(o, open) {
     <a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">Send order on WhatsApp</a><br><br><button class="btn o" onclick="openTrack('${esc(o.code)}')">Track your order · ఆర్డర్ ట్రాక్</button>
     <p class="nt">Keep your Order ID. Type it with your mobile number in <b>Track order</b> to see where your order is.</p><button class="btn o" onclick="closeAll()">Continue shopping</button></div>`;
   openSheet("cart");
-  localStorage.setItem("trk_" + SLUG, JSON.stringify({ code: o.code, phone: o.phone }));
+  localStorage.setItem("trk_" + SLUG, JSON.stringify({ code: o.code, phone: o.phone })); visit("order");
   if (open) window.open(wa(msg), "_blank");
 }
 function drawPend() {
@@ -667,7 +671,7 @@ async function load(quiet) {
   if (!d || (!d.ok && d.err !== "missing")) { if (!quiet) screen("📶", "Can't load the shop", "Please check your internet and refresh the page."); return; }
   if (!d.ok) return screen("🛍️", "Shop not found", "Please check the link you were sent.");
   if (d.paused) { document.title = d.shop.name; return screen("⏸️", d.shop.name, "This shop is temporarily unavailable. Please check back soon."); }
-  $("#state").innerHTML = ""; $("#site").hidden = false; applyShop(d);
+  $("#state").innerHTML = ""; $("#site").hidden = false; applyShop(d); if (!quiet) visit("view");
 }
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeAll(); });
 load();
