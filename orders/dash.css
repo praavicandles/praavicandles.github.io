@@ -131,3 +131,39 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
   .dx-live.on::before{animation:none}
 }
 .login h1{color:var(--dx-gold)}
+
+/* 12. Cream theme (Dinesh, Dec 6): warm cream page, white cards, plum header with the round logo,
+   purple buttons, candle-gold accents. Colours taken from the Praavi logo (plum, gold, pink). */
+:root[data-theme="cream"]{
+  --dx-brand:#7A1F3D; --dx-gold:#A87412; --dx-rose:#B83F72; --dx-leaf:#1F7A4D; --dx-ember:#C0581E;
+  --bg:#FBF6EE; --surface:#FFFFFF; --surface-2:#F5ECDF; --line:#EADFCF;
+  --fg:#2A1822; --muted:#6E6068;
+  --brand:#3B1530; --brand-ink:#FBEFD9;
+  --accent:#6B2FA8; --accent-ink:#FFFFFF; --amber:#A87412;
+  --wa:#1FA855; --wa-ink:#FFFFFF;
+  --shadow:0 1px 2px rgba(90,60,20,.06),0 6px 18px rgba(90,60,20,.07);
+  color-scheme:light;
+}
+:root[data-theme="cream"] header{background:var(--brand);border-bottom:2px solid #C9A04A}
+:root[data-theme="cream"] .logo{display:flex;align-items:center;gap:10px;color:#F3D58A}
+:root[data-theme="cream"] .logo .lg{width:46px;height:46px;border-radius:50%;flex:none;display:block}
+:root[data-theme="cream"] .logo small{color:#E9D9C3}
+:root[data-theme="cream"] .head .out{border-color:rgba(243,213,138,.45)!important;color:#FBEFD9!important;background:transparent}
+:root[data-theme="cream"] .primary,:root[data-theme="cream"] .act{background:var(--accent);color:#fff}
+:root[data-theme="cream"] .act.wa{background:var(--wa)}
+:root[data-theme="cream"] .act.link{background:none;color:var(--accent)}
+:root[data-theme="cream"] .act.alt{background:#F1E9FA;color:#4B1E7A}
+:root[data-theme="cream"] .ghost{background:#fff;color:var(--accent);border-color:#D9C8EE}
+:root[data-theme="cream"] .chips button[aria-pressed="true"],
+:root[data-theme="cream"] .seg button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+:root[data-theme="cream"] .savebar{background:#2A1822;color:#FBF6EE}
+:root[data-theme="cream"] .savebar .primary{background:#8B4FD0;color:#fff}
+:root[data-theme="cream"] .tog[aria-pressed="true"] i{background:var(--dx-leaf)}
+:root[data-theme="cream"] .dx-kpi{border-top-width:3px}
+:root[data-theme="cream"] .dx-kpi::after{opacity:.6}
+:root[data-theme="cream"] .dx-link{color:var(--accent)}
+:root[data-theme="cream"] .login{background:radial-gradient(110% 70% at 50% 0%,#FFF8EC 0%,var(--bg) 60%)}
+:root[data-theme="cream"] .login h1{color:var(--brand)}
+:root[data-theme="cream"] .login form{border:1px solid var(--line)}
+.login-logo{display:none}
+:root[data-theme="cream"] .login-logo{display:block;width:168px;height:168px;border-radius:50%;justify-self:center;filter:drop-shadow(0 8px 18px rgba(59,21,48,.25))}
