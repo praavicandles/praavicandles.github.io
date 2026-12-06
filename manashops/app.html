@@ -186,7 +186,7 @@ function drawOrders() {
     ${o.status === "new" ? `<div class="row" style="margin-top:10px;gap:6px"><button class="btn s" style="flex:1 1 120px;background:var(--ok);color:#fff" onclick="setStatus('${esc(o.code)}','confirmed')">✓ Accept</button><button class="btn r s" style="flex:1 1 120px" onclick="rejectOrder(this,'${esc(o.code)}')">✕ Reject</button></div>` : ""}
     <div class="row" style="margin-top:10px;gap:6px">
       <select class="i" style="flex:1 1 140px" onchange="setStatus('${esc(o.code)}',this.value)">${Object.entries(ST).map(([k, l]) => `<option value="${k}"${o.status === k ? " selected" : ""}>${l}</option>`).join("")}</select>
-      <a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.phone)}?text=${encodeURIComponent(`Hello ${o.name}, about your order ${o.code} from ${ME.name}: `)}">WhatsApp</a>
+      <a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.phone)}?text=${encodeURIComponent(statusMsg(o))}">📲 Send status</a>
       <a class="btn g s" style="flex:0 0 auto" href="tel:+91${esc(o.phone)}">Call</a>
       ${o.bill_key && o.status !== "cancelled" ? `<a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="${esc(billWa(o))}">🧾 Bill on WhatsApp</a>` : ""}
       ${o.status !== "cancelled" && bal > 0 ? `<button class="btn o s" style="flex:0 0 auto" onclick="payDlg('${esc(o.code)}')">+ Payment</button>` : ""}
@@ -195,6 +195,13 @@ function drawOrders() {
 }
 // Courier + tracking number: the customer sees it on the shop's Track page (mobile number + Order ID).
 function shopLink() { const su = (ME.settings?.site || "").trim(); return /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(su) ? su + "/" : location.origin + "/" + ME.slug; }
+// WhatsApp message to the customer: current status + Track link (owner presses Send in WhatsApp).
+function statusMsg(o) {
+  const ship = o.ship_awb && !["delivered", "cancelled"].includes(o.status);
+  const st = ship ? `Sent by courier${o.ship_courier ? " (" + o.ship_courier + ")" : ""}. Tracking no: ${o.ship_awb} · కొరియర్‌లో పంపించాం`
+    : ({ new: "Received · మాకు అందింది", confirmed: "Accepted · ఆర్డర్ ఒప్పుకున్నాం", packed: "Packed · ప్యాక్ అయింది", delivered: "Delivered · డెలివరీ అయింది. Thank you!", cancelled: "Cancelled · క్యాన్సల్ అయింది" }[o.status] || o.status);
+  return `Hello ${o.name}, from ${ME.name}.\nYour order ${o.code}: ${st}\nTotal ${rs(o.total)}\n\nTrack your order · మీ ఆర్డర్ ఎక్కడుందో చూడండి: ${shopLink()}#track/${o.code}`;
+}
 function shipBox(o) {
   if (o.status === "cancelled" || o.kind === "custom") return "";
   const k = esc(o.code), aw = o.ship_awb || "", cr = o.ship_courier || "";
