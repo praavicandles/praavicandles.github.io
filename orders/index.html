@@ -150,6 +150,11 @@ h1,h2,h3{font-family:var(--f-head);font-weight:700;line-height:1.2;margin:0;text
 .tm .q{font-weight:700;font-size:1.05rem;font-variant-numeric:tabular-nums;color:var(--st-new)}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .toolbar .chips{flex:1;min-width:0;padding:0}
+.sboxes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%;padding:12px 0 4px}
+.sbx{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:10px 12px;min-width:0;border-top:4px solid var(--line)}
+.sbx b{font-size:1.35rem;line-height:1.1;font-variant-numeric:tabular-nums;color:var(--fg)}.sbx span{font-weight:700;font-size:.85rem}.sbx small{font-size:.72rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.sbx[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}.sbx[aria-pressed="true"] b,.sbx[aria-pressed="true"] small{color:inherit}
+.sbx.b-new{border-top-color:var(--st-new,#c77d1a)}.sbx.b-making{border-top-color:var(--st-make,#7a4fb5)}.sbx.b-ready{border-top-color:var(--st-ready,#2c7a5b)}.sbx.b-delivered{border-top-color:var(--st-done)}.sbx.b-due{border-top-color:#b3261e}.sbx.b-cancelled{border-top-color:var(--st-cancel)}
 .ghost{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:8px 12px;font-size:.84rem;font-weight:600;white-space:nowrap}
 .orders{display:grid;gap:10px}
 .order{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:12px 14px;display:grid;gap:8px;border-left:5px solid var(--line);min-width:0}
@@ -426,7 +431,7 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
     <div class="cols">
       <section class="panel" aria-label="Orders">
         <div class="toolbar">
-          <div class="chips" id="filters" role="group" aria-label="Status filter"></div>
+          <div class="sboxes" id="filters" role="group" aria-label="Order status"></div>
           <button class="ghost" id="open-paste" type="button">+ WhatsApp order జోడించు</button>
         </div>
         <div class="orders" id="orders"></div>
@@ -468,7 +473,8 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
   <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg></span><h1>Total orders<small>అన్ని ఆర్డర్లు · count, sales and money received</small></h1></div>
   <div class="seg" id="all-per" role="group" aria-label="Period"></div>
   <div class="ws-bar"><input type="search" id="all-q" placeholder="Search name, phone or order no" aria-label="Search orders">
-    <select id="all-st" aria-label="Status"><option value="">All statuses</option><option value="pending">Pending (not delivered)</option><option value="due">Balance due</option><option value="new">New</option><option value="making">Making</option><option value="ready">Ready</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></div>
+</div>
+  <div class="sboxes" id="all-st" role="group" aria-label="Order status"></div>
   <div class="stats" id="all-k"></div>
   <div class="alist" id="all-list"></div>
 </div></main>
@@ -645,8 +651,9 @@ function openSheet(kind,html){sheetKind=kind;$("#sheet").className="sheet"+(kind
 function closeSheet(){$("#scrim").hidden=true;sheetKind=""}
 
 /* ===== dashboard ===== */
-let filter="open";
-const FILTERS=[["open","చేయాల్సినవి"],["new","కొత్తవి"],["making","తయారవుతోంది"],["ready","Ready"],["delivered","Delivered"],["all","అన్నీ"],["pending","UPI pending"],["enq","Enquiries"]];
+let filter="new"; // first page shows only new orders (Dinesh, Dec 6)
+// Status boxes on the Orders page: tap a box to see only those orders (each box = one status).
+const FILTERS=[["new","New","కొత్తవి"],["making","Making","తయారవుతోంది"],["ready","Ready","పంపడానికి"],["delivered","Delivered","డెలివరీ అయింది"],["due","To be paid","డబ్బు రావాలి"],["cancelled","Cancelled","రద్దు"],["pending","UPI pending","పేమెంట్ కోసం"],["enq","Enquiries","Bulk"],["all","All","అన్నీ"]];
 function renderDash(){
   const os=store.orders, live=os.filter(o=>o.status!=="cancelled");
   const open=os.filter(o=>o.status==="new"||o.status==="making");
@@ -662,8 +669,9 @@ function renderDash(){
   const tm=Object.values(agg).sort((a,b)=>b.q-a.q);
   $("#tomake").innerHTML=tm.length?tm.map(x=>`<div class="tm"><span class="th">${thumb(byId[x.id])}</span><span class="n">${esc(x.name)}</span><span class="q">× ${x.q}</span></div>`).join("")
     :`<p class="small" style="margin:0">ఇప్పుడు తయారు చేయాల్సినవి ఏమీ లేవు.</p>`;
-  $("#filters").innerHTML=FILTERS.map(([k,l])=>{const n=k==="open"?open.length:k==="all"?os.length:k==="pending"?(store.pending||[]).length:k==="enq"?(store.enq||[]).filter(e=>e.status==="new"||e.status==="contacted").length:cnt(k);return`<button type="button" data-filter="${k}" aria-pressed="${k===filter}">${l} ${n}</button>`}).join("");
-  const list=os.filter(o=>filter==="all"?true:filter==="open"?(o.status==="new"||o.status==="making"):o.status===filter);
+  const dueN=os.filter(o=>o.status!=="cancelled"&&balOf(o)>0).length;
+  $("#filters").innerHTML=FILTERS.map(([k,l,te])=>{const n=k==="all"?os.length:k==="due"?dueN:k==="pending"?(store.pending||[]).length:k==="enq"?(store.enq||[]).filter(e=>e.status==="new"||e.status==="contacted").length:cnt(k);return`<button type="button" class="sbx b-${k}" data-filter="${k}" aria-pressed="${k===filter}"><b>${n}</b><span>${l}</span><small>${te}</small></button>`}).join("");
+  const list=os.filter(o=>filter==="all"?true:filter==="due"?(o.status!=="cancelled"&&balOf(o)>0):o.status===filter);
   if(filter==="enq"){const el=store.enq||[];
     $("#orders").innerHTML=`<div class="empty" style="text-align:left"><b>Bulk order enquiries</b><span>Website లో "Bulk Orders" ద్వారా వచ్చినవి. కస్టమర్‌తో మాట్లాడి ధర ఒప్పుకున్నాక, ఒక్క candle ధర type చేసి "Convert to order" నొక్కండి. అప్పుడు అది orders లోకి వస్తుంది.</span></div>`+(el.length?el.map(enqCard).join(""):`<div class="empty">ఇంకా enquiries లేవు.</div>`);
   } else if(filter==="pending"){const pl=store.pending||[];
@@ -671,7 +679,7 @@ function renderDash(){
   } else if(!os.length){
     $("#orders").innerHTML=`<div class="empty"><b>ఇంకా orders లేవు</b><span>Website లో order వస్తే, లేదా WhatsApp order paste చేస్తే ఇక్కడ కనిపిస్తుంది.</span>
       </div>`;
-  } else if(!list.length){$("#orders").innerHTML=`<div class="empty">ఈ filter లో orders లేవు.</div>`}
+  } else if(!list.length){$("#orders").innerHTML=`<div class="empty">${filter==="new"?"కొత్త orders లేవు. వచ్చినప్పుడు ఇక్కడ కనిపిస్తాయి.":"ఈ box లో orders లేవు."}</div>`}
   else $("#orders").innerHTML=list.map(orderCard).join("");
   document.title=(open.length?"("+open.length+") ":"")+"Praavi Orders";
   $("#howto").innerHTML="మీ website (praavicandles.github.io) లో కస్టమర్ పెట్టే ప్రతి order, custom request ఇక్కడ నేరుగా వస్తుంది. App open గా ఉంటే ప్రతి 30 సెకన్లకు తనంతట అదే refresh అవుతుంది.";
@@ -718,7 +726,7 @@ async function enqConvert(b,code){const pr=parseInt(($("#eqp-"+code)||{}).value,
   if(!b.dataset.armed){b.dataset.armed="1";b.textContent=`${q} × ₹${pr} = ₹${q*pr}. మళ్ళీ నొక్కండి`;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Convert to order"}},5000);return}
   b.disabled=true;
   try{const j=await rpc("owner_convert_enquiry",{p_pass:api.pass,p_code:code,p_price:pr,p_qty:q});if(!j.ok){toast(ERR[j.err]||(j.err==="price"?"ధర సరిగా లేదు.":"Could not convert."));b.disabled=false;return}
-    toast(`${code} → Order ${j.order} ✓`);filter="open";await load()}catch(x){toast("No internet. Try again.");b.disabled=false}}
+    toast(`${code} → Order ${j.order} ✓`);filter="new";await load()}catch(x){toast("No internet. Try again.");b.disabled=false}}
 function pendCard(o){const ph=String(o.phone||"").replace(/\D/g,""),c=esc(o.code);
   return `<article class="order s-new"><div class="o-top"><span class="who">${esc(o.name||"కస్టమర్")}<small>${c}</small></span><span class="pill p-upi">UPI · waiting for payment</span></div>
    <div class="o-meta"><span>${esc(ago(+o.createdAt||Date.now()))}</span>${ph?`<span>📞 ${esc(ph)}</span>`:""}${o.addr?`<span>${esc(o.addr)}</span>`:""}</div>
@@ -732,7 +740,7 @@ async function releaseOrder(b,code){
     if(!j.ok){toast(ERR[j.err]||"Could not move. Refresh and try again.");b.disabled=false;return}
     const o=(store.pending||[]).find(x=>x.code===code);
     if(o){const k=await rpc("owner_set_paid",{p_pass:api.pass,p_code:code,p_paid:true,p_amt:+o.total||0}).catch(()=>null);}
-    toast(code+": orders లోకి వెళ్ళింది · Paid ✓");filter="open";await load()}
+    toast(code+": orders లోకి వెళ్ళింది · Paid ✓");filter="new";await load()}
   catch(e){toast("No internet. Try again.");b.disabled=false}}
 /* payment method + coupon on each order */
 function isPaid(o){return o.pay_status==="paid"||(billable(o)&&paidOf(o)>0&&Math.max(dueOf(o)-paidOf(o),0)===0)}
@@ -784,7 +792,7 @@ async function savePaste(){
   if(r.code&&store.orders.some(o=>o.code===r.code)){toast(`${r.code} ఇప్పటికే ఉంది.`);return}
   const o={code:r.code||newCode(),name:r.name||"WhatsApp కస్టమర్",phone:r.phone,addr:r.addr,note:r.note,items:r.items,total:r.items.reduce((a,i)=>a+i.price*i.qty,0),status:"new",source:"whatsapp",createdAt:Date.now()};
   try{await saveOrder(o)}catch(e){$("#p-save").disabled=false;return}
-  closeSheet();filter="open";renderDash();toast(`Order ${o.code} జోడించాం`);
+  closeSheet();filter="new";renderDash();toast(`Order ${o.code} జోడించాం`);
 }
 
 
@@ -830,6 +838,7 @@ document.addEventListener("click",async e=>{
     catch(e){say("No internet. Try again.")}
     if(b.isConnected){b.disabled=false;b.textContent="Save new passcode"}return}
   if(d.filter){filter=d.filter;renderDash();return}
+  if(d.ast!==undefined){A.st=d.ast;rAll();return}
   if(d.paid){await togglePaid(b,d.paid);return}
   if(d.release){await releaseOrder(b,d.release);return}
   if(d.enqst){await enqStatus(b,d.enqst);return}
@@ -1371,7 +1380,7 @@ function dxTop(inMon){
 function moneyRow(o){if(!billable(o))return"";const d=dueOf(o),p=paidOf(o),b=Math.max(d-p,0);
   return `<div class="o-money">${o.inv_no?`<span class="pill p-inv">${esc(o.inv_no)}</span>`:""}${d!==+o.total?`<span class="pill p-inv">Bill ${rs(d)} with GST</span>`:""}${p?`<span class="pill p-paid">Paid ${rs(p)}</span>`:""}${b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Fully paid</span>`}</div>`}
 function acctBtns(o){if(!billable(o))return"";const c=esc(o.code);
-  return `<button class="act alt" type="button" data-inv="${c}">${svg("inv")}Invoice</button><button class="act alt" type="button" data-pay="${c}">${svg("bal")}Payment</button>`}
+  return `<button class="act alt" type="button" data-pay="${c}">${svg("bal")}Payment</button>`} // Invoice only in the Invoice tab
 
 /* ---- Total orders ---- */
 const PER=[["today","Today"],["7d","7 days"],["month","This month"],["last","Last month"],["all","All time"]];
@@ -1383,12 +1392,15 @@ function arow(o){const d=new Date(+o.createdAt),st=STATUS[o.status]||STATUS.new,
   return `<article class="arow s-${esc(o.status)}"><div class="dt"><b>${d.getDate()}</b>${MON[d.getMonth()]}<small>${esc(istClock(d))}</small></div>
    <div><div class="who">${esc(o.name||"Customer")}<small>${esc(o.code)}</small></div><div class="it">${its.length?esc(its.map(i=>i.name+" ×"+i.qty).join(", ")):esc(o.note||"Custom request")}</div></div>
    <div class="r"><b>${rs(dueOf(o)||o.total)}</b><span class="pill p-${esc(o.status)}">${esc(st.te)}</span>${billable(o)?(b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Paid</span>`):""}</div>
-   ${billable(o)?`<div class="btns"><button class="act alt" type="button" data-inv="${esc(o.code)}">${svg("inv")}${o.inv_no?esc(o.inv_no):"Invoice"}</button><button class="act alt" type="button" data-pay="${esc(o.code)}">${svg("bal")}Payment</button></div>`:""}</article>`}
+   ${billable(o)?`<div class="btns"><button class="act alt" type="button" data-pay="${esc(o.code)}">${svg("bal")}Payment</button></div>`:""}</article>`}
 function rAll(){
   $("#all-per").innerHTML=PER.map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${k===A.per}">${l}</button>`).join("");
-  if(document.activeElement!==$("#all-q"))$("#all-q").value=A.q;$("#all-st").value=A.st;
+  if(document.activeElement!==$("#all-q"))$("#all-q").value=A.q;
   const q=A.q.trim().toLowerCase();
-  const L=store.orders.filter(o=>inPer(o,A.per)&&(!A.st||(A.st==="pending"?["new","making","ready"].includes(o.status):A.st==="due"?balOf(o)>0:o.status===A.st))
+  const P=store.orders.filter(o=>inPer(o,A.per)),stc=k=>k===""?P.length:k==="pending"?P.filter(o=>["new","making","ready"].includes(o.status)).length:k==="due"?P.filter(o=>o.status!=="cancelled"&&balOf(o)>0).length:P.filter(o=>o.status===k).length;
+  $("#all-st").innerHTML=[["","All","అన్నీ"],["pending","Not delivered","పెండింగ్"],["new","New","కొత్తవి"],["making","Making","తయారవుతోంది"],["ready","Ready","పంపడానికి"],["delivered","Delivered","డెలివరీ"],["due","To be paid","డబ్బు రావాలి"],["cancelled","Cancelled","రద్దు"]]
+    .map(([k,l,te])=>`<button type="button" class="sbx b-${k||"all"}" data-ast="${k}" aria-pressed="${k===A.st}"><b>${stc(k)}</b><span>${l}</span><small>${te}</small></button>`).join("");
+  const L=store.orders.filter(o=>inPer(o,A.per)&&(!A.st||(A.st==="pending"?["new","making","ready"].includes(o.status):A.st==="due"?(o.status!=="cancelled"&&balOf(o)>0):o.status===A.st))
     &&(!q||((o.name||"")+" "+(o.phone||"")+" "+o.code+" "+(o.inv_no||"")).toLowerCase().includes(q)));
   const live=L.filter(o=>o.status!=="cancelled");
   const pcs=live.reduce((a,o)=>a+(o.items||[]).reduce((s,i)=>s+(+i.qty||0),0),0);
