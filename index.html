@@ -951,7 +951,7 @@ function newOrderCode(){
 }
 // Security (Phase 1): orders, custom requests and enquiries go through the "praavi-gate" server check with a
 // Cloudflare Turnstile token. GATE_ON stays false until the gate is deployed; then flip it to true.
-const GATE_ON=false;
+const GATE_ON=true;
 const TS_SITEKEY="0x4AAAAAAGiPeD1My6H261f6"; // public Turnstile site key (the secret key lives only on the server)
 const GATED={place_order:"order",place_custom:"custom",place_enquiry:"enquiry"};
 let tsLoading=null,tsWidget=null;
