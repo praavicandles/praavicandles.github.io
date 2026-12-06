@@ -614,7 +614,9 @@ function statusMsg(o){
     :{new:"మాకు అందింది (Received)",making:"Accept చేశాం, తయారవుతోంది (Accepted, being made)",ready:"Ready అయింది, త్వరలో పంపిస్తాం (Ready)",delivered:"Delivered అయింది (Delivered). ధన్యవాదాలు!",cancelled:"Cancel అయింది (Cancelled)"}[o.status]||o.status;
   const head=`నమస్తే ${o.name||""}, Praavi Candles నుంచి.\nమీ order ${o.code}: ${st}`;
   if(o.status==="cancelled")return head; // cancelled: no total, no track link
-  return `${head}\nమొత్తం ${rs(o.total)}\n\nమీ order ఎక్కడుందో ఇక్కడ చూడండి (Track your order): ${TRACK_URL}${o.code}`;
+  const bal=balOf(o); // still to pay (COD or balance): add the UPI pay link with QR for that amount
+  const pay=bal>0?`\nబాకీ (Balance): ${rs(bal)}\nUPI తో పే చేయండి (Pay by UPI, QR): https://praavicandles.github.io/#pay/${bal}/${o.code}`:"";
+  return `${head}\nమొత్తం ${rs(o.total)}${pay}\n\nమీ order ఎక్కడుందో ఇక్కడ చూడండి (Track your order): ${TRACK_URL}${o.code}`;
 }
 function shipBox(o,ph){
   if(o.kind==="custom"||o.status==="cancelled"||o.held) return "";
