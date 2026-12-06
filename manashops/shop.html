@@ -440,6 +440,7 @@ function drawCart() {
     <p class="nt" style="text-align:center">Your order is saved first. Then WhatsApp opens so the shop can confirm it and share the delivery charges.</p>
     <button type="button" class="btn o" style="width:100%;margin-top:4px" onclick="STEP='cart';drawCart()">← Back to cart</button>
   </form>`;
+  tsWarm("order");
 }
 async function applyCoupon() {
   const code = $("#cpin").value.trim().toUpperCase().replace(/\s/g, ""); if (!code) { COUPON = null; return drawCart(); }
@@ -536,7 +537,7 @@ function openBulk() {
     <div class="two"><div><label for="bq">How many?</label><input id="bq" placeholder="e.g. 50 sets"></div><div><label for="bw">Needed by</label><input id="bw" type="date"></div></div>
     <label for="bpl">Your town</label><input id="bpl" value="${esc(a.t || "")}">
     <div class="err" id="berr"></div><button class="btn" id="bbtn" style="width:100%;margin-top:6px">Send enquiry</button></form>`;
-  openSheet("bulk");
+  openSheet("bulk");  tsWarm("enquiry");
 }
 async function sendBulk() {
   const v = id => $("#" + id).value.trim(), e = $("#berr"); e.textContent = "";

@@ -31,7 +31,21 @@ function tsLoad() {
     document.head.appendChild(sc);
   }));
 }
+// Speed: get the one-time token in the background while the customer is on the form, so "Place Order" does not wait.
+// A token lives 5 minutes and works once; we use one only if it is under 4 minutes old, else we get a fresh one.
+let tsPre = null, gateWarm = false;
+function tsWarm(action) {
+  if (!GATE_ON) return;
+  if (!gateWarm) { gateWarm = true; fetch(`${SB_URL}/functions/v1/shop-gate`, { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: '{"action":"whoami"}' }).catch(() => {}); }
+  if (tsPre && tsPre.action === action && Date.now() - tsPre.at < 240000) return;
+  const at = Date.now(), p = tsMake(action).catch(() => "");
+  tsPre = { action, at, p }; p.then(t => { if (!t && tsPre && tsPre.at === at) tsPre = null; });
+}
 async function tsToken(action) {
+  if (tsPre && tsPre.action === action && Date.now() - tsPre.at < 240000) { const p = tsPre.p; tsPre = null; const t = await p; if (t) return t; }
+  tsPre = null; return tsMake(action);
+}
+async function tsMake(action) {
   // A fresh one-time token for every try. Usually invisible; a small box shows only if Cloudflare wants a click.
   const ts = await tsLoad();
   let box = document.getElementById("ts-box");
