@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#1f2937">
 <title>Shops Admin</title>
 <link rel="icon" href="/icon.svg">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&family=Noto+Sans+Telugu:wght@600&display=swap">
 <link rel="stylesheet" href="/app.css">
 <style>
 :root{--b:#1f2937}
@@ -19,6 +19,14 @@
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .swl{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--mu)}
 .paused{opacity:.75}
+.sec{margin:18px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--b);border-top:1px solid #eee;padding-top:12px}
+.pic.add{display:grid;place-items:center;border:1.5px dashed #c9bfc4;color:var(--mu);font-weight:600;font-size:13px;background:#faf8f9}
+.thg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0}
+.th{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1.5px solid #e5e0e2;border-radius:12px;background:#fff;font-weight:600;font-size:14px}
+.th.on{border-color:var(--b);box-shadow:0 0 0 2px #1f293722}
+.sw2{width:22px;height:22px;border-radius:50%;flex:0 0 auto;box-shadow:inset 0 0 0 1px #0002}
+.lk{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #f0ecee}.lk div{flex:1;min-width:0}.lk small{display:block;color:var(--mu);font-size:12px}.lk b{display:block;font-size:14px;word-break:break-all}
+
 </style>
 </head>
 <body>
@@ -84,7 +92,7 @@ function draw() {
       <div class="meta"><span>📱 ${esc(s.whatsapp)}</span>${s.owner_name ? `<span>👤 ${esc(s.owner_name)}</span>` : ""}<span>🏷️ ${esc(s.kind)}</span><span>${until(s)}</span></div>
       <div class="meta"><span>${s.n_products} of ${s.max_products || 50} items</span><span>${s.n_orders_30} orders · ${rs(s.sales_30)} in 30 days</span>${s.last_order ? `<span>Last order ${fmtDate(s.last_order)}</span>` : ""}${s.has_pass ? "" : `<b style="color:var(--amber)">No passcode yet</b>`}</div>
       ${s.notes ? `<div class="mu" style="margin-top:4px">📝 ${esc(s.notes)}</div>` : ""}
-      <div class="acts"><a class="btn o s" href="/${esc(s.slug)}" target="_blank" rel="noopener">Website</a><button class="btn g s" onclick="edit(${s.id})">Edit</button><button class="btn g s" onclick="pwDlg(${s.id})">${s.has_pass ? "Reset passcode" : "Set passcode"}</button><a class="btn wa s" target="_blank" rel="noopener" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent(`Hello ${s.owner_name || s.name}, your shop website: ${location.origin}/${s.slug}\nOrders app: ${location.origin}/app\nShop ID: ${s.code}`)}">WhatsApp owner</a></div></div>
+      <div class="acts"><a class="btn o s" href="/${esc(s.slug)}" target="_blank" rel="noopener">Website</a><button class="btn s" onclick="linksDlg(${s.id})">Links</button><button class="btn g s" onclick="edit(${s.id})">Edit</button><button class="btn g s" onclick="pwDlg(${s.id})">${s.has_pass ? "Reset passcode" : "Set passcode"}</button><a class="btn wa s" target="_blank" rel="noopener" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent(linkText(s))}">WhatsApp owner</a></div></div>
     <label class="swl"><span class="sw"><input type="checkbox" ${s.active ? "checked" : ""} onchange="toggle(${s.id},this.checked,this)"><span></span></span>${s.active ? "Active" : "Paused"}</label></div>`).join("") : `<div class="empty">${SHOPS.length ? "No shop matches." : "No shops yet. Tap “New shop”."}</div>`;
 }
 async function toggle(id, on, el) {
@@ -94,34 +102,143 @@ async function toggle(id, on, el) {
 }
 function dlg(h) { $("#dlg").innerHTML = h; $("#dlgwrap").hidden = false; } function closeDlg() { $("#dlgwrap").hidden = true; }
 const slugify = t => t.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+function planUI() { $("#w_demo").hidden = $("#f_plan").value !== "demo"; const n = SHOPS.filter(x => x.plan === "demo").length; if ($("#f_plan").value === "demo" && n >= 5) $("#ferr").textContent = `You already have ${n} free demos.`; }
+// ---- New shop / edit shop form (look, payments, photos) ----
+const THEME_LIST = [["classic", "Classic", null, "#ffffff"], ["royal", "Royal", "#7a1128", "#c9a24c"], ["mint", "Mint", "#0f766e", "#f4b860"], ["marigold", "Marigold", "#c2410c", "#facc15"], ["midnight", "Midnight", "#0b0b10", "#d4a84f"], ["lotus", "Lotus", "#be185d", "#f9a8d4"]];
+const OGBG = { classic: null, royal: ["#4b0816", "#7a1128", "#ead39a"], mint: ["#0b4f4a", "#0f766e", "#f4b860"], marigold: ["#7c2d12", "#c2410c", "#facc15"], midnight: ["#0b0b10", "#24242e", "#d4a84f"], lotus: ["#831843", "#be185d", "#f9a8d4"] };
+const APK_URL = "https://github.com/praavicandles/praavicandles.github.io/releases/download/shop-app/manashops-orders.apk";
+let FS = null, JUSTPASS = {};
 function edit(id) {
-  const s = SHOPS.find(x => x.id === id) || { name: "", slug: "", whatsapp: "", owner_name: "", kind: "Bangles", plan: SHOPS.filter(x => x.plan === "demo").length < 5 ? "demo" : "paid", fee: 0, demo_until: "", paid_until: "", notes: "" };
+  const s = SHOPS.find(x => x.id === id) || { name: "", slug: "", whatsapp: "", owner_name: "", kind: "Bangles", plan: SHOPS.filter(x => x.plan === "demo").length < 5 ? "demo" : "paid", fee: 0, demo_until: "", paid_until: "", notes: "", settings: {} };
+  const st = s.settings || {};
+  FS = { id: id || 0, logo: st.logo || "", photos: (st.photos || []).slice(0, 4), theme: st.theme || "classic", busy: 0 };
   dlg(`<div class="dh"><b>${id ? "Edit " + esc(s.code) : "New shop"}</b><button class="x" onclick="closeDlg()">×</button></div>
+  <h4 class="sec">1. Shop</h4>
   <label class="l">Shop name *</label><input class="i" id="f_name" maxlength="60" value="${esc(s.name)}" oninput="if(!${!!id}&&!$('#f_slug').dataset.t)$('#f_slug').value=slugify(this.value)">
   <label class="l">Website link *</label><div class="row" style="gap:4px;align-items:center"><span class="mu" style="flex:0 0 auto">${location.host}/</span><input class="i" id="f_slug" maxlength="40" value="${esc(s.slug)}" oninput="this.dataset.t=1;this.value=this.value.toLowerCase().replace(/[^a-z0-9-]/g,'')"></div>
   <div class="row"><div><label class="l">WhatsApp number (orders go here) *</label><input class="i" id="f_wa" inputmode="numeric" maxlength="13" value="${esc(s.whatsapp)}"></div><div><label class="l">Owner name</label><input class="i" id="f_owner" maxlength="60" value="${esc(s.owner_name)}"></div></div>
-  <div class="row"><div><label class="l">Type of shop</label><input class="i" id="f_kind" maxlength="30" list="kinds" value="${esc(s.kind)}"><datalist id="kinds"><option value="Bangles"><option value="Clothes"><option value="Kirana"><option value="Sweets"><option value="Gifts"><option value="Mobile accessories"></datalist></div>
-  <div><label class="l">Plan</label><select class="i" id="f_plan" onchange="planUI()"><option value="demo"${s.plan === "demo" ? " selected" : ""}>Free demo</option><option value="paid"${s.plan === "paid" ? " selected" : ""}>Paid</option><option value="due"${s.plan === "due" ? " selected" : ""}>Fee due</option><option value="free"${s.plan === "free" ? " selected" : ""}>Free (no fee ever)</option></select></div></div>
-  <div class="row"><div id="w_demo"><label class="l">Demo ends</label><input class="i" type="date" id="f_demo" value="${esc(s.demo_until || "")}"><div class="hint">Empty = 30 days from today</div></div>
-  <div><label class="l">Monthly fee (₹)</label><input class="i" id="f_fee" inputmode="numeric" value="${s.fee || ""}"></div><div><label class="l">Paid till</label><input class="i" type="date" id="f_paid" value="${esc(s.paid_until || "")}"></div></div>
+  <label class="l">Type of shop</label><input class="i" id="f_kind" maxlength="30" list="kinds" value="${esc(s.kind)}"><datalist id="kinds"><option value="Bangles"><option value="Clothes"><option value="Kirana"><option value="Sweets"><option value="Gifts"><option value="Candles"><option value="Mobile accessories"></datalist>
+  <label class="l">Address</label><textarea class="i" id="f_addr" maxlength="200" rows="2">${esc(st.address || "")}</textarea>
+  <h4 class="sec">2. Look</h4>
+  <label class="l">Logo</label><div class="pics" id="f_logo"></div><input type="file" id="f_logofile" accept="image/*" hidden onchange="upLogo(this.files[0]);this.value=''">
+  <label class="l">Shop photos (up to 4, the shop's own photos)</label><div class="pics" id="f_pics"></div><input type="file" id="f_picfile" accept="image/*" multiple hidden onchange="upPics(this.files);this.value=''"><div class="hint" id="f_up">Used on the website banner and the WhatsApp link preview.</div>
+  <label class="l">Website design</label><div class="thg" id="f_theme"></div>
+  <div id="w_color"><label class="l">Main colour</label><input class="i" type="color" id="f_color" value="${esc(st.color || "#8e1b4a")}" style="height:44px;padding:4px"></div>
+  <label class="l">Telugu line (shows on the website and link preview)</label><input class="i" id="f_tel" maxlength="80" value="${esc(st.tel || "")}" placeholder="ఉదా: మీ చేతులకు మెరుపు">
+  <div class="row"><div><label class="l">Short line under the name</label><input class="i" id="f_tag" maxlength="80" value="${esc(st.tagline || "")}" placeholder="e.g. Bridal, glass & silk thread bangles"></div>
+  <div><label class="l">Big banner heading</label><input class="i" id="f_banner" maxlength="160" value="${esc(st.banner || "")}" placeholder="e.g. Bangles for every celebration"></div></div>
+  <h4 class="sec">3. Payments</h4>
+  <label class="l">UPI ID (empty = Cash on Delivery only)</label><input class="i" id="f_upi" maxlength="100" value="${esc(st.upi || "")}" placeholder="e.g. 9876543210@ybl" autocapitalize="off">
+  <h4 class="sec">4. Plan</h4>
+  <div class="row"><div><label class="l">Plan</label><select class="i" id="f_plan" onchange="planUI()"><option value="demo"${s.plan === "demo" ? " selected" : ""}>Free demo</option><option value="paid"${s.plan === "paid" ? " selected" : ""}>Paid</option><option value="due"${s.plan === "due" ? " selected" : ""}>Fee due</option><option value="free"${s.plan === "free" ? " selected" : ""}>Free (no fee ever)</option></select></div>
+  <div id="w_demo"><label class="l">Demo ends</label><input class="i" type="date" id="f_demo" value="${esc(s.demo_until || "")}"><div class="hint">Empty = 30 days from today</div></div></div>
+  <div class="row"><div><label class="l">Monthly fee (₹)</label><input class="i" id="f_fee" inputmode="numeric" value="${s.fee || ""}"></div><div><label class="l">Paid till</label><input class="i" type="date" id="f_paid" value="${esc(s.paid_until || "")}"></div></div>
   <label class="l">Item limit (products this shop can add)</label><input class="i" id="f_max" inputmode="numeric" value="${s.max_products || 50}"><div class="hint">Default 50. ${id ? `They have ${s.n_products} now.` : ""}</div>
   <label class="l">Notes (only you see this)</label><textarea class="i" id="f_notes" maxlength="500">${esc(s.notes)}</textarea>
   <div class="err" id="ferr"></div><button class="btn" style="width:100%" id="fsave" onclick="saveShop(${id || 0})">${id ? "Save" : "Create shop"}</button>`);
-  if (id) $("#f_slug").dataset.t = 1; planUI();
+  if (id) $("#f_slug").dataset.t = 1; planUI(); drawLogo(); drawPics(); drawThemes();
 }
-function planUI() { $("#w_demo").hidden = $("#f_plan").value !== "demo"; const n = SHOPS.filter(x => x.plan === "demo").length; if ($("#f_plan").value === "demo" && n >= 5) $("#ferr").textContent = `You already have ${n} free demos.`; }
+function drawThemes() {
+  $("#f_theme").innerHTML = THEME_LIST.map(([k, n, a, b]) => `<button type="button" class="th${FS.theme === k ? " on" : ""}" onclick="FS.theme='${k}';drawThemes()"><span class="sw2" style="background:${a ? `linear-gradient(135deg,${a} 60%,${b} 60%)` : "conic-gradient(#8e1b4a,#1e60c8,#1f8a3a,#c2410c,#8e1b4a)"}"></span>${n}</button>`).join("");
+  $("#w_color").hidden = FS.theme !== "classic";
+}
+function drawLogo() {
+  $("#f_logo").innerHTML = FS.logo ? `<div class="pic"><img src="${esc(FS.logo)}" alt=""><button type="button" class="rm" onclick="FS.logo='';drawLogo()">×</button></div>`
+    : `<button type="button" class="pic add" onclick="$('#f_logofile').click()">+ Logo</button>`;
+}
+function drawPics() {
+  $("#f_pics").innerHTML = FS.photos.map((u, i) => `<div class="pic"><img src="${esc(u)}" alt=""><button type="button" class="rm" onclick="FS.photos.splice(${i},1);drawPics()">×</button></div>`).join("")
+    + (FS.photos.length < 4 ? `<button type="button" class="pic add" onclick="$('#f_picfile').click()">+ Photo</button>` : "");
+}
+async function shrink(file, max, type) {
+  const bmp = await createImageBitmap(file); const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const x = c.getContext("2d"); if (type === "image/jpeg") { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); } x.drawImage(bmp, 0, 0, c.width, c.height);
+  return await new Promise(r => c.toBlob(r, type, .86));
+}
+async function upBlob(blob, type, code) {
+  const r = await fetch(SB_URL + "/functions/v1/shop-upload", { method: "POST", headers: { apikey: SB_KEY, "x-admin-token": TOK, "x-shop-code": code || "", "Content-Type": type }, body: blob }).then(x => x.json()).catch(() => null);
+  if (r?.err === "expired") { toast("Please sign in again"); throw 0; } if (!r?.ok) throw 0; return r.url;
+}
+const curCode = () => SHOPS.find(x => x.id === FS.id)?.code || "";
+async function upLogo(f) { if (!f) return; FS.busy++; $("#f_up").textContent = "Uploading logo…"; try { FS.logo = await upBlob(await shrink(f, 600, "image/png"), "image/png", curCode()); drawLogo(); $("#f_up").textContent = ""; } catch (e) { $("#f_up").textContent = "Logo did not upload. Try again."; } FS.busy--; }
+async function upPics(files) {
+  const list = [...files].slice(0, 4 - FS.photos.length); let bad = 0; FS.busy++;
+  for (let i = 0; i < list.length; i++) { $("#f_up").textContent = `Uploading ${i + 1} of ${list.length}…`; try { FS.photos.push(await upBlob(await shrink(list[i], 1400, "image/jpeg"), "image/jpeg", curCode())); drawPics(); } catch (e) { bad++; } }
+  $("#f_up").textContent = bad ? `${bad} photo(s) did not upload. Try again.` : ""; FS.busy--;
+}
 async function saveShop(id) {
+  if (FS.busy) return $("#ferr").textContent = "Wait, photos are still uploading.";
+  const sset = { address: $("#f_addr").value, theme: FS.theme, color: $("#f_color").value, tel: $("#f_tel").value, tagline: $("#f_tag").value, banner: $("#f_banner").value, upi: $("#f_upi").value.trim(), logo: FS.logo, photos: FS.photos };
   const p = { id: id || "", name: $("#f_name").value, slug: $("#f_slug").value, whatsapp: $("#f_wa").value, owner_name: $("#f_owner").value, kind: $("#f_kind").value, plan: $("#f_plan").value,
-    fee: $("#f_fee").value.replace(/\D/g, ""), demo_until: $("#f_plan").value === "demo" ? $("#f_demo").value : (SHOPS.find(x => x.id === id)?.demo_until || ""), paid_until: $("#f_paid").value, notes: $("#f_notes").value, max_products: $("#f_max").value.replace(/\D/g, "") || "50" };
-  $("#fsave").disabled = true; const r = await call("admin_save_shop", { p }); $("#fsave").disabled = false;
-  if (!r?.ok) return $("#ferr").textContent = { name: "Enter the shop name.", slug: "Website link: 3 to 40 small letters, numbers or -.", slug_taken: "That website link is already used.", whatsapp: "Enter a 10-digit WhatsApp number.", fee: "Fee must be a number.", max_products: "Item limit: a number from 1 to 10000." }[r?.err] || "Not saved. Try again.";
-  closeDlg(); await reload(); toast(id ? "Saved" : `${r.shop.code} created`); if (!id) pwDlg(r.shop.id);
+    fee: $("#f_fee").value.replace(/\D/g, ""), demo_until: $("#f_plan").value === "demo" ? $("#f_demo").value : (SHOPS.find(x => x.id === id)?.demo_until || ""), paid_until: $("#f_paid").value, notes: $("#f_notes").value, max_products: $("#f_max").value.replace(/\D/g, "") || "50", s: sset };
+  $("#fsave").disabled = true; $("#fsave").textContent = "Saving…"; $("#ferr").textContent = "";
+  const r = await call("admin_save_shop", { p });
+  if (!r?.ok) { $("#fsave").disabled = false; $("#fsave").textContent = id ? "Save" : "Create shop"; return $("#ferr").textContent = { name: "Enter the shop name.", slug: "Website link: 3 to 40 small letters, numbers or -.", slug_taken: "That website link is already used.", whatsapp: "Enter a 10-digit WhatsApp number.", upi: "UPI ID looks wrong. Example: 9876543210@ybl", fee: "Fee must be a number.", max_products: "Item limit: a number from 1 to 10000." }[r?.err] || "Not saved. Try again."; }
+  let shop = r.shop;
+  if (!id) { // new shop: give it a starting passcode the owner can change later
+    $("#fsave").textContent = "Setting passcode…"; const pw = newPass(); const q = await call("admin_set_shop_pass", { p_id: shop.id, p_new: pw }); if (q?.ok) JUSTPASS[shop.id] = pw;
+  }
+  $("#fsave").textContent = "Making WhatsApp preview…";
+  try { const og = await buildOg(shop); if (og) { const u = await upBlob(og, "image/jpeg", shop.code); const r2 = await call("admin_save_shop", { p: { ...p, id: shop.id, demo_until: shop.demo_until || "", s: { og: u } } }); if (r2?.ok) shop = r2.shop; } } catch (e) { console.warn("preview", e); }
+  await reload(); toast(id ? "Saved" : `${shop.code} created`); linksDlg(shop.id);
+}
+function newPass() { const L = "ABCDEFGHJKMNPQRSTUVWXYZ", a = new Uint32Array(8); crypto.getRandomValues(a); return [...a].map((n, i) => i < 4 ? L[n % L.length] : String(n % 10)).join(""); }
+async function loadImg(u) { const b = await fetch(u).then(r => { if (!r.ok) throw 0; return r.blob(); }); return await createImageBitmap(b); }
+function cover(x, im, X, Y, W, H, rad) {
+  x.save(); x.beginPath(); x.roundRect(X, Y, W, H, rad); x.clip();
+  const k = Math.max(W / im.width, H / im.height), w = im.width * k, h = im.height * k; x.drawImage(im, X + (W - w) / 2, Y + (H - h) / 2, w, h); x.restore();
+}
+function fitText(x, t, max, size, font) { let z = size; do { x.font = font.replace("%", z + "px"); z -= 2; } while (x.measureText(t).width > max && z > 18); return t; }
+// 1200x630 picture WhatsApp shows when the shop link is shared: shop's own photos, logo, name, Telugu line, "Tap to order"
+async function buildOg(shop) {
+  const st = shop.settings || {}, th = OGBG[st.theme] ? st.theme : "classic";
+  const [c1, c2, acc] = OGBG[th] || [shade(st.color || "#8e1b4a", -.45), st.color || "#8e1b4a", "#ffe7a3"];
+  const pics = [], logo = st.logo ? await loadImg(st.logo).catch(() => null) : null;
+  for (const u of (st.photos || []).slice(0, 3)) { const im = await loadImg(u).catch(() => null); if (im) pics.push(im); }
+  if (!pics.length && !logo) return null;
+  await Promise.all(['700 60px "Playfair Display"', '600 34px "Noto Sans Telugu"', '600 28px Inter'].map(f => document.fonts.load(f).catch(() => 0)));
+  const c = document.createElement("canvas"); c.width = 1200; c.height = 630; const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 1200, 630); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
+  x.globalAlpha = .08; x.fillStyle = acc; for (let i = 0; i < 1200; i += 28) for (let j = 0; j < 630; j += 28) { x.beginPath(); x.arc(i + 14, j + 14, 1.6, 0, 7); x.fill(); } x.globalAlpha = 1;
+  // left: photos (or the logo big)
+  if (pics.length >= 3) { cover(x, pics[0], 40, 40, 330, 550, 26); cover(x, pics[1], 386, 40, 250, 267, 22); cover(x, pics[2], 386, 323, 250, 267, 22); }
+  else if (pics.length === 2) { cover(x, pics[0], 40, 40, 300, 550, 26); cover(x, pics[1], 356, 40, 280, 550, 26); }
+  else if (pics.length === 1) cover(x, pics[0], 40, 40, 596, 550, 26);
+  else { x.fillStyle = "#ffffff18"; x.beginPath(); x.roundRect(40, 40, 596, 550, 26); x.fill(); const k = Math.min(420 / logo.width, 420 / logo.height); x.drawImage(logo, 338 - logo.width * k / 2, 315 - logo.height * k / 2, logo.width * k, logo.height * k); }
+  x.strokeStyle = acc + "aa"; x.lineWidth = 2; x.beginPath(); x.roundRect(30, 30, 616, 570, 32); x.stroke();
+  // right: logo, name, lines, button
+  let y = 70; const L = 680, W = 480;
+  if (logo && pics.length) { x.save(); x.beginPath(); x.arc(L + 54, y + 54, 54, 0, 7); x.fillStyle = "#fff"; x.fill(); x.clip(); const k = Math.max(108 / logo.width, 108 / logo.height); x.drawImage(logo, L + 54 - logo.width * k / 2, y + 54 - logo.height * k / 2, logo.width * k, logo.height * k); x.restore(); x.strokeStyle = acc; x.lineWidth = 4; x.beginPath(); x.arc(L + 54, y + 54, 56, 0, 7); x.stroke(); y += 150; } else y += 40;
+  x.fillStyle = "#fff"; x.textBaseline = "alphabetic"; const nm = shop.name; fitText(x, nm, W, 64, '700 % "Playfair Display", Georgia, serif'); x.fillText(nm, L, y); y += 56;
+  const tel = (st.tel || "ఇప్పుడే ఆర్డర్ చేయండి").trim(); x.fillStyle = acc; fitText(x, tel, W, 36, '600 % "Noto Sans Telugu", sans-serif'); x.fillText(tel, L, y); y += 46;
+  const tag = (st.tagline || shop.kind || "").trim(); if (tag) { x.fillStyle = "#ffffffcc"; fitText(x, tag, W, 26, '500 % Inter, sans-serif'); x.fillText(tag, L, y); }
+  x.fillStyle = "#25d366"; x.beginPath(); x.roundRect(L, 440, 300, 76, 38); x.fill(); x.fillStyle = "#fff"; x.font = '700 32px Inter, sans-serif'; x.textAlign = "center"; x.fillText("Tap to order", L + 150, 489); x.textAlign = "left";
+  x.fillStyle = "#ffffffb3"; x.font = '500 22px Inter, sans-serif'; x.fillText((location.host + "/" + shop.slug).slice(0, 44), L, 570);
+  return await new Promise(r => c.toBlob(r, "image/jpeg", .86));
+}
+function shade(hex, f) { const n = parseInt(hex.slice(1), 16); const ch = s => Math.max(0, Math.min(255, Math.round(((n >> s) & 255) * (1 + f)))); return "#" + [16, 8, 0].map(s => ch(s).toString(16).padStart(2, "0")).join(""); }
+function linkText(s) {
+  const site = `${location.origin}/${s.slug}`, app = `${location.origin}/app?code=${s.code}`, pw = JUSTPASS[s.id];
+  return `నమస్తే ${s.owner_name || s.name} గారు, మీ షాప్ వెబ్‌సైట్ రెడీ!\n\nమీ వెబ్‌సైట్ (కస్టమర్లకు పంపండి):\n${site}\n\nమీ ఆర్డర్స్ యాప్:\n${app}\n\nAndroid యాప్:\n${APK_URL}\n\nShop ID: ${s.code}${pw ? `\nPasscode: ${pw}\n(ఈ passcode ఎవరికీ చెప్పకండి. యాప్‌లో మార్చుకోవచ్చు.)` : ""}`;
+}
+function copy(t, msg) { navigator.clipboard?.writeText(t).then(() => toast(msg || "Copied"), () => toast("Copy failed")); }
+function linksDlg(id) {
+  const s = SHOPS.find(x => x.id === id); if (!s) return closeDlg();
+  const site = `${location.origin}/${s.slug}`, app = `${location.origin}/app?code=${s.code}`, pw = JUSTPASS[s.id];
+  const row = (h, v) => `<div class="lk"><div><small>${h}</small><b>${esc(v)}</b></div><button class="btn g s" data-v="${esc(v)}" onclick="copy(this.dataset.v)">Copy</button></div>`;
+  dlg(`<div class="dh"><b>${esc(s.name)} · ${esc(s.code)}</b><button class="x" onclick="closeDlg()">×</button></div>
+  ${s.settings?.og ? `<img src="${esc(s.settings.og)}" alt="WhatsApp preview" style="width:100%;border-radius:12px;margin-bottom:10px">` : ""}
+  ${row("Website (for customers)", site)}${row("Owner Orders app", app)}${row("Owner Android app", APK_URL)}${row("Shop ID", s.code)}${pw ? row("Starting passcode", pw) : `<p class="hint">Passcode: ${s.has_pass ? "already set. Use “Reset passcode” to make a new one." : "not set yet."}</p>`}
+  <a class="btn wa" style="width:100%;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent(linkText(s))}">WhatsApp లో పంపు</a>
+  <button class="btn g" style="width:100%;margin-top:8px" onclick='copy(linkText(SHOPS.find(x=>x.id===${s.id})),"All links copied")'>అన్నీ Copy</button>
+  <a class="btn o" style="width:100%;margin-top:8px" href="/${esc(s.slug)}" target="_blank" rel="noopener">Website చూడండి</a>`);
 }
 function pwDlg(id) { const s = SHOPS.find(x => x.id === id); dlg(`<div class="dh"><b>Passcode for ${esc(s.name)}</b><button class="x" onclick="closeDlg()">×</button></div>
   <p class="mu">The shop owner signs in at <b>${location.host}/app</b> with Shop ID <b>${esc(s.code)}</b> and this passcode. They can change it later in their app.</p>
   <label class="l">New passcode (8–30, letters and numbers)</label><input class="i" id="np" autocomplete="off" autocapitalize="characters">
   <div class="err" id="nperr"></div><button class="btn" style="width:100%" onclick="setPw(${id})">Save passcode</button>${s.has_pass ? `<p class="hint">Their phones will be signed out.</p>` : ""}`); }
-async function setPw(id) { const r = await call("admin_set_shop_pass", { p_id: id, p_new: $("#np").value }); if (!r?.ok) return $("#nperr").textContent = r?.err === "short" ? "Use 8 to 30 characters, with letters and numbers." : "Not saved."; closeDlg(); toast("Passcode saved"); reload(); }
+async function setPw(id) { const r = await call("admin_set_shop_pass", { p_id: id, p_new: $("#np").value }); if (!r?.ok) return $("#nperr").textContent = r?.err === "short" ? "Use 8 to 30 characters, with letters and numbers." : "Not saved."; JUSTPASS[id] = $("#np").value; toast("Passcode saved"); await reload(); linksDlg(id); }
 function passDlg() { dlg(`<div class="dh"><b>Change admin passcode</b><button class="x" onclick="closeDlg()">×</button></div>
   <label class="l">Current passcode</label><input class="i" type="password" id="ap_old"><label class="l">New passcode (8+)</label><input class="i" type="password" id="ap_new">
   <div class="err" id="aperr"></div><button class="btn" style="width:100%" onclick="chg()">Change</button>`); }

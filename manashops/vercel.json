@@ -6,6 +6,21 @@
       "has": [
         {
           "type": "host",
+          "value": "(riyasbangles-studio|riyabangles-studio|riyasbanglesstudio|riyas-bangles-studio-manashops|riyas-bangles-studio)\\.vercel\\.app"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest)(.*)"
+        }
+      ],
+      "destination": "/api/preview?slug=riya-bangles-studio&root=1"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
           "value": "riyasbangles-studio.vercel.app"
         }
       ],
@@ -56,6 +71,17 @@
       "destination": "/home"
     },
     {
+      "source": "/:slug([a-z0-9-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest)(.*)"
+        }
+      ],
+      "destination": "/api/preview?slug=:slug"
+    },
+    {
       "source": "/:slug",
       "destination": "/shop"
     }
@@ -87,5 +113,11 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/preview.js": {
+      "includeFiles": "shop.html",
+      "maxDuration": 10
+    }
+  }
 }
