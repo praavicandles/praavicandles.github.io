@@ -113,7 +113,7 @@
   "functions": {
     "api/og.js": {
       "maxDuration": 20,
-      "includeFiles": "{api/fonts/**,node_modules/harfbuzzjs/hb.wasm,node_modules/@vercel/og/dist/*.wasm,node_modules/@vercel/og/dist/*.ttf}"
+      "includeFiles": "{api/fonts/**,logos/*.png,logos/*.jpg,node_modules/harfbuzzjs/hb.wasm,node_modules/@vercel/og/dist/*.wasm,node_modules/@vercel/og/dist/*.ttf}"
     },
     "api/share.js": {
       "maxDuration": 10
