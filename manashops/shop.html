@@ -545,7 +545,7 @@ function drawPend() {
   $("#pend").innerHTML = ok ? `<div class="pend"><span>Your order <b>${esc(o.code)}</b> is waiting for UPI payment.</span><button class="btn" style="padding:8px 14px" onclick="payScreen(JSON.parse(localStorage.getItem(HK)))">Pay now</button></div>` : "";
 }
 /* ---------- track my order (mobile number + Order ID, checked on the server through shop-gate) ---------- */
-const TKS = [["new", "Order placed", "ఆర్డర్ అందింది"], ["confirmed", "Confirmed", "ఆర్డర్ కన్ఫర్మ్ అయింది"], ["packed", "Packed", "ప్యాక్ అయింది"], ["shipped", "Shipped", "కొరియర్‌లో పంపించాం"], ["delivered", "Delivered", "డెలివరీ అయింది"]];
+const TKS = [["new", "Order placed", "ఆర్డర్ అందింది"], ["confirmed", "Accepted", "షాప్ ఆర్డర్ ఒప్పుకుంది"], ["packed", "Packed", "ప్యాక్ అయింది"], ["shipped", "Shipped", "కొరియర్‌లో పంపించాం"], ["delivered", "Delivered", "డెలివరీ అయింది"]];
 function trackUrl(code) { return location.origin + location.pathname + "#track/" + code; }
 function istWhen(t) { if (!t) return ""; const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); }
 function openTrack(code) {
@@ -577,7 +577,7 @@ function trackCard(j) {
   const when = k => istWhen(k === "new" ? (at.new || j.created_at) : k === "shipped" ? j.shipped_at : at[k]);
   const tag = x ? `<span class="tk-tag x">Cancelled</span>` : j.held ? `<span class="tk-tag">Waiting for payment</span>` : idx === 4 ? `<span class="tk-tag ok">Delivered</span>` : `<span class="tk-tag">${TKS[idx][1]}</span>`;
   let body;
-  if (x) body = `<p style="margin:12px 0 0">This order was cancelled${at.cancelled ? " on " + esc(istWhen(at.cancelled)) : ""}. For any question, message the shop on WhatsApp.</p>`;
+  if (x) body = `<p style="margin:12px 0 0">Sorry, this order was not accepted or was cancelled${at.cancelled ? " on " + esc(istWhen(at.cancelled)) : ""}. For any question, message the shop on WhatsApp.</p>`;
   else if (j.held) body = `<p style="margin:12px 0 0">The shop has not got your UPI payment for this order yet. If you paid, tap <b>Pay now</b> on the shop page and then <b>I have paid</b>, or message the shop.</p>`;
   else body = `<ol class="tk-tl">${TKS.map(([k, en, te], i) => `<li class="${i <= idx ? "d" : ""}${i === idx && idx < 4 ? " n" : ""}"><i></i><b>${en}${i <= idx && when(k) ? `<em>${esc(when(k))}</em>` : ""}</b><span>${te}</span></li>`).join("")}</ol>
     ${j.awb ? `<div class="tk-ship"><div>${esc(j.courier || "Courier")} tracking no.<br><b>${esc(j.awb)}</b></div><button type="button" data-a="${esc(j.awb)}" onclick="navigator.clipboard?.writeText(this.dataset.a).then(()=>toast('Copied'))">Copy</button></div>` : ""}`;

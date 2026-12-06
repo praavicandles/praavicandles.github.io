@@ -183,6 +183,7 @@ function drawOrders() {
     <div class="items">${itemsHTML(o)}${o.discount ? `<div class="mu"><span>Coupon ${esc(o.coupon)}</span><b>− ${rs(o.discount)}</b></div>` : ""}</div>
     ${o.addr ? `<div class="mu">📍 ${esc(o.addr)}</div>` : `<div class="mu">🏬 Pickup from shop</div>`}${o.note ? `<div class="mu">📝 ${esc(o.note)}</div>` : ""}
     ${shipBox(o)}
+    ${o.status === "new" ? `<div class="row" style="margin-top:10px;gap:6px"><button class="btn s" style="flex:1 1 120px;background:var(--ok);color:#fff" onclick="setStatus('${esc(o.code)}','confirmed')">✓ Accept</button><button class="btn r s" style="flex:1 1 120px" onclick="rejectOrder(this,'${esc(o.code)}')">✕ Reject</button></div>` : ""}
     <div class="row" style="margin-top:10px;gap:6px">
       <select class="i" style="flex:1 1 140px" onchange="setStatus('${esc(o.code)}',this.value)">${Object.entries(ST).map(([k, l]) => `<option value="${k}"${o.status === k ? " selected" : ""}>${l}</option>`).join("")}</select>
       <a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.phone)}?text=${encodeURIComponent(`Hello ${o.name}, about your order ${o.code} from ${ME.name}: `)}">WhatsApp</a>
@@ -237,6 +238,8 @@ async function release(code, paid) {
   if (paid && o) await call("shop_update_order", { p_code: code, p_status: null, p_pay: o.total, p_mode: "UPI" });
   toast(paid ? "Marked paid and moved to orders" : "Moved to orders"); loadOrders();
 }
+// New order: Accept (-> Confirmed) or Reject (-> Cancelled, tap twice). The customer sees it on Track order.
+function rejectOrder(b, code) { if (b.dataset.armed) { b.disabled = true; return setStatus(code, "cancelled"); } b.dataset.armed = "1"; b.textContent = "Tap again to reject"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "✕ Reject"; } }, 3000); }
 async function setStatus(code, s) { const r = await call("shop_update_order", { p_code: code, p_status: s, p_pay: 0, p_mode: null }); if (r?.ok) { toast("Saved"); loadOrders(); } else toast("Not saved. Try again."); }
 function dlg(html) { $("#dlg").innerHTML = html; $("#dlgwrap").hidden = false; }
 function closeDlg() { $("#dlgwrap").hidden = true; }
