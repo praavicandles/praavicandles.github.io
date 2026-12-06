@@ -612,7 +612,9 @@ function statusMsg(o){
   const ship=o.ship_awb&&o.status!=="delivered"&&o.status!=="cancelled";
   const st=ship?`Courier లో పంపించాం (Shipped)${o.ship_courier?" · "+o.ship_courier:""} · Tracking no: ${o.ship_awb}`
     :{new:"మాకు అందింది (Received)",making:"Accept చేశాం, తయారవుతోంది (Accepted, being made)",ready:"Ready అయింది, త్వరలో పంపిస్తాం (Ready)",delivered:"Delivered అయింది (Delivered). ధన్యవాదాలు!",cancelled:"Cancel అయింది (Cancelled)"}[o.status]||o.status;
-  return `నమస్తే ${o.name||""}, Praavi Candles నుంచి.\nమీ order ${o.code}: ${st}\nమొత్తం ${rs(o.total)}\n\nమీ order ఎక్కడుందో ఇక్కడ చూడండి (Track your order): ${TRACK_URL}${o.code}`;
+  const head=`నమస్తే ${o.name||""}, Praavi Candles నుంచి.\nమీ order ${o.code}: ${st}`;
+  if(o.status==="cancelled")return head; // cancelled: no total, no track link
+  return `${head}\nమొత్తం ${rs(o.total)}\n\nమీ order ఎక్కడుందో ఇక్కడ చూడండి (Track your order): ${TRACK_URL}${o.code}`;
 }
 function shipBox(o,ph){
   if(o.kind==="custom"||o.status==="cancelled"||o.held) return "";
