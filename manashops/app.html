@@ -182,6 +182,7 @@ function drawOrders() {
     <div class="top"><div><b>${esc(o.name)}</b> <span class="pill s-${o.status}">${ST[o.status]}</span><div class="mu">${esc(o.code)} · ${fmtTime(o.created_at)} · ${payTag(o)}</div></div><div style="text-align:right"><b style="font-size:18px">${rs(o.total)}</b><div class="mu ${bal <= 0 && o.total ? "ok" : ""}">${o.status === "cancelled" ? "" : bal <= 0 ? "Paid" : o.paid ? "Paid " + rs(o.paid) + " · Due " + rs(bal) : "Not paid"}</div></div></div>
     <div class="items">${itemsHTML(o)}${o.discount ? `<div class="mu"><span>Coupon ${esc(o.coupon)}</span><b>− ${rs(o.discount)}</b></div>` : ""}</div>
     ${o.addr ? `<div class="mu">📍 ${esc(o.addr)}</div>` : `<div class="mu">🏬 Pickup from shop</div>`}${o.note ? `<div class="mu">📝 ${esc(o.note)}</div>` : ""}
+    ${shipBox(o)}
     <div class="row" style="margin-top:10px;gap:6px">
       <select class="i" style="flex:1 1 140px" onchange="setStatus('${esc(o.code)}',this.value)">${Object.entries(ST).map(([k, l]) => `<option value="${k}"${o.status === k ? " selected" : ""}>${l}</option>`).join("")}</select>
       <a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.phone)}?text=${encodeURIComponent(`Hello ${o.name}, about your order ${o.code} from ${ME.name}: `)}">WhatsApp</a>
@@ -190,6 +191,22 @@ function drawOrders() {
       ${o.status !== "cancelled" && bal > 0 ? `<button class="btn o s" style="flex:0 0 auto" onclick="payDlg('${esc(o.code)}')">+ Payment</button>` : ""}
       <button class="btn r s" style="flex:0 0 auto" onclick="delDlg('${esc(o.code)}')">Delete</button>
     </div></div>`; }).join("") : `<div class="empty">No orders here yet.</div>`;
+}
+// Courier + tracking number: the customer sees it on the shop's Track page (mobile number + Order ID).
+function shopLink() { const su = (ME.settings?.site || "").trim(); return /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(su) ? su + "/" : location.origin + "/" + ME.slug; }
+function shipBox(o) {
+  if (o.status === "cancelled" || o.kind === "custom") return "";
+  const k = esc(o.code), aw = o.ship_awb || "", cr = o.ship_courier || "";
+  const msg = `Hello ${o.name}, your order ${o.code} from ${ME.name} is sent${cr ? " by " + cr : ""}. Tracking no: ${aw}. See where your order is: ${shopLink()}#track/${o.code}`;
+  return `<details class="ship"><summary>📦 ${aw ? `${esc(cr || "Courier")} · <b>${esc(aw)}</b>${o.shipped_at ? " · " + esc(fmtTime(o.shipped_at)) : ""}` : "Add courier tracking no."}</summary>
+    <div class="row" style="gap:6px;margin-top:8px"><input class="i" id="sc-${k}" maxlength="40" placeholder="Courier (e.g. Delhivery, India Post)" value="${esc(cr)}" style="flex:1 1 140px"><input class="i" id="sa-${k}" maxlength="40" placeholder="Tracking no." value="${esc(aw)}" style="flex:1 1 120px">
+    <button class="btn s" style="flex:0 0 auto" onclick="saveShip('${k}')">Save</button>${aw ? `<a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="https://wa.me/91${esc(o.phone)}?text=${encodeURIComponent(msg)}">Send tracking</a>` : ""}</div>
+    <div class="mu" style="font-size:12px;margin-top:4px">The customer types their mobile number + Order ID in "Track order" on your website and sees this.</div></details>`;
+}
+async function saveShip(code) {
+  const c = ($("#sc-" + CSS.escape(code))?.value || "").trim(), a = ($("#sa-" + CSS.escape(code))?.value || "").trim();
+  const r = await call("shop_set_shipping", { p_code: code, p_courier: c, p_awb: a });
+  if (r?.ok) { toast(a ? "Tracking no. saved" : "Tracking no. removed"); loadOrders(); } else toast("Not saved. Try again.");
 }
 function siteBase() { const su = (ME.settings?.site || "").trim(); return /^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(su) ? su : location.origin; }
 function billUrl(o) { return siteBase() + "/bill?k=" + encodeURIComponent(o.bill_key); }
@@ -440,7 +457,7 @@ async function toggleC(code, on) { const c = CPS.find(x => x.code === code); con
 async function delC(code) { if (!confirm("Delete coupon " + code + "?")) return; const r = await call("shop_delete_coupon", { p_code: code }); if (r?.ok) { closeDlg(); toast("Deleted"); loadCoupons(); } }
 
 document.addEventListener("visibilitychange", () => { if (!document.hidden && TOK && !$("#main").hidden) loadOrders(); });
-setInterval(() => { if (TOK && !document.hidden && !$("#main").hidden) loadOrders(); }, 60000);
+setInterval(() => { if (TOK && !document.hidden && !$("#main").hidden && !document.querySelector(".ship[open]")) loadOrders(); }, 60000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 boot();
 </script>

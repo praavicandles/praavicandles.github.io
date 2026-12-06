@@ -32,6 +32,20 @@ header{position:sticky;top:0;z-index:30;background:var(--hdr);backdrop-filter:bl
 .srch input{border:0;background:none;outline:0;flex:1;min-width:0;padding:6px 0}
 .cartb{position:relative;width:44px;height:44px;border-radius:50%;background:var(--b);color:#fff;display:grid;place-items:center;flex:none}
 .cartb svg{width:22px;height:22px}
+.trkb{display:flex;align-items:center;gap:6px;height:40px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--b);font-weight:600;font-size:13px;flex:none}
+.trkb svg{width:19px;height:19px}@media(max-width:520px){.trkb span{display:none}.trkb{width:40px;padding:0;justify-content:center}}
+.tk-res{padding:0 18px 18px}.tk-hd{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;border-top:1px solid var(--line);padding-top:14px}
+.tk-hd small{display:block;color:var(--mu);font-size:12px;margin-top:2px}
+.tk-tag{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--soft);color:var(--b);white-space:nowrap}.tk-tag.x{background:#fdecec;color:#b3261e}.tk-tag.ok{background:#e3f5ea;color:var(--ok)}
+.tk-tl{list-style:none;margin:14px 0 4px;padding:0}
+.tk-tl li{position:relative;padding:0 0 16px 30px;color:var(--mu);font-size:14px}.tk-tl li:last-child{padding-bottom:2px}
+.tk-tl li:before{content:"";position:absolute;left:7px;top:18px;bottom:-2px;width:2px;background:var(--line)}.tk-tl li:last-child:before{display:none}
+.tk-tl li i{position:absolute;left:0;top:2px;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);background:var(--card)}
+.tk-tl li.d{color:var(--fg)}.tk-tl li.d i{background:var(--b);border-color:var(--b)}.tk-tl li.d:before{background:var(--b)}.tk-tl li.n i{box-shadow:0 0 0 5px var(--b2)}
+.tk-tl li b{display:block}.tk-tl li em{font-style:normal;font-size:12px;color:var(--mu);margin-left:6px;font-weight:400}.tk-tl li span{font-family:var(--tf,inherit);font-size:13.5px}
+.tk-ship{border:1.5px dashed var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13.5px}
+.tk-ship button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600}
+.tk-it{border-top:1px solid var(--line);margin-top:12px;padding-top:8px;font-size:13.5px}.tk-it div{display:flex;justify-content:space-between;gap:10px;padding:3px 0}.tk-it .t{font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}
 .cnt{position:absolute;top:-3px;right:-3px;background:var(--g);color:#222;font-size:11px;font-weight:700;min-width:19px;height:19px;border-radius:10px;display:grid;place-items:center;padding:0 4px}
 @media(max-width:640px){.hd{flex-wrap:wrap}.srch{order:3;max-width:none;flex-basis:100%}}
 .toran{display:none}
@@ -256,6 +270,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
     <img class="slogo" id="slogo" alt="" hidden>
     <div class="logo"><b id="sname"></b><small id="stag"></small></div>
     <form class="srch" onsubmit="event.preventDefault()"><input id="q" placeholder="Search" oninput="F.q=this.value;render()" aria-label="Search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></form>
+    <button class="trkb" onclick="openTrack()" aria-label="Track my order"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 6h11v10H2zM13 9h4.5l3.5 3.6V16h-8"/><circle cx="6.5" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/></svg><span>Track order</span></button>
     <button class="cartb" onclick="openCart()" aria-label="Cart"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg><span class="cnt" id="cnt" hidden></span></button>
   </div></header>
   <div class="toran" aria-hidden="true"></div>
@@ -267,7 +282,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
     <div class="grid" id="grid"></div>
     <div class="info" id="info"></div>
   </main>
-  <footer><div class="wrap">© <span id="yr"></span> <span id="fname"></span> · Prices in ₹ · Orders confirmed on WhatsApp</div></footer>
+  <footer><div class="wrap">© <span id="yr"></span> <span id="fname"></span> · Prices in ₹ · Orders confirmed on WhatsApp · <a href="#track" onclick="openTrack();return false" style="color:inherit;text-decoration:underline">Track my order</a></div></footer>
   <button class="bulkt" id="bulkt" onclick="openBulk()" hidden>BULK ORDERS</button>
   <a class="waf" id="waf" target="_blank" rel="noopener" aria-label="Chat on WhatsApp"><svg viewBox="0 0 32 32"><path d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.2.6 4.4 1.7 6.3L3 29l7.3-1.9c1.8 1 3.8 1.5 5.8 1.5 7 0 12.7-5.7 12.7-12.6S23 3 16 3zm5.8 15.2c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.2-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.6.1-.2 0-.4 0-.6l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.7s1.2 3.2 1.4 3.4c.2.2 2.4 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.3 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.4.2-1.5-.1-.2-.3-.3-.7-.5z"/></svg></a>
 </div>
@@ -275,6 +290,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 <div class="sheet modal" id="pv" role="dialog" aria-modal="true"></div>
 <div class="sheet modal sm" id="sz" role="dialog" aria-modal="true"></div>
 <div class="sheet modal sm" id="bulk" role="dialog" aria-modal="true"></div>
+<div class="sheet modal sm" id="trk" role="dialog" aria-modal="true"></div>
 <div class="sheet drawer" id="cart" role="dialog" aria-modal="true"></div>
 <script src="/common.js"></script>
 <script src="/qr.js" defer></script>
@@ -485,7 +501,7 @@ async function checkout() {
 }
 function orderMsg(o) {
   const lines = o.items.map(i => `• ${i.name}${[i.set, i.size && "Size " + i.size, i.colour].filter(Boolean).length ? " (" + [i.set, i.size && "Size " + i.size, i.colour].filter(Boolean).join(", ") + ")" : ""} × ${i.qty} = ${rs(i.price * i.qty)}`).join("\n");
-  return `Hello ${SHOP.name}, I placed an order.\nOrder ID: ${o.code}\n\n${lines}\n\n${o.disc ? `Items: ${rs(o.sub)}\nCoupon ${o.coupon}: − ${rs(o.disc)}\n` : ""}Total: ${rs(o.total)} + delivery\nPayment: ${o.pay === "upi" ? "UPI (I have paid " + rs(o.total) + ")" : "Cash on Delivery"}\nName: ${o.name}\nPhone: ${o.phone}\nAddress: ${o.addr}${o.note ? "\nNote: " + o.note : ""}\n\nPlease confirm the delivery charges.`;
+  return `Hello ${SHOP.name}, I placed an order.\nOrder ID: ${o.code}\n\n${lines}\n\n${o.disc ? `Items: ${rs(o.sub)}\nCoupon ${o.coupon}: − ${rs(o.disc)}\n` : ""}Total: ${rs(o.total)} + delivery\nPayment: ${o.pay === "upi" ? "UPI (I have paid " + rs(o.total) + ")" : "Cash on Delivery"}\nName: ${o.name}\nPhone: ${o.phone}\nAddress: ${o.addr}${o.note ? "\nNote: " + o.note : ""}\n\nPlease confirm the delivery charges.\n\nTrack this order: ${trackUrl(o.code)}`;
 }
 function upiLink(o) { return "upi://pay?pa=" + o.upi + "&pn=" + encodeURIComponent(SHOP.name) + "&am=" + Number(o.total).toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Order " + o.code); }
 function qrImg(text) { try { if (!window.qrcode) return ""; const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createDataURL(4, 6); } catch (e) { return ""; } }
@@ -516,8 +532,10 @@ function doneScreen(o, open) {
   $("#cart").innerHTML = `<div class="shd"><b>Order placed</b><button class="x" onclick="closeAll()">×</button></div><div class="done"><div class="ck">✓</div>${isRoyal() ? `<div class="tl">ధన్యవాదాలు</div>` : ""}<h3>Thank you, ${esc(o.name.split(" ")[0])}!</h3>
     <p style="color:var(--mu);margin:0 0 6px">Your order is saved. Send it on WhatsApp so the shop can confirm it.</p><div class="code">${esc(o.code)}</div>
     <div class="odl"><span>Total</span><b>${rs(o.total)} + delivery</b>${o.disc ? `<span>Coupon ${esc(o.coupon)}</span><b>− ${rs(o.disc)}</b>` : ""}<span>Payment</span><b>${o.pay === "upi" ? "UPI (paid)" : "Cash on Delivery"}</b></div>
-    <a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">Send order on WhatsApp</a><br><br><button class="btn o" onclick="closeAll()">Continue shopping</button></div>`;
+    <a class="btn wa" href="${esc(wa(msg))}" target="_blank" rel="noopener">Send order on WhatsApp</a><br><br><button class="btn o" onclick="openTrack('${esc(o.code)}')">Track your order · ఆర్డర్ ట్రాక్</button>
+    <p class="nt">Keep your Order ID. Type it with your mobile number in <b>Track order</b> to see where your order is.</p><button class="btn o" onclick="closeAll()">Continue shopping</button></div>`;
   openSheet("cart");
+  localStorage.setItem("trk_" + SLUG, JSON.stringify({ code: o.code, phone: o.phone }));
   if (open) window.open(wa(msg), "_blank");
 }
 function drawPend() {
@@ -526,6 +544,50 @@ function drawPend() {
   const ok = o && Date.now() - o.at <= 2 * 3600e3;
   $("#pend").innerHTML = ok ? `<div class="pend"><span>Your order <b>${esc(o.code)}</b> is waiting for UPI payment.</span><button class="btn" style="padding:8px 14px" onclick="payScreen(JSON.parse(localStorage.getItem(HK)))">Pay now</button></div>` : "";
 }
+/* ---------- track my order (mobile number + Order ID, checked on the server through shop-gate) ---------- */
+const TKS = [["new", "Order placed", "ఆర్డర్ అందింది"], ["confirmed", "Confirmed", "ఆర్డర్ కన్ఫర్మ్ అయింది"], ["packed", "Packed", "ప్యాక్ అయింది"], ["shipped", "Shipped", "కొరియర్‌లో పంపించాం"], ["delivered", "Delivered", "డెలివరీ అయింది"]];
+function trackUrl(code) { return location.origin + location.pathname + "#track/" + code; }
+function istWhen(t) { if (!t) return ""; const d = new Date(t); return isNaN(d) ? "" : d.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }); }
+function openTrack(code) {
+  const last = JSON.parse(localStorage.getItem("trk_" + SLUG) || "{}"), a = JSON.parse(localStorage.getItem(AK) || "{}");
+  const c = code || last.code || "", ph = last.phone || a.phone || "";
+  $("#trk").innerHTML = `<div class="shd"><b>Track my order</b><button class="x" onclick="closeAll()" aria-label="Close">×</button></div>
+  <form class="f" onsubmit="event.preventDefault();doTrack()" novalidate><p class="nt" style="margin-top:0">మీ ఆర్డర్ ఎక్కడుందో చూడండి. Type the mobile number you ordered with and your Order ID.</p>
+   <label for="tkp">Mobile number</label><input id="tkp" type="tel" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="10-digit mobile" value="${esc(ph)}">
+   <label for="tkc">Order ID</label><input id="tkc" maxlength="14" autocapitalize="characters" placeholder="ORD-XXXXXX" style="text-transform:uppercase;letter-spacing:1px;font-weight:600" value="${esc(c)}">
+   <div class="err" id="tke"></div><button class="btn" id="tkb" style="width:100%;margin-top:12px">Track order</button></form><div id="tko"></div>`;
+  openSheet("trk"); tsWarm("track");
+  if (code && ph) doTrack();
+}
+async function doTrack() {
+  const ph = ($("#tkp").value || "").replace(/\D/g, "").slice(-10), code = ($("#tkc").value || "").replace(/\s/g, "").toUpperCase(), er = $("#tke"), b = $("#tkb");
+  er.textContent = "";
+  if (ph.length !== 10) return er.textContent = "Please type your 10-digit mobile number.";
+  if (code.replace(/^ORD-/, "").length < 4) return er.textContent = "Please type your Order ID, like ORD-AB12CD.";
+  b.disabled = true; b.textContent = "Checking…";
+  const j = await rpc("track_order", { p_slug: SLUG, p_code: code, p_phone: ph }, 2);
+  b.disabled = false; b.textContent = "Track order";
+  if (!j || !j.ok) return er.textContent = j?.err === "busy" ? "Too many tries. Please wait 10 minutes and try again." : j?.err === "captcha" ? "The security check did not finish. Please tap Track order again." : j?.err === "network" ? "No internet. Please check and try again." : "We could not find this order. Please check the mobile number and Order ID.";
+  localStorage.setItem("trk_" + SLUG, JSON.stringify({ code: j.code, phone: ph }));
+  $("#tko").innerHTML = trackCard(j);
+}
+function trackCard(j) {
+  const at = j.status_at || {}, ship = !!(j.shipped_at || j.awb), x = j.status === "cancelled";
+  const idx = j.status === "delivered" ? 4 : ship ? 3 : j.status === "packed" ? 2 : j.status === "confirmed" ? 1 : 0;
+  const when = k => istWhen(k === "new" ? (at.new || j.created_at) : k === "shipped" ? j.shipped_at : at[k]);
+  const tag = x ? `<span class="tk-tag x">Cancelled</span>` : j.held ? `<span class="tk-tag">Waiting for payment</span>` : idx === 4 ? `<span class="tk-tag ok">Delivered</span>` : `<span class="tk-tag">${TKS[idx][1]}</span>`;
+  let body;
+  if (x) body = `<p style="margin:12px 0 0">This order was cancelled${at.cancelled ? " on " + esc(istWhen(at.cancelled)) : ""}. For any question, message the shop on WhatsApp.</p>`;
+  else if (j.held) body = `<p style="margin:12px 0 0">The shop has not got your UPI payment for this order yet. If you paid, tap <b>Pay now</b> on the shop page and then <b>I have paid</b>, or message the shop.</p>`;
+  else body = `<ol class="tk-tl">${TKS.map(([k, en, te], i) => `<li class="${i <= idx ? "d" : ""}${i === idx && idx < 4 ? " n" : ""}"><i></i><b>${en}${i <= idx && when(k) ? `<em>${esc(when(k))}</em>` : ""}</b><span>${te}</span></li>`).join("")}</ol>
+    ${j.awb ? `<div class="tk-ship"><div>${esc(j.courier || "Courier")} tracking no.<br><b>${esc(j.awb)}</b></div><button type="button" data-a="${esc(j.awb)}" onclick="navigator.clipboard?.writeText(this.dataset.a).then(()=>toast('Copied'))">Copy</button></div>` : ""}`;
+  const items = (j.items || []).map(i => `<div><span>${esc(i.name)}${i.opt ? ` (${esc(i.opt)})` : ""} × ${esc(i.qty)}</span><span>${rs((+i.price || 0) * (+i.qty || 0))}</span></div>`).join("");
+  return `<div class="tk-res"><div class="tk-hd"><div><b>Order ${esc(j.code)}</b><small>Placed ${esc(istWhen(j.created_at))}</small></div>${tag}</div>${body}
+   <div class="tk-it">${items}${j.discount ? `<div><span>Coupon</span><span>− ${rs(j.discount)}</span></div>` : ""}<div class="t"><span>Total</span><span>${rs(j.total)} + delivery</span></div><div><span>Payment</span><span>${j.pay === "upi" ? "UPI" : "Cash on Delivery"}${j.paid ? " · Paid" : ""}</span></div></div>
+   <a class="btn wa" style="width:100%;margin-top:12px" href="${esc(wa("Hello " + SHOP.name + ", about my order " + j.code))}" target="_blank" rel="noopener">Ask the shop on WhatsApp</a></div>`;
+}
+window.addEventListener("hashchange", () => { const m = location.hash.match(/^#track(?:\/([A-Za-z0-9-]{4,14}))?$/); if (m && SHOP) openTrack(m[1] || ""); });
+
 /* ---------- bulk / wedding orders ---------- */
 function openBulk() {
   const a = JSON.parse(localStorage.getItem(AK) || "{}");
@@ -596,6 +658,7 @@ function applyShop(d) {
   $("#yr").textContent = new Date().getFullYear();
   const pvl = document.querySelector('footer a[href^="/privacy"]'); if (pvl) pvl.href = "/privacy?s=" + encodeURIComponent(SLUG);
   drawHero(); render(); badge(); drawPend();
+  const tm = location.hash.match(/^#track(?:\/([A-Za-z0-9-]{4,14}))?$/); if (tm) openTrack(tm[1] || "");
 }
 function screen(icon, title, text) { $("#site").hidden = true; $("#state").innerHTML = `<div class="center"><div><div style="font-size:54px">${icon}</div><h1>${esc(title)}</h1><p style="color:#6d6569;max-width:420px;margin:0 auto">${esc(text)}</p></div></div>`; }
 async function load(quiet) {

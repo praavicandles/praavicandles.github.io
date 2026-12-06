@@ -96,3 +96,4 @@ input.i:focus,textarea.i:focus,select.i:focus{border-color:var(--btn)}
 .login{background:radial-gradient(120% 90% at 20% 0%,#fff8ec 0%,var(--bg) 55%,#f3e6d3 100%)}
 .login .box{box-shadow:0 10px 30px rgba(90,60,20,.12);border:1px solid var(--line)}
 .lim{background:var(--cream2)}
+.ship{border:1px dashed var(--line);border-radius:10px;padding:7px 10px;margin-top:8px;font-size:13px}.ship summary{cursor:pointer;color:var(--mu)}.ship summary b{color:var(--fg)}
