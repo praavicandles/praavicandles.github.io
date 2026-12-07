@@ -306,7 +306,7 @@ body{margin:0}
 .tabs6 a:active{transform:scale(.94)}
 @media (max-width:760px){
  .head .views.tabs6{position:fixed;left:0;right:0;bottom:0;z-index:22;width:auto;order:9;border-radius:18px 18px 0 0;background:var(--surface);color:var(--muted);
-   padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;box-shadow:0 -6px 22px rgba(60,10,30,.12)}
+   padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;box-shadow:0 -6px 22px rgba(60,10,30,.12)}
  .tabs6 a{flex-direction:column;gap:2px;padding:6px 0 5px;font-size:.64rem;font-weight:700;opacity:1;border-radius:12px;color:var(--muted)}
  .tabs6 a .ic{width:23px;height:23px}
  .tabs6 a[aria-current="page"]{background:var(--surface-2);color:var(--accent)}
@@ -383,6 +383,37 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
 .switch{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:12px;padding:10px 12px}
 .switch b{display:block}.switch span{font-size:.78rem;color:var(--muted)}
 .sheet h2{display:flex;align-items:center;gap:8px}
+/* ---------- Customers (free CRM, phase 1) ---------- */
+#tabs a{position:relative}
+.nb{position:absolute;top:3px;right:calc(50% - 20px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--st-cancel);color:#fff;font:700 .62rem/16px system-ui,sans-serif;font-style:normal;text-align:center}
+@media (min-width:761px){.nb{position:static;margin-left:2px}}
+@media (max-width:380px){.tabs6 a{font-size:.58rem}.tabs6 a .ic{width:21px;height:21px}}
+.cu-seg{overflow-x:auto;scrollbar-width:none}.cu-seg button{flex:0 0 auto}
+.cu-seg button i{font-style:normal;opacity:.7;margin-left:4px;font-weight:600}
+.tg{display:inline-block;font-size:.66rem;font-weight:700;padding:1px 7px;border-radius:999px;margin:3px 4px 0 0;letter-spacing:.01em}
+.tg.rep{background:var(--st-make-bg);color:var(--st-make)}.tg.top{background:var(--st-new-bg);color:var(--st-new)}
+.tg.new{background:var(--st-ready-bg);color:var(--st-ready)}.tg.idle{background:var(--st-done-bg);color:var(--st-done)}
+.tg.fu{background:var(--st-cancel-bg);color:var(--st-cancel)}
+.arow.cu{cursor:pointer;border-left-color:var(--st-done)}.arow.cu.t-rep{border-left-color:var(--st-make)}.arow.cu.t-top{border-left-color:var(--amber)}.arow.cu.t-new{border-left-color:var(--st-ready)}.arow.cu.t-fu{border-left-color:var(--st-cancel)}
+.arow.cu .av{font-size:1rem;letter-spacing:.02em}
+.arow.cu .r small{font-size:.7rem;color:var(--muted)}
+.cu-strip{background:var(--surface);border-radius:14px;box-shadow:var(--shadow);padding:10px 12px;border:1px solid var(--line);border-top:3px solid var(--st-cancel);display:grid;gap:8px}
+.cu-strip h2{font-size:.95rem;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px}.cu-strip h2 small{font-weight:500;color:var(--muted);font-size:.74rem}
+.fu-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding-top:8px;border-top:1px dashed var(--line)}
+.fu-row:first-of-type{border-top:0;padding-top:0}
+.fu-row .d{font-size:.7rem;font-weight:700;text-align:center;border-radius:9px;padding:5px 7px;background:var(--surface-2);min-width:52px}
+.fu-row .d.late{background:var(--st-cancel-bg);color:var(--st-cancel)}.fu-row .d.today{background:var(--st-new-bg);color:var(--st-new)}
+.fu-row .t{min-width:0}.fu-row .t b{font-size:.86rem;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fu-row .t span{font-size:.78rem;color:var(--muted)}
+.fu-row .a{display:flex;gap:6px}.fu-row.done{opacity:.55}.fu-row.done .t span{text-decoration:line-through}
+.cp-sec{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:12px}
+.cp-sec h3{margin:0;font-size:.9rem;display:flex;align-items:baseline;gap:6px}.cp-sec h3 .te{font-weight:500}
+.cp-ord{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:.84rem;padding:7px 0;border-bottom:1px solid var(--line)}
+.cp-ord:last-child{border-bottom:0}.cp-ord .m{font-size:.74rem;color:var(--muted)}.cp-ord .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.cp-fav{display:flex;flex-wrap:wrap;gap:6px}.cp-fav span{background:var(--surface-2);border-radius:999px;padding:3px 10px;font-size:.78rem}
+.cp-wa{display:flex;flex-wrap:wrap;gap:6px}
+.cp-when{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.cp-when input{padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.cp-addr{font-size:.82rem;color:var(--muted);margin:0}
+.cp-saved{font-size:.74rem;color:var(--muted)}
 </style>
 <script src="../invoice/inv.js"></script>
 <link rel="stylesheet" href="dash.css">
@@ -391,7 +422,7 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
 <header class="gut">
   <div class="wrap head">
     <div class="logo"><img class="lg" src="../images/praavi-logo-128.png" alt="Praavi Candles logo" width="46" height="46"><span>Praavi Candles<small>Orders app · owner</small></span></div>
-    <nav class="views tabs6" id="tabs" aria-label="Sections" hidden><a href="#orders" data-v="orders" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='5' y='4' width='14' height='17' rx='2.5'/><path d='M9 3.5h6v3H9zM9 11.5h6M9 15.5h4'/></svg><span>Orders</span></a><a href="#all" data-v="all"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg><span>Total</span></a><a href="#invoices" data-v="inv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/></svg><span>Invoice</span></a><a href="#balance" data-v="bal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/></svg><span>Balance</span></a><a href="#stock" data-v="stock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/></svg><span>Stock</span></a><a href="#website" data-v="site"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17'/></svg><span>Website</span></a></nav>
+    <nav class="views tabs6" id="tabs" aria-label="Sections" hidden><a href="#orders" data-v="orders" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='5' y='4' width='14' height='17' rx='2.5'/><path d='M9 3.5h6v3H9zM9 11.5h6M9 15.5h4'/></svg><span>Orders</span></a><a href="#all" data-v="all"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg><span>Total</span></a><a href="#customers" data-v="cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='9' cy='8' r='3.2'/><path d='M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3'/><path d='M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.6 3 2.2 3.4 4.9'/></svg><span>Customers</span><i class="nb" id="cust-nb" hidden></i></a><a href="#invoices" data-v="inv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/></svg><span>Invoice</span></a><a href="#balance" data-v="bal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/></svg><span>Balance</span></a><a href="#stock" data-v="stock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/></svg><span>Stock</span></a><a href="#website" data-v="site"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17'/></svg><span>Website</span></a></nav>
     <button class="ghost out" id="chpass" type="button" hidden aria-label="Change passcode">🔑 Passcode</button>
     <button class="ghost out" id="logout" type="button" hidden>Logout</button>
   </div>
@@ -481,6 +512,16 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
   <div class="stats" id="all-k"></div>
   <div class="alist" id="all-list"></div>
 </div></main>
+<main id="view-cust" class="gut" hidden><div class="wrap ax">
+  <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='9' cy='8' r='3.2'/><path d='M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3'/><path d='M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.6 3 2.2 3.4 4.9'/></svg></span><h1>Customers<small>కస్టమర్లు · built from your orders, with your notes and follow-ups</small></h1></div>
+  <div class="stats" id="cu-k"></div>
+  <div id="cu-due"></div>
+  <div class="seg cu-seg" id="cu-f" role="group" aria-label="Customer list"></div>
+  <div class="ws-bar"><input type="search" id="cu-q" placeholder="Search name, phone or place" aria-label="Search customers"></div>
+  <p class="hint" id="cu-why"></p>
+  <div class="alist" id="cu-list"></div>
+  <p class="note-box" id="cu-note"></p>
+</div></main>
 <main id="view-inv" class="gut" hidden><div class="wrap ax">
   <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/></svg></span><h1>Invoices<small>ఇన్వాయిస్‌లు · GST bills and monthly totals for GSTR-1</small></h1>
     <select id="inv-mon" class="ghost" aria-label="Month"></select></div>
@@ -567,7 +608,7 @@ async function load(){
     const j=await rpc("owner_orders",{p_pass:api.pass});
     if(!j.ok){api.busy=false;if(j.err==="bad"||j.err==="expired"){logout();$("#l-err").textContent=ERR[j.err];$("#l-err").hidden=false;return}api.err=ERR[j.err]||"Error";renderDash();return}
     store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
-    api.err="";api.at=Date.now();await loadEnq();await loadVis();
+    api.err="";api.at=Date.now();await loadEnq();await loadVis();await loadCrm();
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
   api.busy=false;renderCurrent();renderVis();
 }
@@ -590,12 +631,12 @@ async function login(){
     $("#pass").value="";
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
-    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());wLoad(true);aLoadCfg();startPolling()}
+    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());wLoad(true);aLoadCfg();startPolling()}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open";
 }
 function confirmLogout(b){if(b.dataset.armed)return true;b.dataset.armed="1";b.textContent="నిజంగా logout?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Logout"}},3000);return false}
-function logout(){if(api.pass)rpc("owner_logout",{p_token:api.pass}).catch(()=>{});W.dirty={};W.loaded=false;W.bulk=[];api.pass="";setPass("");store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
+function logout(){CU.notes={};CU.fus=[];CU.ok=null;cuBadge();if(api.pass)rpc("owner_logout",{p_token:api.pass}).catch(()=>{});W.dirty={};W.loaded=false;W.bulk=[];api.pass="";setPass("");store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
 async function saveOrder(o){
   const ph=String(o.phone||"").replace(/\D/g,"").slice(-10);
   if(ph.length!==10){toast("10 అంకెల ఫోన్ నంబర్ కావాలి.");throw{code:"phone"}}
@@ -1296,12 +1337,12 @@ window.addEventListener("hashchange",()=>{if(!api.pass)return;const v=viewFromHa
 
 /* ===== Accounts: top tiles, total orders, invoices, payments, balance, stock ===== */
 const PI=window.PraaviInvoice;
-const IC={"orders": "<rect x='5' y='4' width='14' height='17' rx='2.5'/><path d='M9 3.5h6v3H9zM9 11.5h6M9 15.5h4'/>", "all": "<path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/>", "inv": "<path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/>", "bal": "<rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/>", "stock": "<path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/>", "site": "<circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17'/>", "pending": "<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>", "today": "<rect x='3.5' y='5' width='17' height='15.5' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4'/><circle cx='12' cy='15' r='1.6'/>", "ready": "<path d='M3 7.5h11v8.5H3zM14 10.5h3.8l3.2 3v2.5h-7'/><circle cx='7' cy='18' r='1.8'/><circle cx='17' cy='18' r='1.8'/>", "warn": "<path d='M12 4 21 19.5H3z'/><path d='M12 10v4.5M12 17.2v.1'/>", "wa": "<path d='M4 20l1.3-3.8A8 8 0 1 1 8 19z'/><path d='M9 9.5c.3 2.3 2.2 4.4 4.6 5l1.3-1.3 2 .9'/>", "link": "<path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/>", "pdf": "<path d='M7 3h7l4 4v14H7z'/><path d='M14 3v4h4M10 13h5M10 16.5h5'/>"};
+const IC={"orders": "<rect x='5' y='4' width='14' height='17' rx='2.5'/><path d='M9 3.5h6v3H9zM9 11.5h6M9 15.5h4'/>", "all": "<path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/>", "inv": "<path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/>", "bal": "<rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/>", "stock": "<path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/>", "cust": "<circle cx='9' cy='8' r='3.2'/><path d='M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3'/><path d='M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.6 3 2.2 3.4 4.9'/>", "site": "<circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17'/>", "pending": "<circle cx='12' cy='12' r='8.5'/><path d='M12 7.5V12l3 2'/>", "today": "<rect x='3.5' y='5' width='17' height='15.5' rx='2.5'/><path d='M3.5 10h17M8 3v4M16 3v4'/><circle cx='12' cy='15' r='1.6'/>", "ready": "<path d='M3 7.5h11v8.5H3zM14 10.5h3.8l3.2 3v2.5h-7'/><circle cx='7' cy='18' r='1.8'/><circle cx='17' cy='18' r='1.8'/>", "warn": "<path d='M12 4 21 19.5H3z'/><path d='M12 10v4.5M12 17.2v.1'/>", "wa": "<path d='M4 20l1.3-3.8A8 8 0 1 1 8 19z'/><path d='M9 9.5c.3 2.3 2.2 4.4 4.6 5l1.3-1.3 2 .9'/>", "link": "<path d='M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1'/>", "pdf": "<path d='M7 3h7l4 4v14H7z'/><path d='M14 3v4h4M10 13h5M10 16.5h5'/>"};
 const svg=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]||""}</svg>`;
 const A={cfg:{gst_incl:true,addr:"Dimmidijola, Nandigam mandal, Srikakulam, Andhra Pradesh 532201",hsn:"3406"},view:"orders",per:"month",st:"",q:"",month:"",bq:"",sf:"all",sq:"",mode:"Cash",cnt:null,setIncl:null,nums:{}};
-const VIEWS=["orders","all","inv","bal","stock","site"];
-const HASH={orders:"orders",all:"all",invoices:"inv",balance:"bal",stock:"stock",website:"site"};
-const HREV={orders:"orders",all:"all",inv:"invoices",bal:"balance",stock:"stock",site:"website"};
+const VIEWS=["orders","all","cust","inv","bal","stock","site"];
+const HASH={orders:"orders",all:"all",customers:"cust",invoices:"inv",balance:"bal",stock:"stock",website:"site"};
+const HREV={orders:"orders",all:"all",cust:"customers",inv:"invoices",bal:"balance",stock:"stock",site:"website"};
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const LOW=3;
 const istDay=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
@@ -1322,7 +1363,7 @@ function show(v){$("#view-login").hidden=v!=="login";VIEWS.forEach(x=>{const el=
 function viewFromHash(){return HASH[location.hash.slice(1)]||"orders"}
 function renderView(v,nav){A.view=v;
   if(v==="orders")renderDash();else if(v==="site"){wRender();if(nav&&!W.loaded)wLoad()}
-  else if(v==="all")rAll();else if(v==="inv")rInv();else if(v==="bal")rBal();
+  else if(v==="all")rAll();else if(v==="cust")rCust();else if(v==="inv")rInv();else if(v==="bal")rBal();
   else if(v==="stock"){rStock(true);if(nav&&!W.loaded)wLoad(true)}}
 function renderCurrent(){if(api.pass&&A.view!=="site")renderView(A.view)}
 function goTo(v){const h=HREV[v]||"orders";if(location.hash==="#"+h){show(v);renderView(v,true)}else location.hash=h;window.scrollTo(0,0)}
@@ -1584,6 +1625,141 @@ document.addEventListener("change",e=>{const t=e.target;
   else if(t.id==="i-st"){A.invState=t.value;const o=findOrder(A.invCode);if(o)$("#i-prev").innerHTML=PI.html(invData(o,A.invState))}
   else if(t.dataset&&t.dataset.sset!==undefined){const r=t.closest("[data-sid]");if(r)stockSet(+r.dataset.sid,t.value)}});
 document.addEventListener("focusout",e=>{const t=e.target;if(t.classList&&t.classList.contains("cnt-in")&&!t.value)setTimeout(()=>{if(A.cnt!=null&&!document.activeElement.classList.contains("cnt-in")){A.cnt=null;rStock(true)}},150)});
+
+/* ---- Customers page (free WhatsApp CRM, phase 1) ----
+   Every customer is built from the orders already here, matched by the 10-digit phone number.
+   Only the owner's notes and follow-up reminders are saved separately (owner_crm functions).
+   WhatsApp buttons only open a chat with the message typed in; nothing is sent by itself. */
+const CU={f:"all",q:"",notes:{},fus:[],ok:null,open:"",fuDate:""};
+const CU_NEW=30, CU_IDLE=60, CU_TOP=10, DAY=864e5;
+const CU_F=[["all","All","అందరూ"],["rep","Repeat","మళ్ళీ కొన్నవారు"],["top","Top","ఎక్కువ కొన్నవారు"],["new","New","కొత్తవారు"],["idle","Inactive","చాలా రోజులుగా రాలేదు"],["fu","Follow-up","ఫాలో-అప్"]];
+const SITE_URL="https://praavicandles.github.io";
+async function loadCrm(){try{const j=await rpc("owner_crm",{p_pass:api.pass});
+    if(j&&j.ok){CU.notes={};(j.notes||[]).forEach(n=>CU.notes[n.phone]=n);CU.fus=j.followups||[];CU.ok=true}
+    else if(j&&(j.err==="expired"||j.err==="bad"))CU.ok=false}
+  catch(e){CU.ok=false}cuBadge()}
+const todayIST=()=>istDay(Date.now());
+const addDays=(d,n)=>{const t=new Date(d+"T00:00:00Z");t.setUTCDate(t.getUTCDate()+n);return t.toISOString().slice(0,10)};
+const dLabel=d=>{const t=new Date(d+"T00:00:00Z");return t.getUTCDate()+" "+MON[t.getUTCMonth()]};
+const daysSince=ms=>Math.floor((Date.now()-ms)/DAY);
+const initials=n=>{const w=String(n||"?").trim().split(/\s+/).filter(Boolean);return ((w[0]||"?").charAt(0)+(w.length>1?w[w.length-1].charAt(0):"")).toUpperCase()};
+const openFus=ph=>CU.fus.filter(f=>f.phone===ph&&!f.done);
+function dueFus(){const t=todayIST();return CU.fus.filter(f=>!f.done&&f.due<=t)}
+function cuBadge(){const el=$("#cust-nb");if(!el)return;const n=api.pass?dueFus().length:0;el.hidden=!n;el.textContent=n>9?"9+":String(n)}
+// One row per customer (phone). Cancelled orders don't count; UPI-pending orders are not in store.orders.
+function customers(){
+  const G={};store.orders.forEach(o=>{if(o.status==="cancelled")return;const ph=ph10(o);if(ph.length!==10)return;
+    const g=G[ph]=G[ph]||{ph,name:"",addr:"",os:[],spent:0,first:Infinity,last:0,due:0};
+    g.os.push(o);g.spent+=billable(o)?dueOf(o):0;g.due+=balOf(o);
+    if(o.createdAt<g.first)g.first=o.createdAt;
+    if(o.createdAt>=g.last){g.last=o.createdAt;g.name=String(o.name||"").trim()||g.name;if(String(o.addr||"").trim())g.addr=String(o.addr).trim()}});
+  const L=Object.values(G);L.forEach(g=>{g.n=g.os.length;g.os.sort((a,b)=>b.createdAt-a.createdAt);if(!g.addr){const a=g.os.find(o=>String(o.addr||"").trim());if(a)g.addr=String(a.addr).trim()}g.name=g.name||"Customer"});
+  // "Top" = the best fifth by money spent (at most 10), only once there are 5+ customers.
+  CU.topN=L.length>=5?Math.min(CU_TOP,Math.max(1,Math.round(L.length/5))):0;
+  const top=new Set(L.filter(g=>g.spent>0).sort((a,b)=>b.spent-a.spent).slice(0,CU.topN).map(g=>g.ph));
+  const t=todayIST();
+  L.forEach(g=>{g.rep=g.n>1;g.top=top.has(g.ph);g.isNew=daysSince(g.first)<=CU_NEW;g.idle=daysSince(g.last)>CU_IDLE;
+    const f=openFus(g.ph);g.fu=f.length;g.fuDue=f.filter(x=>x.due<=t).length;g.fuNext=f.length?f.map(x=>x.due).sort()[0]:""});
+  return L}
+function cuTags(g){return (g.fuDue?`<span class="tg fu">Follow-up due</span>`:g.fu?`<span class="tg fu">Follow-up ${dLabel(g.fuNext)}</span>`:"")
+  +(g.top?`<span class="tg top">Top</span>`:"")+(g.rep?`<span class="tg rep">Repeat ×${g.n}</span>`:"")
+  +(g.isNew?`<span class="tg new">New</span>`:"")+(g.idle?`<span class="tg idle">${daysSince(g.last)} days quiet</span>`:"")}
+const cuTier=g=>g.fuDue?"t-fu":g.top?"t-top":g.rep?"t-rep":g.isNew?"t-new":"";
+// WhatsApp messages (Telugu, Praavi's own words). They only open the chat; Dinesh presses send himself.
+function cuMsgs(g){const n=g.name.split(/\s+/)[0]||g.name;const M=[
+  ["hi","Say hi",`నమస్తే ${n} గారు, Praavi Candles నుంచి మాట్లాడుతున్నాను. 🙏`],
+  ["thanks","Thank you",`నమస్తే ${n} గారు! Praavi Candles నుంచి మీరు ${g.rep?"మళ్ళీ ":""}కొన్నందుకు ధన్యవాదాలు 🙏 Candles ఎలా ఉన్నాయో ఒక్క మాట చెప్పండి, మాకు చాలా ఉపయోగం.`],
+  ["new","New designs",`నమస్తే ${n} గారు! Praavi Candles లో కొత్త designs వచ్చాయి 🕯️ ఇక్కడ చూడండి: ${SITE_URL}`]];
+  if(g.due>0)M.push(["due","Balance",`నమస్తే ${n} గారు, Praavi Candles నుంచి. మీ order ${g.os.filter(o=>balOf(o)>0).map(o=>o.code).join(", ")} కి ఇంకా ${rs(g.due)} బ్యాలెన్స్ ఉంది. వీలైనప్పుడు పంపండి. ధన్యవాదాలు!`]);
+  return M}
+const cuWa=(g,k)=>{const m=cuMsgs(g).find(x=>x[0]===k)||cuMsgs(g)[0];return waLink("91"+g.ph,m[2])};
+function rCust(){
+  const L=customers(),t=todayIST();
+  const rep=L.filter(g=>g.rep).length,due=dueFus();
+  const spend=L.reduce((a,g)=>a+g.spent,0);
+  $("#cu-k").innerHTML=stat(L.length,"Customers · కస్టమర్లు")+stat(rep+(L.length?` <small style="font-size:.7rem;font-weight:600">${Math.round(rep*100/L.length)}%</small>`:""),"Repeat · మళ్ళీ కొన్నవారు")
+    +stat(L.length?rs(Math.round(spend/L.length)):"₹0","Avg spend · ఒక్కొక్కరు")+stat(due.length,"Follow-ups due · ఈరోజు",due.length?"hl":"");
+  // follow-ups due strip
+  const byPh=Object.fromEntries(L.map(g=>[g.ph,g]));
+  $("#cu-due").innerHTML=due.length?`<section class="cu-strip" aria-label="Follow-ups due"><h2>Follow-ups due <small>ఈరోజు చేయాల్సినవి</small></h2>${due.map(f=>fuRow(f,byPh[f.phone],true)).join("")}</section>`:"";
+  // filter chips with counts
+  const cnt={all:L.length,rep:rep,top:L.filter(g=>g.top).length,new:L.filter(g=>g.isNew).length,idle:L.filter(g=>g.idle).length,fu:L.filter(g=>g.fu).length};
+  $("#cu-f").innerHTML=CU_F.map(([k,l])=>`<button type="button" data-cuf="${k}" aria-pressed="${k===CU.f}">${l}<i>${cnt[k]}</i></button>`).join("");
+  const why={all:"Newest order first.",rep:"Ordered 2 or more times. · 2 సార్లు లేదా ఎక్కువ.",top:CU.topN?`Top ${CU.topN} by money spent. · ఎక్కువ కొన్న ${CU.topN} మంది.`:"Shows once you have 5 or more customers. · 5 మంది కస్టమర్లు అయ్యాక చూపిస్తుంది.",new:`First order in the last ${CU_NEW} days. · గత ${CU_NEW} రోజుల్లో మొదటి order.`,idle:`No order for ${CU_IDLE}+ days. Good people to send "New designs". · ${CU_IDLE} రోజులుగా order లేదు.`,fu:"Customers with an open follow-up, earliest first."};
+  $("#cu-why").textContent=why[CU.f];
+  const q=CU.q.trim().toLowerCase();
+  let F=L.filter(g=>(CU.f==="all"||(CU.f==="rep"&&g.rep)||(CU.f==="top"&&g.top)||(CU.f==="new"&&g.isNew)||(CU.f==="idle"&&g.idle)||(CU.f==="fu"&&g.fu))
+    &&(!q||(g.name+" "+g.ph+" "+g.addr+" "+((CU.notes[g.ph]||{}).note||"")).toLowerCase().includes(q)));
+  F.sort(CU.f==="top"?(a,b)=>b.spent-a.spent:CU.f==="idle"?(a,b)=>a.last-b.last:CU.f==="fu"?(a,b)=>a.fuNext.localeCompare(b.fuNext):CU.f==="rep"?(a,b)=>b.n-a.n||b.last-a.last:(a,b)=>b.last-a.last);
+  $("#cu-list").innerHTML=F.length?F.map(g=>{const note=(CU.notes[g.ph]||{}).note||"";
+    return `<article class="arow cu ${cuTier(g)}" data-cu="${g.ph}" tabindex="0" role="button" aria-label="Open ${esc(g.name)}">
+     <div class="av">${esc(initials(g.name))}</div>
+     <div style="min-width:0"><div class="who">${esc(g.name)}<small>${esc(g.ph)}</small></div>
+      <div class="it">${g.n} order${g.n>1?"s":""} · last ${istDay(g.last)===t?"today":daysSince(g.last)<1?"today":dLabel(istDay(g.last))}${note?" · 📝 "+esc(note):""}</div>
+      <div>${cuTags(g)}</div></div>
+     <div class="r"><b>${rs(g.spent)}</b><small>spent</small></div>
+     <div class="btns"><a class="act wa" href="${cuWa(g,g.idle?"new":"hi")}" target="_blank" rel="noopener">${svg("wa")}${g.idle?"New designs":"WhatsApp"}</a><button class="act alt" type="button" data-cuopen="${g.ph}">${svg("cust")}Profile</button></div></article>`}).join("")
+    :`<div class="empty">${L.length?"No customers here. · ఇక్కడ ఎవరూ లేరు.":"<b>No customers yet</b><span>Orders వచ్చాక కస్టమర్లు ఇక్కడ వాళ్ళంతట వాళ్ళే వస్తారు.</span>"}</div>`;
+  $("#cu-note").textContent=CU.ok===false?"Notes and follow-ups could not load (check internet). The list above still comes from your orders.":"Cancelled orders are not counted. WhatsApp buttons open the chat with a message typed in; you press send. · WhatsApp బటన్ chat ఓపెన్ చేస్తుంది, పంపేది మీరే.";
+  if(sheetKind==="cust")cuSheetRefresh()}
+function fuRow(f,g,showName){const t=todayIST(),cls=f.done?"":f.due<t?"late":f.due===t?"today":"";
+  const lbl=f.done?"Done":f.due<t?daysSince(Date.parse(f.due+"T00:00:00+05:30"))+"d late":f.due===t?"Today":dLabel(f.due);
+  const nm=g?g.name:f.phone;
+  return `<div class="fu-row${f.done?" done":""}"><span class="d ${cls}">${lbl}</span>
+   <div class="t">${showName?`<b>${esc(nm)}</b>`:""}<span>${esc(f.note||"Follow up")}${showName?"":" · "+dLabel(f.due)}</span></div>
+   <div class="a">${!f.done&&g?`<a class="act wa" href="${waLink("91"+f.phone,`నమస్తే ${g.name.split(/\s+/)[0]} గారు, Praavi Candles నుంచి. `)}" target="_blank" rel="noopener" aria-label="WhatsApp ${esc(nm)}">${svg("wa")}</a>`:""}
+    ${showName?`<button class="act alt" type="button" data-cuopen="${esc(f.phone)}">Open</button>`:""}
+    <button class="act${f.done?" alt":""}" type="button" data-fudone="${f.id}" data-fuv="${f.done?0:1}">${f.done?"Undo":"Done ✓"}</button>
+    ${showName?"":`<button class="act alt" type="button" data-fudel="${f.id}" aria-label="Delete follow-up">×</button>`}</div></div>`}
+function cuSheetHTML(){const g=customers().find(x=>x.ph===CU.open);if(!g)return `<div class="sheet-head"><h2>Customer</h2><button class="x" type="button" data-close aria-label="Close">×</button></div><p class="small">This customer has no orders now.</p>`;
+  const n=CU.notes[g.ph]||{},fus=CU.fus.filter(f=>f.phone===g.ph).sort((a,b)=>(!!a.done-!!b.done)||a.due.localeCompare(b.due));
+  const fav={};g.os.forEach(o=>(o.items||[]).forEach(it=>{const k=String(it.name||"").trim();if(k)fav[k]=(fav[k]||0)+(+it.qty||1)}));
+  const favL=Object.entries(fav).sort((a,b)=>b[1]-a[1]).slice(0,4);
+  const t=todayIST();if(!CU.fuDate)CU.fuDate=addDays(t,7);
+  return `<div class="sheet-head"><h2><span class="av" style="width:40px;height:40px;font-size:.95rem">${esc(initials(g.name))}</span>${esc(g.name)}</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <p class="small" style="margin:0">${esc(g.ph)} · customer since ${dLabel(istDay(g.first))} ${new Date(g.first).getFullYear()}</p><div>${cuTags(g)}</div>
+  ${g.addr?`<p class="cp-addr">📍 ${esc(g.addr)}</p>`:""}
+  <div class="stats">${stat(g.n,"Orders · ఆర్డర్లు")}${stat(rs(g.spent),"Spent · కొన్నది")}${stat(rs(Math.round(g.spent/Math.max(g.n,1))),"Per order")}${g.due>0?stat(rs(g.due),"Balance · రావాలి","hl"):stat(daysSince(g.last)+"d","Since last order")}</div>
+  <div class="cp-sec"><h3>WhatsApp <span class="te">· message type అయి వస్తుంది, పంపేది మీరే</span></h3>
+   <div class="cp-wa">${cuMsgs(g).map(([k,l])=>`<a class="act ${k==="due"?"alt":"wa"}" href="${cuWa(g,k)}" target="_blank" rel="noopener">${svg("wa")}${l}</a>`).join("")}</div></div>
+  <div class="cp-sec"><h3>Follow-ups <span class="te">· ఫాలో-అప్ రిమైండర్</span></h3>
+   ${fus.length?fus.map(f=>fuRow(f,g,false)).join(""):`<p class="hint">No follow-ups yet.</p>`}
+   <div class="cp-when" role="group" aria-label="Follow-up date">${[["Tomorrow",1],["1 week",7],["2 weeks",14],["1 month",30]].map(([l,d])=>`<button class="ghost" type="button" data-fuin="${d}" aria-pressed="${addDays(t,d)===CU.fuDate}">${l}</button>`).join("")}
+    <input type="date" id="fu-date" value="${CU.fuDate}" min="${t}" aria-label="Follow-up date"></div>
+   <div class="field"><label for="fu-note">What to follow up <span class="te">· ఏం అడగాలి</span></label><input id="fu-note" maxlength="300" placeholder="e.g. Ask about Christmas gift order"></div>
+   <button class="primary" type="button" id="fu-add" ${CU.ok?"":"disabled"}>Add follow-up</button></div>
+  <div class="cp-sec"><h3>Note <span class="te">· మీకు మాత్రమే కనిపిస్తుంది</span></h3>
+   <div class="field"><textarea id="cu-notetx" maxlength="1000" placeholder="Likes, sizes, gift dates, how they pay…">${esc(n.note||"")}</textarea></div>
+   <div style="display:flex;gap:10px;align-items:center"><button class="primary" type="button" id="cu-savenote" ${CU.ok?"":"disabled"}>Save note</button><span class="cp-saved">${n.at?"Saved "+istT(Date.parse(n.at)):""}</span></div></div>
+  ${favL.length?`<div class="cp-sec"><h3>Usually buys <span class="te">· ఎక్కువగా కొనేవి</span></h3><div class="cp-fav">${favL.map(([k,q])=>`<span>${esc(k)} × ${q}</span>`).join("")}</div></div>`:""}
+  <div class="cp-sec"><h3>Orders <span class="te">· ${g.n}</span></h3><div>${g.os.map(o=>{const st=STATUS[o.status]||STATUS.new,b=balOf(o);
+    return `<div class="cp-ord"><div><b>${esc(o.code)}</b> <span class="m">· ${istT(o.createdAt)}</span><div class="m">${esc((o.items||[]).map(i=>i.name+" ×"+(i.qty||1)).join(", ")||o.note||"")}</div></div><div class="v">${rs(dueOf(o)||o.total)}<div class="m">${esc(st.te)}${b>0?" · "+rs(b)+" due":""}</div></div></div>`}).join("")}</div></div>
+  ${CU.ok?"":`<p class="note-box">Notes and follow-ups are not available right now. Check internet and Refresh.</p>`}`}
+function cuSheetRefresh(){const sh=$("#sheet"),y=sh.scrollTop,fn=$("#fu-note"),nt=$("#cu-notetx");const keep={fn:fn?fn.value:"",nt:nt?nt.value:null,f:document.activeElement&&document.activeElement.id};
+  sh.innerHTML=cuSheetHTML();if($("#fu-note"))$("#fu-note").value=keep.fn;if(keep.nt!==null&&$("#cu-notetx"))$("#cu-notetx").value=keep.nt;sh.scrollTop=y;if(keep.f&&$("#"+keep.f))$("#"+keep.f).focus()}
+function openCust(ph){CU.open=ph;CU.fuDate="";openSheet("cust",cuSheetHTML())}
+async function cuCall(fn,args,btn,okMsg){if(btn)btn.disabled=true;
+  try{const j=await rpc(fn,Object.assign({p_pass:api.pass},args));
+    if(!j.ok){if(j.err==="expired"||j.err==="bad"){closeSheet();logout();$("#l-err").textContent=ERR.expired;$("#l-err").hidden=false;return false}
+      toast({date:"Pick a date from today.",many:"Too many open follow-ups for this customer.",phone:"Phone number missing."}[j.err]||"Could not save. Try again.");if(btn)btn.disabled=false;return false}
+    await loadCrm();if(okMsg)toast(okMsg);if(A.view==="cust")rCust();else if(sheetKind==="cust")cuSheetRefresh();return true}
+  catch(e){toast("No internet. Try again.");if(btn)btn.disabled=false;return false}}
+document.addEventListener("click",e=>{const b=e.target.closest("button");
+  if(!b){const r=e.target.closest("[data-cu]");if(r&&!e.target.closest("a"))openCust(r.dataset.cu);return}
+  const d=b.dataset;
+  if(d.cuf){CU.f=d.cuf;rCust();return}
+  if(d.cuopen){openCust(d.cuopen);return}
+  if(d.fudone){cuCall("owner_done_followup",{p_id:+d.fudone,p_done:d.fuv==="1"},b,d.fuv==="1"?"Follow-up done ✓":"Opened again");return}
+  if(d.fudel){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Delete?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="×"}},3000);return}
+    cuCall("owner_delete_followup",{p_id:+d.fudel},b,"Follow-up deleted");return}
+  if(d.fuin){CU.fuDate=addDays(todayIST(),+d.fuin);const i=$("#fu-date");if(i)i.value=CU.fuDate;document.querySelectorAll("[data-fuin]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));return}
+  if(b.id==="fu-add"){const dt=($("#fu-date")||{}).value||CU.fuDate;if(!dt){toast("Pick a date.");return}
+    cuCall("owner_add_followup",{p_phone:CU.open,p_due:dt,p_note:($("#fu-note")||{}).value||""},b,"Follow-up added for "+dLabel(dt)).then(ok=>{if(ok){CU.fuDate="";if($("#fu-note"))$("#fu-note").value="";cuSheetRefresh()}});return}
+  if(b.id==="cu-savenote"){cuCall("owner_save_customer_note",{p_phone:CU.open,p_note:($("#cu-notetx")||{}).value||""},b,"Note saved ✓");return}
+});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-cu]")){e.preventDefault();openCust(e.target.dataset.cu)}});
+document.addEventListener("input",e=>{if(e.target.id==="cu-q"){CU.q=e.target.value;rCust()}});
+document.addEventListener("change",e=>{if(e.target.id==="fu-date"){CU.fuDate=e.target.value;document.querySelectorAll("[data-fuin]").forEach(x=>x.setAttribute("aria-pressed","false"))}});
 
 boot();
 })();
