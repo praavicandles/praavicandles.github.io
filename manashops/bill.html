@@ -64,7 +64,7 @@ async function main() {
   if (!r.ok) return fail("Bill not found", "This bill may have been removed. Please ask the shop on WhatsApp.");
   const s = r.shop, o = r.order;
   if (/^#[0-9a-f]{6}$/i.test(s.color || "")) document.documentElement.style.setProperty("--b", s.color);
-  const logo = /^\/logos\/[a-z0-9._-]+$/i.test(s.logo || "") ? s.logo : "";
+  const logo = IMG_OK.test(s.logo || "") ? s.logo : "";
   if (logo) $("#favi").href = logo;
   document.title = `Bill ${o.code} · ${s.name}`;
   const items = Array.isArray(o.items) ? o.items : [];

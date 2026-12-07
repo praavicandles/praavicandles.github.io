@@ -296,7 +296,9 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 <script src="/qr.js" defer></script>
 <script>
 const HOSTS = { "riyasbangles-studio.vercel.app": "riya-bangles-studio", "riyabangles-studio.vercel.app": "riya-bangles-studio", "riyasbanglesstudio.vercel.app": "riya-bangles-studio", "riyas-bangles-studio-manashops.vercel.app": "riya-bangles-studio", "riyas-bangles-studio.vercel.app": "riya-bangles-studio" }; // shop's own free address -> shop link
-const SLUG = (new URLSearchParams(location.search).get("s") || location.pathname.split("/").filter(Boolean)[0] || HOSTS[location.hostname] || "").toLowerCase();
+// a shop's own free address: <shop-link>.vercel.app or <shop-link>-manashops.vercel.app
+const OWN = (m => !m || /^manashops(-|$)/.test(m[1]) ? "" : m[1].replace(/-manashops$/, ""))(/^([a-z0-9-]+)\.vercel\.app$/.exec(location.hostname));
+const SLUG = (new URLSearchParams(location.search).get("s") || location.pathname.split("/").filter(Boolean)[0] || HOSTS[location.hostname] || OWN || "").toLowerCase();
 let SHOP = null, P = [], CATS = [], CPNS = [], F = { cat: "All", q: "" }, STEP = "cart", COUPON = null, PAY = "cod";
 // Visitor counting for the shop owner (free): a random id kept on this browser, no name, number or IP.
 const VSID = (() => { try { let v = localStorage.getItem("ms_vsid"); if (!v || !/^[a-z0-9]{16,40}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join("") + Date.now().toString(36); localStorage.setItem("ms_vsid", v); } return v; } catch (e) { return ""; } })();
@@ -628,11 +630,12 @@ function bangleArt() {
   return `<svg viewBox="0 0 200 240" role="img" aria-label="Bangles">${g}</svg>`;
 }
 let HT = null;
-function logoUrl() { const u = (SHOP?.settings?.logo || "").trim(); return /^\/logos\/[a-z0-9._-]+$/i.test(u) ? u : ""; }
+function logoUrl() { const u = (SHOP?.settings?.logo || "").trim(); return IMG_OK.test(u) ? u : ""; }
 function drawHero() {
   if (!isRoyal()) { const l = logoUrl(); $(".hero").classList.toggle("haslg", !!l); $("#hart").innerHTML = l ? `<img src="${esc(l)}" alt="">` : ""; return; }
   $(".hero").classList.remove("haslg");
-  const pics = P.filter(p => p.img && !/^\/demo\//.test(p.img)).slice(0, 4).map(p => p.img);
+  let pics = P.filter(p => p.img && !/^\/demo\//.test(p.img)).slice(0, 4).map(p => p.img);
+  if (!pics.length) pics = (SHOP.settings?.photos || []).filter(u => IMG_OK.test(u)).slice(0, 4);
   const lg = logoUrl();
   $("#hart").innerHTML = `<div class="arch">${pics.length ? pics.map((u, i) => `<img src="${esc(u)}" alt="" class="${i ? "" : "on"}">`).join("") : lg ? `<img class="lg" src="${esc(lg)}" alt="">` : bangleArt()}</div>`;
   clearInterval(HT); if (pics.length > 1 && !matchMedia("(prefers-reduced-motion: reduce)").matches) { let k = 0; HT = setInterval(() => { const im = $$("#hart img"); if (!im.length) return; im[k].classList.remove("on"); k = (k + 1) % im.length; im[k].classList.add("on"); }, 3500); }

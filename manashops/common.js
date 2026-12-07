@@ -15,6 +15,8 @@
 // Shared by the shop website, the shop Orders app and the admin dashboard.
 const SB_URL = "https://bukxbchcxbgvujlxvyin.supabase.co";
 const SB_KEY = "sb_publishable_K76zTZ3fc-xVWwz_9cNffw_iXKQz19c";
+// a logo/photo address we accept: our own /logos/ files or the shop-images storage folder
+const IMG_OK = /^(\/logos\/[A-Za-z0-9._-]+|https:\/\/bukxbchcxbgvujlxvyin\.supabase\.co\/storage\/v1\/object\/public\/shop-images\/[A-Za-z0-9\/._-]+)$/;
 // Security (Phase 1): public order forms and logins go through the "shop-gate" server check.
 // Orders/enquiries carry a Cloudflare Turnstile token; logins get per-IP limits. GATE_ON stays false until shop-gate is deployed.
 const GATE_ON = true;

@@ -8,6 +8,7 @@ android {
   flavorDimensions "who"
   productFlavors {
     riya  { dimension "who"; applicationId "com.manashops.riyabangles"; buildConfigField "String", "HOME", '"https://manashops.vercel.app/app?code=SHOP-002"'; buildConfigField "String", "BAR", '"#7A1128"' }
+    shops { dimension "who"; applicationId "com.manashops.orders";      buildConfigField "String", "HOME", '"https://manashops.vercel.app/app"';               buildConfigField "String", "BAR", '"#5B2A86"' }
     admin { dimension "who"; applicationId "com.manashops.admin";       buildConfigField "String", "HOME", '"https://manashops.vercel.app/admin"';             buildConfigField "String", "BAR", '"#1F2937"' }
   }
   buildTypes { release { minifyEnabled false; signingConfig signingConfigs.debug } }

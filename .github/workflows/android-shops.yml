@@ -17,11 +17,12 @@ jobs:
         with: { gradle-version: "8.9" }
       - name: Build
         working-directory: android-shops
-        run: gradle --no-daemon assembleRiyaRelease assembleAdminRelease
+        run: gradle --no-daemon assembleRiyaRelease assembleAdminRelease assembleShopsRelease
       - name: Rename
         run: |
           cp android-shops/app/build/outputs/apk/riya/release/app-riya-release.apk riya-orders.apk
           cp android-shops/app/build/outputs/apk/admin/release/app-admin-release.apk manashops-admin.apk
+          cp android-shops/app/build/outputs/apk/shops/release/app-shops-release.apk manashops-orders.apk
       - uses: actions/upload-artifact@v4
         with: { name: manashops-apks, path: "*.apk" }
       - name: Publish releases (one app per link)
@@ -30,5 +31,7 @@ jobs:
           gh release delete shops-apps --yes --cleanup-tag 2>/dev/null || true
           gh release delete riya-app --yes --cleanup-tag 2>/dev/null || true
           gh release delete admin-app --yes --cleanup-tag 2>/dev/null || true
+          gh release delete shop-app --yes --cleanup-tag 2>/dev/null || true
           gh release create riya-app riya-orders.apk --target "${{ github.sha }}" --prerelease --title "RIYA'S bangles studio app" --notes "Orders app for RIYA'S bangles studio."
           gh release create admin-app manashops-admin.apk --target "${{ github.sha }}" --prerelease --title "Manashops admin" --notes "Admin panel."
+          gh release create shop-app manashops-orders.apk --target "${{ github.sha }}" --prerelease --title "Shop Orders app" --notes "Orders app for every Manashops shop. Sign in with your Shop ID and passcode."

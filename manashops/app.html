@@ -140,7 +140,7 @@ async function doSetup() {
   $("#snew").value = $("#snew2").value = ""; TOK = r.token; sessionStorage.setItem("shop_tok", TOK); localStorage.setItem("shop_code", r.shop.code); loginView(); toast("Passcode saved. Remember it!"); boot();
 }
 async function logout(local) { if (!local && TOK) rpc("shop_logout", { p_tok: TOK }); TOK = ""; sessionStorage.removeItem("shop_tok"); show("login"); }
-function logoOk(u) { u = (u || "").trim(); return /^\/logos\/[a-z0-9._-]+$/i.test(u) ? u : ""; }
+function logoOk(u) { u = (u || "").trim(); return IMG_OK.test(u) ? u : ""; }
 function showLogo(u, name) {
   u = logoOk(u); if (!u) return;
   $("#favi").href = u; $("#hlogo").src = u; $("#hlogo").hidden = false;

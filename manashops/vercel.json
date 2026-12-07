@@ -6,6 +6,21 @@
       "has": [
         {
           "type": "host",
+          "value": "(riyasbangles-studio|riyabangles-studio|riyasbanglesstudio|riyas-bangles-studio-manashops|riyas-bangles-studio)\\.vercel\\.app"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest)(.*)"
+        }
+      ],
+      "destination": "/api/preview?slug=riya-bangles-studio&root=1"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
           "value": "riyasbangles-studio.vercel.app"
         }
       ],
@@ -53,7 +68,55 @@
     },
     {
       "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "[a-z0-9-]+\\.vercel\\.app"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest)(.*)"
+        }
+      ],
+      "missing": [
+        {
+          "type": "host",
+          "value": "^manashops(-[a-z0-9-]+)?\\.vercel\\.app$"
+        }
+      ],
+      "destination": "/api/preview"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "[a-z0-9-]+\\.vercel\\.app"
+        }
+      ],
+      "missing": [
+        {
+          "type": "host",
+          "value": "^manashops(-[a-z0-9-]+)?\\.vercel\\.app$"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
+      "source": "/",
       "destination": "/home"
+    },
+    {
+      "source": "/:slug([a-z0-9-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest)(.*)"
+        }
+      ],
+      "destination": "/api/preview?slug=:slug"
     },
     {
       "source": "/:slug",
@@ -87,5 +150,11 @@
         }
       ]
     }
-  ]
+  ],
+  "functions": {
+    "api/preview.js": {
+      "includeFiles": "shop.html",
+      "maxDuration": 10
+    }
+  }
 }
