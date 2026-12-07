@@ -1,5 +1,5 @@
-// Gives a shop its own free address on this Vercel project: <shop-link>.vercel.app,
-// or <shop-link>-manashops.vercel.app when the first is taken. Only for a signed-in admin.
+// Gives a shop its own free address on this Vercel project: <shop-link>-manashops.vercel.app.
+// Only for a signed-in admin.
 // Needs the project setting VERCEL_TOKEN (a Vercel access token made by the owner). No token = "setup".
 const SB_URL = "https://bukxbchcxbgvujlxvyin.supabase.co";
 const SB_KEY = "sb_publishable_K76zTZ3fc-xVWwz_9cNffw_iXKQz19c";
@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
   const chk = await api(`/v9/projects/${PROJECT}`).catch(() => null);
   if (!chk || !chk.ok) return out(200, { ok: false, err: "setup" });
   const tried = [];
-  for (const name of [slug, slug + "-manashops"]) {
+  for (const name of [slug.replace(/-manashops$/, "") + "-manashops"]) {
     const domain = name + ".vercel.app"; tried.push(domain);
     const r = await api(`/v10/projects/${PROJECT}/domains`, { method: "POST", body: JSON.stringify({ name: domain }) }).catch(() => null);
     if (r && r.ok) return out(200, { ok: true, site: "https://" + domain });
