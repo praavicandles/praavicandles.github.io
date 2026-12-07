@@ -17,11 +17,15 @@ module.exports = async (req, res) => {
     const r = await fetch(SB_URL + "/rest/v1/rpc/admin_check", { method: "POST", headers: { apikey: SB_KEY, "Content-Type": "application/json" }, body: JSON.stringify({ p_tok: tok }) });
     if ((await r.json()) !== true) return out(401, { ok: false, err: "expired" });
   } catch (e) { return out(502, { ok: false, err: "server" }); }
-  const VT = process.env.VERCEL_TOKEN;
-  if (!VT) return out(200, { ok: false, err: "setup" });
+  const VT = String(process.env.VERCEL_TOKEN || "").trim();
+  if (!VT) return out(200, { ok: false, err: "setup", why: "no-token" });
   const api = (path, opt = {}) => fetch(`https://api.vercel.com${path}${path.includes("?") ? "&" : "?"}teamId=${TEAM}`, { ...opt, headers: { Authorization: "Bearer " + VT, "Content-Type": "application/json" } });
   const chk = await api(`/v9/projects/${PROJECT}`).catch(() => null);
-  if (!chk || !chk.ok) return out(200, { ok: false, err: "setup" });
+  // "why" says what Vercel answered (never the token itself), so a setup failure can be fixed
+  if (!chk || !chk.ok) {
+    const j = chk ? await chk.json().catch(() => ({})) : {};
+    return out(200, { ok: false, err: "setup", why: chk ? `${chk.status} ${j?.error?.code || ""}`.trim() : "request-failed", clean: /^[A-Za-z0-9_-]+$/.test(VT) });
+  }
   const tried = [];
   for (const name of [slug.replace(/-manashops$/, "") + "-manashops"]) {
     const domain = name + ".vercel.app"; tried.push(domain);
