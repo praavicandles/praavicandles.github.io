@@ -40,7 +40,7 @@
     <div class="hd"><img class="hlogo" id="hlogo" alt="" hidden><div class="t"><b id="hname"></b><small id="hcode"></small></div>
       <a class="hb" id="viewsite" target="_blank" rel="noopener">View website</a><button class="hb" onclick="logout()">Sign out</button></div>
     <nav class="tabs" id="tabs">
-      <button data-t="orders" class="on">Orders <span id="newn"></span></button><button data-t="enq">Enquiries <span id="enqn"></span></button><button data-t="products">Products</button><button data-t="cats">Categories</button><button data-t="coupons">Coupons</button><button data-t="settings">Settings</button>
+      <button data-t="orders" class="on">Orders <span id="newn"></span></button><button data-t="enq">Enquiries <span id="enqn"></span></button><button data-t="cust">Customers <span id="custn"></span></button><button data-t="products">Products</button><button data-t="cats">Categories</button><button data-t="coupons">Coupons</button><button data-t="settings">Settings</button>
     </nav>
   </div></header>
   <main class="wrap" style="padding-bottom:40px">
@@ -56,6 +56,15 @@
       <div class="card"><b>Bulk & wedding enquiries</b><p class="mu" style="margin:2px 0 0">Customers send these from the “Bulk orders” tab on your website. They are not orders yet. Agree the price on WhatsApp, then tap “Make order”.</p></div>
       <div class="chips" id="echips"></div>
       <div id="elist"></div>
+    </section>
+    <section id="t-cust" hidden>
+      <div class="stats" id="custats"></div>
+      <div id="cudue"></div>
+      <div class="chips" id="cuchips"></div>
+      <div class="row" style="gap:8px;margin-top:6px"><input class="i" id="cuq" placeholder="Search name, phone or place" oninput="drawCust()" style="flex:3"><button class="btn g s" style="flex:0 0 auto" onclick="loadOrders();loadCust()">↻ Refresh</button></div>
+      <div class="hint" id="cuwhy" style="margin:6px 2px"></div>
+      <div id="culist"></div>
+      <p class="hint" id="cunote"></p>
     </section>
     <section id="t-coupons" hidden>
       <div class="card"><div class="row"><div><b>Coupon codes</b><p class="mu" style="margin:2px 0 0">Discounts customers type at checkout. Coupons with “Show on website” appear in the strip at the top of your site.</p></div><button class="btn" style="flex:0 0 auto" onclick="editC()">+ Add coupon</button></div></div>
@@ -142,7 +151,7 @@ async function brand(code) { if (!code) return; const r = await rpc("shop_setup_
 async function boot() {
   if (!TOK) { $("#lcode").value = localStorage.getItem("shop_code") || (new URLSearchParams(location.search).get("code") || "").replace(/[^A-Za-z0-9-]/g, "").slice(0, 12); brand($("#lcode").value); return show("login"); }
   const r = await call("shop_me", {}); if (!r?.ok) { if (r?.err !== "expired") { show("login"); $("#lerr").textContent = "Can't connect. Check internet and try again."; } return; }
-  apply(r); show("main"); loadOrders();
+  apply(r); show("main"); loadOrders(); loadCust();
 }
 function apply(r) {
   ME = r.shop; PRODUCTS = r.products; CATS = r.cats;
@@ -163,7 +172,101 @@ function apply(r) {
   $("#swatches").innerHTML = COLORS.map(c => `<button class="chip" style="background:${c};border-color:${c};width:34px;height:34px;padding:0" onclick="$('#st_color').value='${c}'" aria-label="Colour"></button>`).join("");
   drawProducts(); drawCats();
 }
-$$("#tabs button").forEach(b => b.onclick = () => { $$("#tabs button").forEach(x => x.classList.toggle("on", x === b)); ["orders", "enq", "products", "cats", "coupons", "settings"].forEach(t => $("#t-" + t).hidden = t !== b.dataset.t); window.scrollTo(0, 0); if (b.dataset.t === "enq") loadEnq(); if (b.dataset.t === "coupons") loadCoupons(); });
+$$("#tabs button").forEach(b => b.onclick = () => { $$("#tabs button").forEach(x => x.classList.toggle("on", x === b)); ["orders", "enq", "cust", "products", "cats", "coupons", "settings"].forEach(t => $("#t-" + t).hidden = t !== b.dataset.t); window.scrollTo(0, 0); if (b.dataset.t === "enq") loadEnq(); if (b.dataset.t === "cust") { drawCust(); loadCust(); } if (b.dataset.t === "coupons") loadCoupons(); });
+
+/* ---------- customers (free WhatsApp CRM, phase 1) ----------
+   Built from this shop's own orders, matched by phone. Only the owner's notes and follow-ups are saved (shop_crm functions).
+   WhatsApp buttons only open the chat with a message typed in; the owner presses send. */
+const CU = { f: "all", notes: {}, fus: [], ok: null, open: "", fuDate: "", topN: 0 };
+const CU_NEW = 30, CU_IDLE = 60, DAYMS = 864e5;
+const cuDay = ms => new Date(ms).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+const cuToday = () => cuDay(Date.now());
+const cuAdd = (d, n) => { const t = new Date(d + "T00:00:00Z"); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+const cuLbl = d => new Date(d + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+const cuSince = ms => Math.floor((Date.now() - ms) / DAYMS);
+const cuIni = n => { const w = String(n || "?").trim().split(/\s+/).filter(Boolean); return ((w[0] || "?")[0] + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };
+async function loadCust() { const r = await call("shop_crm", {}); if (r?.ok) { CU.notes = {}; (r.notes || []).forEach(n => CU.notes[n.phone] = n); CU.fus = r.followups || []; CU.ok = true; } else if (r?.err !== "expired") CU.ok = false; drawCust(); }
+const cuDue = () => { const t = cuToday(); return CU.fus.filter(f => !f.done && f.due <= t); };
+function customers() {
+  const G = {};
+  ORDERS.forEach(o => { if (o.status === "cancelled") return; const ph = String(o.phone || "").replace(/\D/g, "").slice(-10); if (ph.length !== 10) return;
+    const at = Date.parse(o.created_at) || 0, g = G[ph] = G[ph] || { ph, name: "", addr: "", os: [], spent: 0, due: 0, first: Infinity, last: 0 };
+    g.os.push(o); g.spent += +o.total || 0; g.due += Math.max((+o.total || 0) - (+o.paid || 0), 0);
+    if (at < g.first) g.first = at; if (at >= g.last) { g.last = at; g.name = String(o.name || "").trim() || g.name; if (String(o.addr || "").trim()) g.addr = o.addr.trim(); } });
+  const L = Object.values(G), t = cuToday();
+  CU.topN = L.length >= 5 ? Math.min(10, Math.max(1, Math.round(L.length / 5))) : 0;
+  const top = new Set(L.filter(g => g.spent > 0).sort((a, b) => b.spent - a.spent).slice(0, CU.topN).map(g => g.ph));
+  L.forEach(g => { g.n = g.os.length; g.os.sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)); g.name = g.name || "Customer";
+    if (!g.addr) { const a = g.os.find(o => String(o.addr || "").trim()); if (a) g.addr = a.addr.trim(); }
+    g.rep = g.n > 1; g.top = top.has(g.ph); g.isNew = cuSince(g.first) <= CU_NEW; g.idle = cuSince(g.last) > CU_IDLE;
+    const f = CU.fus.filter(x => x.phone === g.ph && !x.done); g.fu = f.length; g.fuDue = f.filter(x => x.due <= t).length; g.fuNext = f.map(x => x.due).sort()[0] || ""; });
+  return L;
+}
+const cuTags = g => (g.fuDue ? `<span class="tg fu">Follow-up due</span>` : g.fu ? `<span class="tg fu">Follow-up ${cuLbl(g.fuNext)}</span>` : "")
+  + (g.top ? `<span class="tg top">Top</span>` : "") + (g.rep ? `<span class="tg rep">Repeat ×${g.n}</span>` : "") + (g.isNew ? `<span class="tg nw">New</span>` : "") + (g.idle ? `<span class="tg idle">${cuSince(g.last)} days quiet</span>` : "");
+function cuMsgs(g) { const n = g.name.split(/\s+/)[0] || g.name, url = $("#slink").value; const M = [
+  ["hi", "Say hi", `Hello ${n}, this is ${ME.name}. 🙏`],
+  ["thanks", "Thank you", `Hello ${n}, thank you for ${g.rep ? "shopping with us again" : "your order"} at ${ME.name}! 🙏 Please tell us how you liked it.`],
+  ["new", "New arrivals", `Hello ${n}! New items have arrived at ${ME.name}. See them here: ${url}`]];
+  if (g.due > 0) M.push(["due", "Balance", `Hello ${n}, this is ${ME.name}. ${rs(g.due)} is still due for your order ${g.os.filter(o => o.total - o.paid > 0).map(o => o.code).join(", ")}. Please pay when you can. Thank you!`]);
+  return M; }
+const cuWa = (g, k) => { const M = cuMsgs(g), m = M.find(x => x[0] === k) || M[0]; return `https://wa.me/91${g.ph}?text=${encodeURIComponent(m[2])}`; };
+function drawCust() {
+  const due = cuDue(); $("#custn").textContent = due.length ? `(${due.length})` : "";
+  if ($("#t-cust").hidden) return;
+  const L = customers(), rep = L.filter(g => g.rep).length, spend = L.reduce((a, g) => a + g.spent, 0), by = Object.fromEntries(L.map(g => [g.ph, g]));
+  $("#custats").innerHTML = `<div class="st"><b>${L.length}</b><span>Customers</span></div><div class="st"><b>${rep}</b><span>Repeat customers${L.length ? " · " + Math.round(rep * 100 / L.length) + "%" : ""}</span></div><div class="st"><b>${rs(L.length ? Math.round(spend / L.length) : 0)}</b><span>Avg spend per customer</span></div><div class="st${due.length ? " hot" : ""}"><b>${due.length}</b><span>Follow-ups due today</span></div>`;
+  $("#cudue").innerHTML = due.length ? `<div class="card cu-strip"><b>Follow-ups due</b> <span class="mu">ఈరోజు చేయాల్సినవి</span>${due.map(f => fuRow(f, by[f.phone], true)).join("")}</div>` : "";
+  const C = { all: L.length, rep, top: L.filter(g => g.top).length, new: L.filter(g => g.isNew).length, idle: L.filter(g => g.idle).length, fu: L.filter(g => g.fu).length };
+  $("#cuchips").innerHTML = [["all", "All"], ["rep", "Repeat"], ["top", "Top"], ["new", "New"], ["idle", "Inactive"], ["fu", "Follow-up"]].map(([k, l]) => `<button class="chip${CU.f === k ? " on" : ""}" onclick="CU.f='${k}';drawCust()">${l} <span class="mu">${C[k]}</span></button>`).join("");
+  $("#cuwhy").textContent = { all: "Newest order first.", rep: "Ordered 2 or more times.", top: CU.topN ? `Top ${CU.topN} by money spent.` : "Shows once you have 5 or more customers.", new: `First order in the last ${CU_NEW} days.`, idle: `No order for ${CU_IDLE}+ days. Good people to send “New arrivals”.`, fu: "Customers with an open follow-up, earliest first." }[CU.f];
+  const q = $("#cuq").value.trim().toLowerCase();
+  const F = L.filter(g => (CU.f === "all" || g[{ rep: "rep", top: "top", new: "isNew", idle: "idle", fu: "fu" }[CU.f]]) && (!q || (g.name + " " + g.ph + " " + g.addr + " " + ((CU.notes[g.ph] || {}).note || "")).toLowerCase().includes(q)))
+    .sort(CU.f === "top" ? (a, b) => b.spent - a.spent : CU.f === "idle" ? (a, b) => a.last - b.last : CU.f === "fu" ? (a, b) => a.fuNext.localeCompare(b.fuNext) : CU.f === "rep" ? (a, b) => b.n - a.n || b.last - a.last : (a, b) => b.last - a.last);
+  $("#culist").innerHTML = F.length ? F.map(g => { const note = (CU.notes[g.ph] || {}).note || "";
+    return `<div class="card cu ${g.fuDue ? "t-fu" : g.top ? "t-top" : g.rep ? "t-rep" : g.isNew ? "t-new" : ""}" onclick="if(!event.target.closest('a,button'))cuOpen('${g.ph}')">
+      <div class="cu-top"><span class="av">${esc(cuIni(g.name))}</span><div class="cu-who"><b>${esc(g.name)}</b> <span class="mu">${g.ph}</span>
+        <div class="mu">${g.n} order${g.n > 1 ? "s" : ""} · last ${cuSince(g.last) < 1 ? "today" : cuLbl(cuDay(g.last))}${note ? " · 📝 " + esc(note) : ""}</div><div>${cuTags(g)}</div></div>
+        <div class="cu-amt"><b>${rs(g.spent)}</b><span class="mu">spent</span></div></div>
+      <div class="row" style="margin-top:8px;gap:6px"><a class="btn wa s" style="flex:0 0 auto" target="_blank" rel="noopener" href="${cuWa(g, g.idle ? "new" : "hi")}">${g.idle ? "New arrivals" : "WhatsApp"}</a><button class="btn g s" style="flex:0 0 auto" onclick="cuOpen('${g.ph}')">Profile</button></div></div>`; }).join("")
+    : `<div class="card mu" style="text-align:center">${L.length ? "No customers here." : "<b>No customers yet.</b><br>When orders come, customers appear here by themselves. · ఆర్డర్లు వచ్చాక కస్టమర్లు ఇక్కడ వస్తారు."}</div>`;
+  $("#cunote").textContent = CU.ok === false ? "Notes and follow-ups could not load. Check internet and tap Refresh. The list still comes from your orders." : "Cancelled orders are not counted. WhatsApp buttons open the chat with a message typed in; you press send.";
+  if (!$("#dlgwrap").hidden && $("#cu-dlg")) cuRefresh();
+}
+function fuRow(f, g, withName) { const t = cuToday(), late = !f.done && f.due < t, tod = !f.done && f.due === t;
+  const lbl = f.done ? "Done" : late ? cuSince(Date.parse(f.due + "T00:00:00+05:30")) + "d late" : tod ? "Today" : cuLbl(f.due), nm = g ? g.name : f.phone;
+  return `<div class="fu-row${f.done ? " done" : ""}"><span class="fd${late ? " late" : tod ? " today" : ""}">${lbl}</span>
+    <div class="ft">${withName ? `<b>${esc(nm)}</b>` : ""}<span>${esc(f.note || "Follow up")}${withName ? "" : " · " + cuLbl(f.due)}</span></div>
+    <div class="fa">${!f.done && g ? `<a class="btn wa s" target="_blank" rel="noopener" href="https://wa.me/91${f.phone}?text=${encodeURIComponent(`Hello ${g.name.split(/\s+/)[0]}, this is ${ME.name}. `)}" aria-label="WhatsApp">💬</a>` : ""}
+      ${withName ? `<button class="btn g s" onclick="cuOpen('${f.phone}')">Open</button>` : ""}
+      <button class="btn ${f.done ? "g" : ""} s" onclick="cuDone(this,${f.id},${f.done ? "false" : "true"})">${f.done ? "Undo" : "Done ✓"}</button>
+      ${withName ? "" : `<button class="btn r s" onclick="cuDel(this,${f.id})" aria-label="Delete">×</button>`}</div></div>`; }
+function cuHTML() { const g = customers().find(x => x.ph === CU.open);
+  if (!g) return `<div id="cu-dlg"><div class="dh"><b>Customer</b><button class="x" onclick="closeDlg()">×</button></div><p class="mu">This customer has no orders now.</p></div>`;
+  const n = CU.notes[g.ph] || {}, fus = CU.fus.filter(f => f.phone === g.ph).sort((a, b) => (!!a.done - !!b.done) || a.due.localeCompare(b.due)), t = cuToday();
+  const fav = {}; g.os.forEach(o => (o.items || []).forEach(i => { const k = String(i.name || "").trim(); if (k) fav[k] = (fav[k] || 0) + (+i.qty || 1); }));
+  const favL = Object.entries(fav).sort((a, b) => b[1] - a[1]).slice(0, 4); if (!CU.fuDate) CU.fuDate = cuAdd(t, 7);
+  return `<div id="cu-dlg"><div class="dh"><b><span class="av sm">${esc(cuIni(g.name))}</span> ${esc(g.name)}</b><button class="x" onclick="closeDlg()">×</button></div>
+  <div class="mu">${g.ph} · customer since ${fmtDate(g.first)}</div><div>${cuTags(g)}</div>${g.addr ? `<div class="mu" style="margin-top:4px">📍 ${esc(g.addr)}</div>` : ""}
+  <div class="stats"><div class="st"><b>${g.n}</b><span>Orders</span></div><div class="st"><b>${rs(g.spent)}</b><span>Spent</span></div><div class="st"><b>${rs(Math.round(g.spent / Math.max(g.n, 1)))}</b><span>Per order</span></div>${g.due > 0 ? `<div class="st hot"><b>${rs(g.due)}</b><span>Balance due</span></div>` : `<div class="st"><b>${cuSince(g.last)}d</b><span>Since last order</span></div>`}</div>
+  <div class="cu-sec"><b>WhatsApp</b> <span class="mu">· message is typed in, you press send</span><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${cuMsgs(g).map(([k, l]) => `<a class="btn ${k === "due" ? "o" : "wa"} s" style="flex:0 0 auto" target="_blank" rel="noopener" href="${cuWa(g, k)}">${l}</a>`).join("")}</div></div>
+  <div class="cu-sec"><b>Follow-ups</b> <span class="mu">· ఫాలో-అప్</span>${fus.length ? fus.map(f => fuRow(f, g, false)).join("") : `<div class="mu">No follow-ups yet.</div>`}
+    <div class="chips" style="margin-top:8px;flex-wrap:wrap">${[["Tomorrow", 1], ["1 week", 7], ["2 weeks", 14], ["1 month", 30]].map(([l, d]) => `<button class="chip${cuAdd(t, d) === CU.fuDate ? " on" : ""}" onclick="CU.fuDate='${cuAdd(t, d)}';cuRefresh()">${l}</button>`).join("")}<input class="i" type="date" id="fudate" value="${CU.fuDate}" min="${t}" style="width:auto;flex:1 1 140px" onchange="CU.fuDate=this.value;cuRefresh()"></div>
+    <label class="l">What to follow up</label><input class="i" id="funote" maxlength="300" placeholder="e.g. Ask about wedding order">
+    <button class="btn" style="margin-top:8px" onclick="cuAddFu(this)" ${CU.ok ? "" : "disabled"}>Add follow-up</button></div>
+  <div class="cu-sec"><b>Note</b> <span class="mu">· only you see this</span><textarea class="i" id="cunotetx" maxlength="1000" style="margin-top:6px" placeholder="Sizes, likes, family events, how they pay…">${esc(n.note || "")}</textarea>
+    <div class="row" style="gap:10px;align-items:center;margin-top:6px"><button class="btn" style="flex:0 0 auto" onclick="cuSaveNote(this)" ${CU.ok ? "" : "disabled"}>Save note</button><span class="mu" style="font-size:12px">${n.at ? "Saved " + fmtDate(n.at) : ""}</span></div></div>
+  ${favL.length ? `<div class="cu-sec"><b>Usually buys</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${favL.map(([k, q]) => `<span class="chip">${esc(k)} × ${q}</span>`).join("")}</div></div>` : ""}
+  <div class="cu-sec"><b>Orders · ${g.n}</b>${g.os.map(o => `<div class="cu-ord"><div><b>${esc(o.code)}</b> <span class="mu">· ${fmtDate(o.created_at)}</span><div class="mu">${esc((o.items || []).map(i => i.name + " ×" + i.qty).join(", "))}</div></div><div style="text-align:right"><b>${rs(o.total)}</b><div><span class="pill s-${o.status}">${ST[o.status] || o.status}</span></div></div></div>`).join("")}</div></div>`; }
+function cuOpen(ph) { CU.open = ph; CU.fuDate = ""; dlg(cuHTML()); }
+function cuRefresh() { const d = $("#dlg"), y = d.scrollTop, fn = $("#funote")?.value || "", nt = $("#cunotetx")?.value; d.innerHTML = cuHTML(); if ($("#funote")) $("#funote").value = fn; if (nt != null && $("#cunotetx")) $("#cunotetx").value = nt; d.scrollTop = y; }
+async function cuCall(fn, args, b, msg) { if (b) b.disabled = true; const r = await call(fn, args);
+  if (!r?.ok) { if (r?.err !== "expired") toast({ date: "Pick a date from today.", many: "Too many open follow-ups.", phone: "Phone number missing." }[r?.err] || "Not saved. Try again."); if (b) b.disabled = false; return false; }
+  await loadCust(); if (msg) toast(msg); if (!$("#dlgwrap").hidden && $("#cu-dlg")) cuRefresh(); return true; }
+async function cuAddFu(b) { const d = $("#fudate").value || CU.fuDate; if (!d) return toast("Pick a date."); if (await cuCall("shop_add_followup", { p_phone: CU.open, p_due: d, p_note: $("#funote").value }, b, "Follow-up added for " + cuLbl(d))) { CU.fuDate = ""; $("#funote").value = ""; cuRefresh(); } }
+function cuSaveNote(b) { cuCall("shop_save_customer_note", { p_phone: CU.open, p_note: $("#cunotetx").value }, b, "Note saved ✓"); }
+function cuDone(b, id, done) { cuCall("shop_done_followup", { p_id: id, p_done: done }, b, done ? "Follow-up done ✓" : "Opened again"); }
+function cuDel(b, id) { if (!b.dataset.armed) { b.dataset.armed = "1"; b.textContent = "Delete?"; setTimeout(() => { if (b.isConnected) { delete b.dataset.armed; b.textContent = "×"; } }, 3000); return; } cuCall("shop_delete_followup", { p_id: id }, b, "Follow-up deleted"); }
 
 /* ---------- orders ---------- */
 // Website visitors (free; no names, numbers or IPs): saw the site / asked on WhatsApp / left.
@@ -173,7 +276,7 @@ function drawVis() { const el = $("#ovis"); if (!el) return; const d = (VIS || {
   el.innerHTML = `<div class="row" style="justify-content:space-between;align-items:center"><b>Website visitors</b><span class="vp">${[["today", "Today"], ["d7", "7 days"], ["d30", "30 days"]].map(([k, l]) => `<button class="chip${VP === k ? " on" : ""}" onclick="VP='${k}';drawVis()">${l}</button>`).join("")}</span></div>
   <div class="vbx"><div><b>${d.saw}</b><span>Saw the site</span><small>సైట్ చూశారు</small></div><div><b>${d.wa}</b><span>Asked on WhatsApp</span><small>WhatsApp లో అడిగారు</small></div><div><b>${d.left}</b><span>Left</span><small>ఏమీ అడగకుండా వెళ్ళారు</small></div></div>
   <div class="mu" style="font-size:12px;margin-top:6px">${d.ordered} placed an order. One phone/browser counts once.</div>`; }
-async function loadOrders() { loadVis(); const r = await call("shop_orders", {}); if (r?.ok) { ORDERS = r.data; PENDING = r.pending || []; drawOrders(); $("#enqn").textContent = r.enq_new ? `(${r.enq_new})` : ""; } }
+async function loadOrders() { loadVis(); const r = await call("shop_orders", {}); if (r?.ok) { ORDERS = r.data; PENDING = r.pending || []; drawOrders(); drawCust(); $("#enqn").textContent = r.enq_new ? `(${r.enq_new})` : ""; } }
 function itemsHTML(o) { return o.items.map(i => `<div><span>${esc(i.name)}${[i.set, i.size && "Size " + i.size, i.colour].filter(Boolean).length ? ` <span class="mu">(${esc([i.set, i.size && "Size " + i.size, i.colour].filter(Boolean).join(", "))})</span>` : ""} × ${i.qty}</span><b>${rs(i.price * i.qty)}</b></div>`).join(""); }
 function drawOrders() {
   const open = ORDERS.filter(o => !["delivered", "cancelled"].includes(o.status));
