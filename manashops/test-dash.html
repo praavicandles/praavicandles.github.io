@@ -2009,12 +2009,12 @@ boot();
 })();
 </script>
 <script>/* TEST PAGE ONLY: fake data so the dashboard can be looked at without a login */
-(function(){const t=Date.now(),d=k=>new Date(t-k*864e5).toISOString();
+window.addEventListener('error',e=>{document.title='ERR '+e.message});setTimeout(function(){try{const t=Date.now(),d=k=>new Date(t-k*864e5).toISOString();
 const O=[{code:"ORD-1001",name:"Lakshmi",phone:"9000000001",addr:"Srikakulam",items:[{id:1,name:"Kaju Katli 500g",price:450,qty:1}],total:450,status:"new",paid:0,payments:[],kind:"order",created_at:d(0),pay_method:"cod"},
 {code:"ORD-1000",name:"Ravi",phone:"9000000002",addr:"Vizag",items:[{id:2,name:"Mysore Pak",price:200,qty:1}],total:650,status:"delivered",paid:650,payments:[{amt:650,mode:"UPI",date:"2026-12-06"}],kind:"order",created_at:d(3),pay_method:"upi"}];
 window.rpc=async function(fn){switch(fn){case "owner_orders":return{ok:true,data:O,pending:[]};case "owner_visits":return{ok:true,data:{today:{saw:5,wa:1,left:3,ordered:1}}};case "owner_catalog":return{ok:true,products:[{id:1,name:"Kaju Katli 500g",price:450,cat:"Sweets",in_stock:true,stock_qty:null,active:true},{id:2,name:"Mysore Pak",price:200,cat:"Sweets",in_stock:true,stock_qty:null,active:true}],cats:[],settings:{}};default:return{ok:true,data:[]}}};
 SHOP={code:"SHOP-003",slug:"demo-sweets",name:"Demo Sweets",whatsapp:"919000000000",site:location.origin+"/",logo:"",logoSm:""};brand();
-api.pass="test";show("orders");renderView("orders");load();wLoad(true);})();
+api.pass="test";show("orders");renderView("orders");load();wLoad(true);}catch(x){document.title="ERR "+x.message}},300);
 </script>
 </body>
 </html>
