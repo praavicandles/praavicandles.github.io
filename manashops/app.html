@@ -5,7 +5,7 @@
 window.OWNER_MODE=/(^|\.)praavicandles\.github\.io$/.test(location.hostname)||new URLSearchParams(location.search).get("mode")==="praavi"?"praavi":"shop";</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co; connect-src 'self' https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>window.sentryOnLoad=function(){Sentry.init({sendDefaultPii:false});Sentry.setTag("shop_id",window.OWNER_MODE==="praavi"?"PRAAVI":"SHOP");Sentry.setTag("app",window.OWNER_MODE==="praavi"?"orders":"manashops-app");};</script>
-<script src="https://js.sentry-cdn.com/befab0135d01512af48b32bf91b03a06.min.js" crossorigin="anonymous"></script>
+<script src="https://js.sentry-cdn.com/befab0135d01512af48b32bf91b03a06.min.js" crossorigin="anonymous" async></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
@@ -14,7 +14,7 @@ window.OWNER_MODE=/(^|\.)praavicandles\.github\.io$/.test(location.hostname)||ne
 <script>document.write(window.OWNER_MODE==="praavi"?'<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="../images/praavi-logo-180.png">':'<link rel="manifest" href="/app.webmanifest"><link rel="icon" href="/icon.svg">')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Tammudu+2:wght@500;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Tammudu+2:wght@500;700&family=Noto+Sans+Telugu:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Layout: one app, two views. #shop = customer catalog (grid + sticky cart bar). #orders = owner dashboard (counts, to-make list, order cards). Brand colours from the Praavi Candle website. */
 :root{
@@ -416,7 +416,178 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
 .cp-saved{font-size:.74rem;color:var(--muted)}
 </style>
 <script>document.write('<script src="'+(window.OWNER_MODE==="praavi"?"../invoice/inv.js":"/inv.js")+'"><\/script>')</script>
-<link rel="stylesheet" href="dash.css">
+<style id="dash-css">
+/* dash.css, built in so the dashboard always has its layout (no second file to load or to go stale in the phone app) */
+/* ==========================================================================
+   Shop dashboard theme  ·  dash.css
+   Dark owner dashboard used by the Praavi Orders app. Written as a reusable
+   template: a new shop only changes the five brand colours in the first block.
+   Parts: dx-head (title + live dot), dx-kpis / dx-kpi (stat cards with a
+   "+N today" chip), dx-card (panel), dx-chart (SVG line chart), dx-track
+   (recent orders with status badges), dx-bars (share bars), dx-soon.
+   ========================================================================== */
+
+/* 1. Brand colours (change these per shop) */
+:root[data-theme="dark"]{
+  --dx-brand:#7A1F3D;      /* shop colour: maroon */
+  --dx-gold:#E9B743;       /* highlight: candle gold */
+  --dx-rose:#E58FAE;       /* second accent */
+  --dx-leaf:#5FCB8F;       /* good / up */
+  --dx-ember:#F08A5D;      /* attention */
+
+  /* surfaces */
+  --bg:#110B0E; --surface:#1A1216; --surface-2:#241921; --line:#33252D;
+  --fg:#F6EEF1; --muted:#A99AA2;
+  --brand:#170E13; --brand-ink:#F6EEF1; --accent:var(--dx-gold); --accent-ink:#241400; --amber:var(--dx-gold);
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset,0 8px 24px rgba(0,0,0,.35);
+  color-scheme:dark;
+}
+
+/* 2. Page frame */
+body{background:var(--bg);-webkit-tap-highlight-color:transparent}
+header{background:var(--brand);border-bottom:1px solid var(--line)}
+.logo{color:var(--dx-gold);letter-spacing:.01em}
+.logo small{color:var(--muted);opacity:1}
+.head .out{border-color:var(--line)!important;color:var(--fg)!important}
+
+/* 3. Title row with live dot */
+.dx-head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.dx-head h1{font:700 1.45rem/1.15 var(--f-head);margin:0;flex:1;min-width:0;letter-spacing:.005em}
+.dx-head h1 small{display:block;font:500 .78rem/1.4 var(--f-body);color:var(--muted);margin-top:4px}
+.dx-live{display:inline-flex;align-items:center;gap:7px;font-size:.76rem;color:var(--muted)}
+.dx-live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.dx-live.on{color:var(--dx-leaf)}
+.dx-live.on::before{background:var(--dx-leaf);box-shadow:0 0 0 0 rgba(95,203,143,.6);animation:dxPulse 2s infinite}
+@keyframes dxPulse{70%{box-shadow:0 0 0 8px rgba(95,203,143,0)}100%{box-shadow:0 0 0 0 rgba(95,203,143,0)}}
+
+/* 4. Stat cards */
+.dx-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.dx-kpi{--c:var(--dx-gold);position:relative;text-align:center;background:var(--surface);border:1px solid var(--line);border-top:2px solid var(--c);
+  border-radius:16px;padding:14px 10px 12px;display:grid;justify-items:center;gap:4px;box-shadow:var(--shadow);overflow:hidden;
+  transition:transform .15s ease,border-color .2s}
+.dx-kpi::after{content:"";position:absolute;inset:-40% -20% auto;height:70%;background:radial-gradient(closest-side,color-mix(in srgb,var(--c) 18%,transparent),transparent);pointer-events:none}
+.dx-kpi:active{transform:scale(.97)}
+@media (hover:hover){.dx-kpi:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--c) 45%,var(--line))}}
+.dx-kpi .ic{width:26px;height:26px;color:var(--c);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dx-kpi h3{margin:2px 0 0;font:600 .82rem/1.2 var(--f-body);color:var(--fg)}
+.dx-kpi b{font:700 1.9rem/1.1 var(--f-head);font-variant-numeric:tabular-nums;letter-spacing:-.01em;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dx-kpi .chip{background:rgba(95,203,143,.2);font-size:.72rem;font-weight:700;padding:2px 9px;border-radius:999px;background:color-mix(in srgb,var(--dx-leaf) 20%,transparent);color:var(--dx-leaf);white-space:nowrap}
+.dx-kpi .chip.flat{background:var(--surface-2);color:var(--muted)}
+.dx-kpi .chip.warn{background:rgba(240,138,93,.22);background:color-mix(in srgb,var(--dx-ember) 22%,transparent);color:var(--dx-ember)}
+.dx-kpi small{font-size:.68rem;color:var(--muted);line-height:1.35}
+.dx-kpi.k1{--c:var(--dx-rose)} .dx-kpi.k2{--c:var(--dx-gold)} .dx-kpi.k3{--c:var(--dx-leaf)} .dx-kpi.k3.alert{--c:var(--dx-ember)}
+@media (max-width:420px){.dx-kpis{gap:8px}.dx-kpi{padding:12px 6px 10px}.dx-kpi b{font-size:1.45rem}.dx-kpi h3{font-size:.76rem}.dx-kpi small{font-size:.62rem}}
+
+/* 5. Panels */
+.dx-grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+@media (max-width:860px){.dx-grid{grid-template-columns:minmax(0,1fr)}}
+.dx-card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow);min-width:0}
+.dx-card>header,.dx-ch{display:flex;align-items:baseline;gap:8px;margin-bottom:10px;background:none;border:0;position:static}
+.dx-ch h2{font:700 1.02rem/1.2 var(--f-head);margin:0;flex:1;min-width:0}
+.dx-ch h2 span{font:500 .82rem var(--f-body);color:var(--muted)}
+.dx-link{font-size:.8rem;font-weight:600;color:var(--dx-gold);background:none;border:0;padding:4px 0;white-space:nowrap}
+.dx-empty{font-size:.84rem;color:var(--muted);padding:10px 0}
+
+/* 6. Line chart */
+.dx-chart svg{width:100%;height:auto;display:block;overflow:visible}
+.dx-chart .grid line{stroke:var(--line);stroke-dasharray:2 4}
+.dx-chart text{fill:var(--muted);font:500 9px var(--f-body)}
+.dx-chart .line{fill:none;stroke:var(--dx-gold);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.dx-chart .dot{fill:var(--dx-gold);stroke:var(--surface);stroke-width:2}
+.dx-chart .tag{fill:var(--fg);font:700 10px var(--f-body)}
+.dx-chart.draw .line{stroke-dasharray:var(--len);stroke-dashoffset:var(--len);animation:dxDraw 1.3s .2s ease-out forwards}
+.dx-chart.draw .area{opacity:0;animation:dxFade .8s .9s forwards}
+.dx-chart.draw .dot,.dx-chart.draw .tag{opacity:0;animation:dxFade .4s 1.4s forwards}
+@keyframes dxDraw{to{stroke-dashoffset:0}}
+@keyframes dxFade{to{opacity:1}}
+
+/* 7. Recent orders */
+.dx-track{display:grid}
+.dx-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:9px 2px;border-top:1px solid var(--line);text-align:left;width:100%;background:none;color:inherit}
+.dx-row:first-child{border-top:0}
+.dx-row:active{background:var(--surface-2)}
+.dx-row .id{font:700 .86rem var(--f-body);font-variant-numeric:tabular-nums}
+.dx-row .who{font-weight:600;font-size:.86rem;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dx-row .sub{grid-column:2/-1;font-size:.72rem;color:var(--muted);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dx-badge{justify-self:start;font-size:.7rem;font-weight:700;padding:2px 9px;border-radius:7px;white-space:nowrap}
+.dx-badge.new{background:rgba(240,138,93,.22);background:color-mix(in srgb,var(--dx-ember) 22%,transparent);color:var(--dx-ember)}
+.dx-badge.making{background:rgba(229,143,174,.2);background:color-mix(in srgb,var(--dx-rose) 20%,transparent);color:var(--dx-rose)}
+.dx-badge.ready{background:rgba(233,183,67,.22);background:color-mix(in srgb,var(--dx-gold) 22%,transparent);color:var(--dx-gold)}
+.dx-badge.delivered{background:rgba(95,203,143,.2);background:color-mix(in srgb,var(--dx-leaf) 20%,transparent);color:var(--dx-leaf)}
+.dx-badge.cancelled{background:var(--surface-2);color:var(--muted)}
+
+/* 8. Share bars */
+.dx-bars{display:grid;gap:12px}
+.dx-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 10px;font-size:.82rem}
+.dx-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dx-bar em{font-style:normal;font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+.dx-bar i{grid-column:1/-1;height:7px;border-radius:7px;background:var(--surface-2);overflow:hidden;display:block}
+.dx-bar i u{display:block;height:100%;border-radius:7px;background:var(--b,var(--dx-gold));width:var(--w);transform-origin:left}
+.dx-in .dx-bar i u{animation:dxGrow .9s .3s ease-out both}
+@keyframes dxGrow{from{transform:scaleX(0)}}
+.dx-bar:nth-child(2) u{--b:var(--dx-rose)} .dx-bar:nth-child(3) u{--b:var(--dx-leaf)} .dx-bar:nth-child(4) u{--b:var(--dx-ember)}
+
+/* 9. Coming soon slot */
+.dx-soon{border-style:dashed;background:transparent;box-shadow:none;display:flex;gap:12px;align-items:center}
+.dx-soon .ic{width:24px;height:24px;flex:none;color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.dx-soon p{margin:0;font-size:.8rem;color:var(--muted)}
+.dx-soon b{color:var(--fg);font-size:.86rem}
+
+/* 10. Entrance motion (first paint only) */
+.dx-in .dx-kpi,.dx-in .dx-card{animation:dxRise .5s cubic-bezier(.2,.7,.2,1) both}
+.dx-in .dx-kpi:nth-child(2){animation-delay:.06s}.dx-in .dx-kpi:nth-child(3){animation-delay:.12s}
+.dx-in .dx-grid .dx-card:nth-child(1){animation-delay:.16s}.dx-in .dx-grid .dx-card:nth-child(2){animation-delay:.22s}
+.dx-in .dx-grid .dx-card:nth-child(3){animation-delay:.28s}.dx-in .dx-grid .dx-card:nth-child(4){animation-delay:.34s}
+@keyframes dxRise{from{opacity:0;transform:translateY(12px)}}
+
+/* 11. Existing app parts on the dark theme */
+.panel,.order,.card2,.arow{border:1px solid var(--line)}
+.order{transition:transform .15s}
+.order:active{transform:scale(.995)}
+.chips button[aria-pressed="true"]{background:var(--dx-gold);color:#241400;border-color:var(--dx-gold)}
+
+@media (prefers-reduced-motion:reduce){
+  .dx-in .dx-kpi,.dx-in .dx-card,.dx-bar i u,.dx-chart.draw .line,.dx-chart.draw .area,.dx-chart.draw .dot,.dx-chart.draw .tag{animation:none!important;opacity:1!important;stroke-dashoffset:0!important}
+  .dx-live.on::before{animation:none}
+}
+.login h1{color:var(--dx-gold)}
+
+/* 12. Cream theme (Dinesh, Dec 6): warm cream page, white cards, plum header with the round logo,
+   purple buttons, candle-gold accents. Colours taken from the Praavi logo (plum, gold, pink). */
+:root[data-theme="cream"]{
+  --dx-brand:#7A1F3D; --dx-gold:#A87412; --dx-rose:#B83F72; --dx-leaf:#1F7A4D; --dx-ember:#C0581E;
+  --bg:#FBF6EE; --surface:#FFFFFF; --surface-2:#F5ECDF; --line:#EADFCF;
+  --fg:#2A1822; --muted:#6E6068;
+  --brand:#3B1530; --brand-ink:#FBEFD9;
+  --accent:#6B2FA8; --accent-ink:#FFFFFF; --amber:#A87412;
+  --wa:#1FA855; --wa-ink:#FFFFFF;
+  --shadow:0 1px 2px rgba(90,60,20,.06),0 6px 18px rgba(90,60,20,.07);
+  color-scheme:light;
+}
+:root[data-theme="cream"] header{background:var(--brand);border-bottom:2px solid #C9A04A}
+:root[data-theme="cream"] .logo{display:flex;align-items:center;gap:10px;color:#F3D58A}
+:root[data-theme="cream"] .logo .lg{width:46px;height:46px;border-radius:50%;flex:none;display:block}
+:root[data-theme="cream"] .logo small{color:#E9D9C3}
+:root[data-theme="cream"] .head .out{border-color:rgba(243,213,138,.45)!important;color:#FBEFD9!important;background:transparent}
+:root[data-theme="cream"] .primary,:root[data-theme="cream"] .act{background:var(--accent);color:#fff}
+:root[data-theme="cream"] .act.wa{background:var(--wa)}
+:root[data-theme="cream"] .act.link{background:none;color:var(--accent)}
+:root[data-theme="cream"] .act.alt{background:#F1E9FA;color:#4B1E7A}
+:root[data-theme="cream"] .ghost{background:#fff;color:var(--accent);border-color:#D9C8EE}
+:root[data-theme="cream"] .chips button[aria-pressed="true"],
+:root[data-theme="cream"] .seg button[aria-pressed="true"]{background:var(--accent);color:#fff;border-color:var(--accent)}
+:root[data-theme="cream"] .savebar{background:#2A1822;color:#FBF6EE}
+:root[data-theme="cream"] .savebar .primary{background:#8B4FD0;color:#fff}
+:root[data-theme="cream"] .tog[aria-pressed="true"] i{background:var(--dx-leaf)}
+:root[data-theme="cream"] .dx-kpi{border-top-width:3px}
+:root[data-theme="cream"] .dx-kpi::after{opacity:.6}
+:root[data-theme="cream"] .dx-link{color:var(--accent)}
+:root[data-theme="cream"] .login{background:radial-gradient(110% 70% at 50% 0%,#FFF8EC 0%,var(--bg) 60%)}
+:root[data-theme="cream"] .login h1{color:var(--brand)}
+:root[data-theme="cream"] .login form{border:1px solid var(--line)}
+.login-logo{display:none}
+:root[data-theme="cream"] .login-logo{display:block;width:168px;height:168px;border-radius:50%;justify-self:center;filter:drop-shadow(0 8px 18px rgba(59,21,48,.25))}
+</style>
 </head>
 <body>
 <header class="gut">
@@ -679,7 +850,7 @@ async function load(){
     const j=await rpc("owner_orders",{p_pass:api.pass});
     if(!j.ok){api.busy=false;if(j.err==="bad"||j.err==="expired"){logout();$("#l-err").textContent=ERR[j.err];$("#l-err").hidden=false;return}api.err=ERR[j.err]||"Error";renderDash();return}
     store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
-    api.err="";api.at=Date.now();await loadEnq();await loadVis();await loadCrm();
+    api.err="";api.at=Date.now();await Promise.all([loadEnq(),loadVis(),loadCrm()]); // side lists together, not one after another (each call is a trip to the server)
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
   api.busy=false;renderCurrent();renderVis();
 }
@@ -703,7 +874,7 @@ async function login(){
     $("#pass").value="";
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
-    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());wLoad(true);aLoadCfg();startPolling()}
+    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());loadVis().then(renderVis);wLoad(true);aLoadCfg();startPolling()}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open";
 }
