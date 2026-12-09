@@ -610,6 +610,8 @@ function brand(){
   [["b-logo",SHOP.logoSm],["b-logo2",SHOP.logo]].forEach(([id,u])=>{const im=document.getElementById(id);if(!im)return;if(u){im.src=u;im.alt=n;im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}});
   document.querySelectorAll(".b-site").forEach(e=>e.textContent=siteUrl().replace(/^https:\/\//,""));
   const f=document.getElementById("scode-f");if(f)f.hidden=MODE==="praavi";
+  // Shop's phone app opens /app?code=SHOP-002: fill the Shop ID for the owner.
+  const sc=document.getElementById("scode"),qc=new URLSearchParams(location.search).get("code");if(MODE!=="praavi"&&sc&&!sc.value&&qc)sc.value=qc.toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,40);
   // Bills: a shop prints its own name and number (no GSTIN stored for shops yet, so a plain Bill without GST lines).
   const I=window.PraaviInvoice;if(MODE!=="praavi"&&I)Object.assign(I.SELLER,{trade:SHOP.name||"Shop",legal:"",gstin:"",phone:SHOP.whatsapp?"+91 "+SHOP.whatsapp.slice(-10):"",web:siteUrl().replace(/^https:\/\//,"").replace(/\/$/,"")});
 }
@@ -1519,6 +1521,7 @@ function arow(o){const d=new Date(+o.createdAt),st=STATUS[o.status]||STATUS.new,
    <div><div class="who">${esc(o.name||"Customer")}<small>${esc(o.code)}</small></div><div class="it">${its.length?esc(its.map(i=>i.name+" ×"+i.qty).join(", ")):esc(o.note||"Custom request")}</div></div>
    <div class="r"><b>${rs(dueOf(o)||o.total)}</b><span class="pill p-${esc(o.status)}">${esc(st.te)}</span>${billable(o)?(b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Paid</span>`):""}</div>
    ${billable(o)?`<div class="btns"><button class="act alt" type="button" data-pay="${esc(o.code)}">${svg("bal")}Payment</button></div>`:""}</article>`}
+const arowInv=o=>arow(o).replace('<div class="btns">',`<div class="btns"><button class="act alt" type="button" data-inv="${esc(o.code)}">${svg("inv")}Make invoice</button>`);
 function rAll(){
   $("#all-per").innerHTML=PER.map(([k,l])=>`<button type="button" data-per="${k}" aria-pressed="${k===A.per}">${l}</button>`).join("");
   if(document.activeElement!==$("#all-q"))$("#all-q").value=A.q;
@@ -1603,7 +1606,7 @@ function rInv(){
    ${cx?`<p class="err">${cx} invoice(s) here belong to cancelled orders and are left out of the totals.</p>`:""}
    <div class="ws-bar"><button class="ghost" type="button" id="inv-copy">${svg("link")}Copy summary</button><span class="hint">Only sales from this app. Meesho sales are separate.</span></div></div>`;
   const pend=store.orders.filter(o=>billable(o)&&!o.inv_no);
-  $("#inv-pend").innerHTML=pend.length?`<div class="card2"><h2>Orders without invoice · ${pend.length}</h2><p class="hint">బిల్లు ఇంకా చేయని ఆర్డర్లు. Tap to make the invoice.</p><div class="alist">${pend.slice(0,8).map(arow).join("")}</div></div>`:"";
+  $("#inv-pend").innerHTML=pend.length?`<div class="card2"><h2>Orders without invoice · ${pend.length}</h2><p class="hint">బిల్లు ఇంకా చేయని ఆర్డర్లు. Tap to make the invoice.</p><div class="alist">${pend.slice(0,8).map(arowInv).join("")}</div></div>`:"";
   $("#inv-list").innerHTML=M.length?`<h2 style="font-size:1.1rem">Invoices in ${mlab}</h2>`+M.slice().reverse().map(o=>{const c=invCalc(o);return `<article class="arow${o.status==="cancelled"?" s-cancelled":""}"><div class="dt"><b>${+String(o.inv_date).slice(8,10)}</b>${MON[+String(o.inv_date).slice(5,7)-1]}</div>
      <div><div class="who">${esc(o.inv_no)}<small>${esc(o.name||"")}</small></div><div class="it">${esc(o.buyer_state)} · ${c.inter?"IGST":"CGST+SGST"} ₹${m2(c.tax)}${o.status==="cancelled"?" · Cancelled order":""}</div></div>
      <div class="r"><b>${rs(c.grand)}</b>${balOf(o)?`<span class="pill p-due">Due ${rs(balOf(o))}</span>`:o.status!=="cancelled"?`<span class="pill p-paid">Paid</span>`:""}</div>
