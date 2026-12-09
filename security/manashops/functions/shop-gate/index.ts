@@ -13,7 +13,7 @@ const routes: Record<string, Route> = {
 // Fixed hostnames (main site + Riya's extra free names). A shop's own free name (<shop>.vercel.app, saved in the
 // shop's settings as "site") is allowed automatically. Test copies (Vercel previews of the manashops project) too.
 const HOSTS = ["manashops.vercel.app", "riyasbangles-studio.vercel.app", "riyas-bangles-studio.vercel.app", "riyabangles-studio.vercel.app", "riyasbanglesstudio.vercel.app", "riyas-bangles-studio-manashops.vercel.app"];
-const PREVIEW = /^manashops-git-(new-shop-form|order-tracking-manashops|owner-app-shared)-dinesh-b03a\.vercel\.app$/; // test copies; remove after going live
+const PREVIEW = /^manashops-git-(new-shop-form|order-tracking-manashops)-dinesh-b03a\.vercel\.app$/; // test copies; remove after going live
 const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const rpc = async (fn: string, args: Record<string, unknown>) => { const { data, error } = await sb.rpc(fn, args); return { data, error }; };
 const known = new Map<string, { ok: boolean; at: number }>();
