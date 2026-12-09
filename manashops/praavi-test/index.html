@@ -1383,7 +1383,7 @@ function applySettings(st){
 }
 function applyCatalog(c){
   if(!c || !Array.isArray(c.products) || !c.products.length) return false;
-  PRODUCTS = c.products.map(p=>({id:p.id,name:p.name,cat:p.cat,price:p.price,img:p.img||"https://praavicandles.github.io/images/candle-40.jpg",imgs:(p.imgs||[]).filter(u=>/^(https:\/\/(detnfqaqdiptorozexpg|bukxbchcxbgvujlxvyin)\.supabase\.co\/|images\/)/.test(u||"")),d:p.d||"",tag:p.tag||"",stock:p.stock!==false,qty:(p.qty==null?null:Math.max(0,+p.qty||0))}));
+  PRODUCTS = c.products.map(p=>({id:p.id,name:p.name,cat:p.cat,price:p.price,img:p.img||"https://praavicandles.github.io/images/candle-40.jpg",imgs:(p.imgs||[]).filter(u=>/^(https:\/\/((detnfqaqdiptorozexpg|bukxbchcxbgvujlxvyin)\.supabase\.co|praavicandles\.github\.io)\/|images\/)/.test(u||"")),d:p.d||"",tag:p.tag||"",stock:p.stock!==false,qty:(p.qty==null?null:Math.max(0,+p.qty||0))}));
   if(Array.isArray(c.cats) && c.cats.length){
     CAT_ORDER = c.cats.map(x=>x.name);
     c.cats.forEach(x=>{ if(x.icon) CAT_ICON[x.name]=x.icon; });
@@ -1429,7 +1429,7 @@ async function fetchCatalog(ms){
     const r = await fetch(SUPABASE_URL+"/rest/v1/rpc/shop_public",{method:"POST",headers:{"apikey":SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({p_slug:SHOP_SLUG}),cache:"no-store",signal:ctl?ctl.signal:undefined});
     if(!r.ok) return null;
     const j=await r.json(); if(!j||!j.ok) return null;
-    const own=u=>String(u||"").replace(/^https:\/\/praavicandles\.github\.io\//,""), st=(j.shop&&j.shop.settings)||{};
+    const own=u=>location.hostname==="praavicandles.github.io"?String(u||"").replace(/^https:\/\/praavicandles\.github\.io\//,""):String(u||""), st=(j.shop&&j.shop.settings)||{};
     return {products:(j.products||[]).map(p=>Object.assign({},p,{img:own(p.img),imgs:(p.imgs||[]).map(own)})),cats:j.cats||[],
       settings:{phone:(j.shop&&j.shop.whatsapp)||st.tel||"",upi:st.upi,banner:st.banner,offer:st.offer||""},
       coupons:(j.coupons||[]).map(c=>({code:c.code,kind:c.kind,value:c.value,min:c.min,till:c.until}))};
