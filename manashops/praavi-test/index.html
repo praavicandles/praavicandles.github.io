@@ -753,6 +753,10 @@ const byId = id => PRODUCTS.find(p => p.id == id);
 const waLink = msg => "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
 const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}, set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
+(function(){const up=n=>(+n>=1&&+n<=42)?String(+n+29):String(n); // old Praavi product numbers 1-42 are Manashops 30-71 (moved Dec 2026)
+  try{const m=location.hash.match(/^#p-(\d+)$/);if(m&&+m[1]<=42)history.replaceState(null,"","#p-"+up(m[1]))}catch(e){}
+  try{if(!localStorage.getItem("pc_ids_moved")){const c=JSON.parse(localStorage.getItem("pc_cart")||"null");if(c&&typeof c==="object"&&!Array.isArray(c)){const n={};Object.keys(c).forEach(k=>n[up(k)]=c[k]);localStorage.setItem("pc_cart",JSON.stringify(n))}
+    const w=JSON.parse(localStorage.getItem("pc_wish")||"null");if(Array.isArray(w))localStorage.setItem("pc_wish",JSON.stringify(w.map(x=>+up(x))));localStorage.setItem("pc_ids_moved","1")}}catch(e){}})();
 let cart = store.get("pc_cart", {});
 let wish = store.get("pc_wish", []);
 let F = {cat:"All", price:"", q:"", sort:"pop"};
