@@ -1,7 +1,8 @@
-/* Praavi Candles GST invoice: maths + printable layout. Used by the Orders app (preview) and /invoice/ (customer link). */
+/* GST invoice: maths + printable layout. Used by the Orders app (preview) and /invoice/ (customer link).
+   Praavi Candles by default. A Manashops shop sets SELLER from its own details; a shop with no GSTIN gets a plain Bill (no GST lines). */
 (function(g){
 const SELLER={trade:"Praavi Candles",legal:"ROWTHU PRAVALIKA",gstin:"37EBKPA2557M1ZB",state:"Andhra Pradesh",code:"37",phone:"+91 94937 35855",web:"praavicandles.github.io"};
-const RATE=5;
+const RATE_GST=5;
 const STATES=[["Andhra Pradesh","37"],["Telangana","36"],["Karnataka","29"],["Tamil Nadu","33"],["Kerala","32"],["Odisha","21"],["Maharashtra","27"],["Delhi","07"],["Gujarat","24"],["West Bengal","19"],["Uttar Pradesh","09"],["Rajasthan","08"],["Madhya Pradesh","23"],["Chhattisgarh","22"],["Bihar","10"],["Jharkhand","20"],["Punjab","03"],["Haryana","06"],["Himachal Pradesh","02"],["Jammu and Kashmir","01"],["Ladakh","38"],["Uttarakhand","05"],["Chandigarh","04"],["Goa","30"],["Puducherry","34"],["Assam","18"],["Arunachal Pradesh","12"],["Nagaland","13"],["Manipur","14"],["Mizoram","15"],["Tripura","16"],["Meghalaya","17"],["Sikkim","11"],["Andaman and Nicobar Islands","35"],["Lakshadweep","31"],["Dadra and Nagar Haveli and Daman and Diu","26"]];
 const ALIAS={"ap":"Andhra Pradesh","andhra":"Andhra Pradesh","ts":"Telangana","hyderabad":"Telangana","bangalore":"Karnataka","bengaluru":"Karnataka","chennai":"Tamil Nadu","tn":"Tamil Nadu","mumbai":"Maharashtra","pune":"Maharashtra","kolkata":"West Bengal","orissa":"Odisha","new delhi":"Delhi"};
 const stCode=s=>(STATES.find(x=>x[0]===s)||["","—"])[1];
@@ -12,7 +13,7 @@ function guessState(addr){const a=" "+String(addr||"").toLowerCase()+" ";
 const r2=n=>Math.round((n+Number.EPSILON)*100)/100;
 /* o: {items:[{name,price,qty}], total, gst_incl, buyer_state} */
 function calc(o){
-  const incl=o.gst_incl!==false, inter=(o.buyer_state||SELLER.state)!==SELLER.state;
+  const RATE=SELLER.gstin?RATE_GST:0,incl=o.gst_incl!==false, inter=(o.buyer_state||SELLER.state)!==SELLER.state;
   const lines=(o.items||[]).map(it=>{const qty=+it.qty||0, price=+it.price||0, amt=price*qty;
     const taxable=incl?r2(amt*100/(100+RATE)):amt;return{name:it.name,qty,rate:incl?r2(price*100/(100+RATE)):price,taxable}});
   const gross=lines.reduce((a,l)=>a+(+l.qty* (incl?0:0)),0);void gross;
@@ -53,23 +54,23 @@ const CSS=`.pi{--ink:#1C1C1E;--mut:#66606A;--ln:#E6DDE2;--br:#7A1F3D;background:
 @media print{.pi{box-shadow:none;max-width:none;padding:0}}`;
 function ensureCss(){if(typeof document==="undefined"||document.getElementById("pi-css"))return;const s=document.createElement("style");s.id="pi-css";s.textContent=CSS;document.head.appendChild(s)}
 /* o: invoice data. sellerAddr, hsn from settings. draft=true shows "Preview" instead of number. */
-function html(o,opt){ensureCss();opt=opt||{};const c=calc(o),hsn=o.hsn||opt.hsn||"3406",paid=+o.paid||0,bal=Math.max(c.grand-paid,0);
+function html(o,opt){ensureCss();opt=opt||{};const G=!!SELLER.gstin,RATE=G?RATE_GST:0,c=calc(o),hsn=o.hsn||opt.hsn||"3406",paid=+o.paid||0,bal=Math.max(c.grand-paid,0);
   const pos=(o.buyer_state||SELLER.state);
   return `<div class="pi">
-  <div class="pi-hd"><div class="pi-brand">${esc(SELLER.trade)}<small>${esc(SELLER.legal)}<br>${esc(o.seller_addr||opt.addr||"")}<br>GSTIN <b style="color:#1C1C1E">${SELLER.gstin}</b> · State ${esc(SELLER.state)} (${SELLER.code})<br>${esc(SELLER.phone)} · ${esc(SELLER.web)}</small></div>
-   <div class="pi-tt"><b>Tax Invoice</b><span class="no">${o.inv_no?esc(o.inv_no):"Preview (no number yet)"}</span><span>Date: ${esc(dt(o.inv_date))}</span><span>Order: ${esc(o.code||"")}</span></div></div>
+  <div class="pi-hd"><div class="pi-brand">${esc(SELLER.trade)}<small>${esc(SELLER.legal)}<br>${esc(o.seller_addr||opt.addr||"")}${G?`<br>GSTIN <b style="color:#1C1C1E">${esc(SELLER.gstin)}</b> · State ${esc(SELLER.state)} (${esc(SELLER.code)})`:""}<br>${esc(SELLER.phone)}${SELLER.web?" · "+esc(SELLER.web):""}</small></div>
+   <div class="pi-tt"><b>${G?"Tax Invoice":"Bill"}</b><span class="no">${o.inv_no?esc(o.inv_no):"Preview (no number yet)"}</span><span>Date: ${esc(dt(o.inv_date))}</span><span>Order: ${esc(o.code||"")}</span></div></div>
   <div class="pi-pt"><div class="pi-box"><h4>Bill to</h4><p><b>${esc(o.name||"Customer")}</b>${o.addr?"<br>"+esc(o.addr):""}${o.buyer_gstin?"<br>GSTIN "+esc(o.buyer_gstin):""}</p></div>
-   <div class="pi-box"><h4>Place of supply</h4><p><b>${esc(pos)} (${esc(stCode(pos))})</b><br>${c.inter?"Inter-state: IGST "+RATE+"%":"Within state: CGST "+RATE/2+"% + SGST "+RATE/2+"%"}<br>Reverse charge: No</p></div></div>
-  <table><thead><tr><th>#</th><th>Item</th><th>HSN</th><th>Qty</th><th>Rate</th><th>Taxable ₹</th></tr></thead><tbody>
+   ${G?`<div class="pi-box"><h4>Place of supply</h4><p><b>${esc(pos)} (${esc(stCode(pos))})</b><br>${c.inter?"Inter-state: IGST "+RATE+"%":"Within state: CGST "+RATE/2+"% + SGST "+RATE/2+"%"}<br>Reverse charge: No</p></div>`:""}</div>
+  <table><thead><tr><th>#</th><th>Item</th><th>HSN</th><th>Qty</th><th>Rate</th><th>${G?"Taxable ₹":"Amount ₹"}</th></tr></thead><tbody>
   ${c.lines.map((l,i)=>`<tr><td>${i+1}</td><td>${esc(l.name)}<br><small>${l.qty} × ₹${m(l.rate)}</small></td><td>${esc(hsn)}</td><td>${l.qty} NOS</td><td>${m(l.rate)}</td><td>${m(l.taxable)}</td></tr>`).join("")}
   </tbody></table>
-  <div class="pi-sum"><div class="pi-wd">Amount in words<br><b>Rupees ${esc(words(c.grand))} Only</b>${c.incl?"<br><br>Prices include GST.":""}${paid&&!bal?'<br><span class="pi-stamp">PAID</span>':""}</div>
-   <dl>${c.disc?`<dt>Items value</dt><dd>${m(c.itemsTaxable)}</dd><dt>Less: discount${o.coupon?" ("+esc(o.coupon)+")":""}</dt><dd>−${m(c.discTaxable)}</dd>`:""}<dt>Taxable value</dt><dd>${m(c.taxable)}</dd>
-   ${c.inter?`<dt>IGST ${RATE}%</dt><dd>${m(c.igst)}</dd>`:`<dt>CGST ${RATE/2}%</dt><dd>${m(c.cgst)}</dd><dt>SGST ${RATE/2}%</dt><dd>${m(c.sgst)}</dd>`}
+  <div class="pi-sum"><div class="pi-wd">Amount in words<br><b>Rupees ${esc(words(c.grand))} Only</b>${G&&c.incl?"<br><br>Prices include GST.":""}${paid&&!bal?'<br><span class="pi-stamp">PAID</span>':""}</div>
+   <dl>${c.disc?`<dt>Items value</dt><dd>${m(c.itemsTaxable)}</dd><dt>Less: discount${o.coupon?" ("+esc(o.coupon)+")":""}</dt><dd>−${m(c.discTaxable)}</dd>`:""}${G?`<dt>Taxable value</dt><dd>${m(c.taxable)}</dd>
+   ${c.inter?`<dt>IGST ${RATE}%</dt><dd>${m(c.igst)}</dd>`:`<dt>CGST ${RATE/2}%</dt><dd>${m(c.cgst)}</dd><dt>SGST ${RATE/2}%</dt><dd>${m(c.sgst)}</dd>`}`:""}
    ${c.round?`<dt>Round off</dt><dd>${c.round>0?"+":""}${m(c.round)}</dd>`:""}
    <dt class="gt">Total</dt><dd class="gt">₹${m(c.grand)}</dd>
    ${paid?`<dt>Paid</dt><dd>₹${m(paid)}</dd><dt class="bal">Balance due</dt><dd class="bal">₹${m(bal)}</dd>`:""}</dl></div>
-  <div class="pi-ft"><div>Thank you for choosing Praavi Candles.<br>Goods once sold can be exchanged only if damaged on arrival.</div><div class="pi-sig">For ${esc(SELLER.trade)}<span>Authorised signatory</span></div></div>
+  <div class="pi-ft"><div>Thank you for choosing ${esc(SELLER.trade)}.${G?"<br>Goods once sold can be exchanged only if damaged on arrival.":""}</div><div class="pi-sig">For ${esc(SELLER.trade)}<span>Authorised signatory</span></div></div>
   </div>`}
-g.PraaviInvoice={SELLER,RATE,STATES,stCode,guessState,calc,due,words,html,money:m,date:dt};
+g.PraaviInvoice={SELLER,RATE:RATE_GST,STATES,stCode,guessState,calc,due,words,html,money:m,date:dt};
 })(typeof window!=="undefined"?window:globalThis);
