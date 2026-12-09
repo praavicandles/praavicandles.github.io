@@ -1,7 +1,6 @@
 {
   "cleanUrls": true,
   "rewrites": [
-    { "source": "/app2", "destination": "/app2.html" },
     {
       "source": "/",
       "has": [
