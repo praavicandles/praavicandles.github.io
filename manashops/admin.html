@@ -32,13 +32,14 @@
 <body>
 <div class="login" id="login"><form class="box" onsubmit="event.preventDefault();go()">
   <div style="font-size:40px">🗂️</div><h1 id="ltitle">Shops Admin</h1><p class="mu" id="lsub" style="margin:0 0 8px">Sign in to manage all your shops.</p>
-  <label class="l">Admin passcode</label><input class="i" id="lpass" type="password" autocomplete="current-password">
+  <div id="luw"><label class="l">Username</label><input class="i" id="luser" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
+  <label class="l" id="lplab">Password</label><input class="i" id="lpass" type="password" autocomplete="current-password">
   <div id="l2" hidden><label class="l">Type it again</label><input class="i" id="lpass2" type="password" autocomplete="new-password"><p class="hint">8 or more, with letters and numbers. Keep it secret; it controls every shop.</p></div>
   <div class="err" id="lerr"></div><button class="btn" style="width:100%;margin-top:6px" id="lbtn">Sign in</button>
 </form></div>
 <div id="main" hidden>
   <header><div class="wrap"><div class="hd"><div class="t"><b>Shops Admin</b><small>All shops on one system</small></div>
-    <button class="hb" onclick="passDlg()">Passcode</button><button class="hb" onclick="logout()">Sign out</button></div></div></header>
+    <button class="hb" onclick="passDlg()">Password</button><button class="hb" onclick="logout()">Sign out</button></div></div></header>
   <main class="wrap" style="padding-bottom:40px">
     <div class="stats" id="stats"></div>
     <div class="row"><input class="i" id="q" placeholder="Search name, Shop ID or number" oninput="draw()" style="flex:3"><button class="btn" style="flex:0 0 auto" onclick="edit()">+ New shop</button></div>
@@ -59,14 +60,18 @@ async function start() {
   const s = await rpc("admin_status", {}); SETUP = !!s?.setup; show("login");
   $("#ltitle").textContent = SETUP ? "Create admin passcode" : "Shops Admin"; $("#lsub").textContent = SETUP ? "First time here. Choose the passcode you will use to sign in." : "Sign in to manage all your shops.";
   $("#l2").hidden = !SETUP; $("#lbtn").textContent = SETUP ? "Create passcode" : "Sign in";
+  $("#luw").hidden = SETUP; $("#lplab").textContent = SETUP ? "Admin passcode" : "Password";
   if (s && !s.setup && !s.ready) $("#lerr").textContent = "Admin sign-in is not set up. Ask Claude to open setup again.";
 }
 async function go() {
   const p = $("#lpass").value; $("#lerr").textContent = "";
   if (SETUP) { if (p !== $("#lpass2").value) return $("#lerr").textContent = "The two passcodes are not the same."; const r = await rpc("admin_setup", { p_new: p }); if (!r?.ok) return $("#lerr").textContent = r?.err === "short" ? "Use 8 to 40 characters, with letters and numbers." : "Setup is closed."; SETUP = false; }
-  const r = await rpc("admin_login", { p_pass: p });
-  if (!r?.ok) return $("#lerr").textContent = { bad: "Wrong passcode.", locked: "Too many wrong tries. Please wait and try later.", slow: `Too many wrong tries. Please wait ${r?.wait || 30} seconds and try again.` }[r?.err] || "Can't connect. Try again.";
-  TOK = r.token; sessionStorage.setItem("adm_tok", TOK); $("#lpass").value = $("#lpass2").value = ""; start();
+  const u = $("#luser").value.trim().toLowerCase();
+  if (!SETUP && !u) return $("#lerr").textContent = "Type your username.";
+  const r = await rpc("admin_login", u ? { p_user: u, p_pass: p } : { p_pass: p });
+  if (!r?.ok) return $("#lerr").textContent = { bad: "Wrong username or password.", locked: "Too many wrong tries. Please wait and try later.", slow: `Too many wrong tries. Please wait ${r?.wait || 30} seconds and try again.` }[r?.err] || "Can't connect. Try again.";
+  TOK = r.token; sessionStorage.setItem("adm_tok", TOK); $("#lpass").value = $("#lpass2").value = ""; await start();
+  if (r.must_change) passDlg(true);
 }
 function logout() { rpc("admin_logout", { p_tok: TOK }); TOK = ""; sessionStorage.removeItem("adm_tok"); start(); }
 async function reload() { const r = await call("admin_shops", {}); if (r?.ok) { SHOPS = r.data; draw(); } }
@@ -255,10 +260,11 @@ function pwDlg(id) { const s = SHOPS.find(x => x.id === id); dlg(`<div class="dh
   <label class="l">New passcode (8–30, letters and numbers)</label><input class="i" id="np" autocomplete="off" autocapitalize="characters">
   <div class="err" id="nperr"></div><button class="btn" style="width:100%" onclick="setPw(${id})">Save passcode</button>${s.has_pass ? `<p class="hint">Their phones will be signed out.</p>` : ""}`); }
 async function setPw(id) { const r = await call("admin_set_shop_pass", { p_id: id, p_new: $("#np").value }); if (!r?.ok) return $("#nperr").textContent = r?.err === "short" ? "Use 8 to 30 characters, with letters and numbers." : "Not saved."; JUSTPASS[id] = $("#np").value; toast("Passcode saved"); await reload(); linksDlg(id); }
-function passDlg() { dlg(`<div class="dh"><b>Change admin passcode</b><button class="x" onclick="closeDlg()">×</button></div>
-  <label class="l">Current passcode</label><input class="i" type="password" id="ap_old"><label class="l">New passcode (8+)</label><input class="i" type="password" id="ap_new">
+function passDlg(first) { dlg(`<div class="dh"><b>Change your password</b><button class="x" onclick="closeDlg()">×</button></div>
+  ${first ? `<p class="hint">You signed in with the old shared passcode. Please choose your own password now. From now on capital and small letters count.</p>` : ""}
+  <label class="l">Current password</label><input class="i" type="password" id="ap_old" autocomplete="current-password"><label class="l">New password (8–40, letters and numbers; capital and small letters count)</label><input class="i" type="password" id="ap_new" autocomplete="new-password" autocapitalize="off">
   <div class="err" id="aperr"></div><button class="btn" style="width:100%" onclick="chg()">Change</button>`); }
-async function chg() { const r = await call("admin_change_pass", { p_old: $("#ap_old").value, p_new: $("#ap_new").value }); if (!r?.ok) return $("#aperr").textContent = { bad: "Current passcode is wrong.", short: "Use 8 to 40 characters, with letters and numbers." }[r?.err] || "Not changed."; closeDlg(); toast("Admin passcode changed"); }
+async function chg() { const r = await call("admin_change_pass", { p_old: $("#ap_old").value, p_new: $("#ap_new").value }); if (!r?.ok) return $("#aperr").textContent = { bad: "Current password is wrong.", short: "Use 8 to 40 characters, with letters and numbers.", slow: `Too many wrong tries. Please wait ${r?.wait || 30} seconds.` }[r?.err] || "Not changed."; closeDlg(); toast("Password changed. Your other devices are signed out."); }
 start();
 </script>
 </body>
