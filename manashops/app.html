@@ -603,9 +603,9 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
   <img class="login-logo" id="b-logo2" alt="" width="168" height="168" hidden>
   <form id="login" novalidate>
     <h1 id="b-title">Orders</h1>
-    <p class="small" style="margin:0">For the owner only. Type your passcode each time you open the app. <span>ప్రతిసారి passcode అడుగుతుంది.</span></p>
-    <div class="field" id="scode-f" hidden><label for="scode">Shop ID</label><input id="scode" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="SHOP-003" maxlength="40"></div>
-    <div class="field"><label for="pass">Passcode</label><input id="pass" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>
+    <p class="small" style="margin:0">For the owner only. Your phone can save the Shop ID and passcode (Google Password Manager) and fill them for you next time. <span>ఫోన్ "Save password?" అని అడిగితే Save నొక్కండి. తర్వాత తనంతట అదే నింపుతుంది.</span></p>
+    <div class="field" id="scode-f" hidden><label for="scode">Shop ID</label><input id="scode" name="username" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="SHOP-003" maxlength="40"></div>
+    <div class="field"><label for="pass">Passcode</label><input id="pass" name="password" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>
     <p class="err" id="l-err" hidden></p>
     <button class="primary" type="submit" id="l-btn">Open</button>
   </form>
@@ -874,12 +874,16 @@ async function login(){
     const s=await ownerLogin(p);
     if(!s.ok){er.textContent=s.err==="slow"&&s.wait?ERR.slow.replace("కొన్ని",String(s.wait)):(ERR[s.err]||"Error");er.hidden=false;btn.disabled=false;btn.textContent="Open";return}
     $("#pass").value="";
+    offerSave(p);
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
     else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());loadVis().then(renderVis);wLoad(true);aLoadCfg();startPolling()}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open";
 }
+// After a correct login, ask the phone's own password manager (Chrome / Google Password Manager) to save the Shop ID + passcode.
+// The app itself never keeps the passcode; Google keeps it encrypted and fills it next time. Browsers without this API: nothing happens.
+function offerSave(p){try{if(window.PasswordCredential&&navigator.credentials&&navigator.credentials.store){const id=MODE==="praavi"?"PRAAVI":shopCodeInput();if(id)navigator.credentials.store(new PasswordCredential({id,password:p,name:(SHOP.name||id)})).catch(()=>{})}}catch(e){}}
 function confirmLogout(b){if(b.dataset.armed)return true;b.dataset.armed="1";b.textContent="నిజంగా logout?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Logout"}},3000);return false}
 function logout(){CU.notes={};CU.fus=[];CU.ok=null;cuBadge();if(api.pass)rpc("owner_logout",{p_token:api.pass}).catch(()=>{});W.dirty={};W.loaded=false;W.bulk=[];api.pass="";setPass("");forgetShop();store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
 async function saveOrder(o){
@@ -1122,9 +1126,9 @@ document.addEventListener("click",async e=>{
     return}
   if(b.id==="chpass"){openSheet("pass",`<div class="sheet-head"><h2>Change passcode · పాస్‌కోడ్ మార్చు</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
    <p class="small">Type your current passcode, then the new one two times. 8 or more, with both letters and numbers. Other phones will be logged out.</p>
-   <div class="field"><label for="cp0">Current passcode · ఇప్పటి పాస్‌కోడ్</label><input id="cp0" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-   <div class="field"><label for="cp1">New passcode · కొత్త పాస్‌కోడ్</label><input id="cp1" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-   <div class="field"><label for="cp2">New passcode again · మళ్ళీ</label><input id="cp2" type="password" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+   <div class="field"><label for="cp0">Current passcode · ఇప్పటి పాస్‌కోడ్</label><input id="cp0" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false"></div>
+   <div class="field"><label for="cp1">New passcode · కొత్త పాస్‌కోడ్</label><input id="cp1" type="password" autocomplete="new-password" autocapitalize="characters" spellcheck="false"></div>
+   <div class="field"><label for="cp2">New passcode again · మళ్ళీ</label><input id="cp2" type="password" autocomplete="new-password" autocapitalize="characters" spellcheck="false"></div>
    <p class="small" id="cp-err" style="color:var(--st-cancel)" hidden></p>
    <button class="primary" type="button" id="cp-save">Save new passcode</button>`);$("#cp0").focus();return}
   if(b.id==="cp-save"){const o=$("#cp0").value.trim().toUpperCase(),a=$("#cp1").value.trim().toUpperCase(),c=$("#cp2").value.trim().toUpperCase(),er=$("#cp-err");er.hidden=true;
