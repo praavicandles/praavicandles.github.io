@@ -3,7 +3,7 @@
 <head>
 <script>/* ONE Orders app for Praavi and every Manashops shop. Same file in both places: Praavi = praavicandles.github.io/orders/, shops = manashops /app. Only the database and the shop details change. */
 window.OWNER_MODE=/(^|\.)praavicandles\.github\.io$/.test(location.hostname)||new URLSearchParams(location.search).get("mode")==="praavi"?"praavi":"shop";</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co; connect-src 'self' https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co https://praavicandles.github.io; connect-src 'self' https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>window.sentryOnLoad=function(){Sentry.init({sendDefaultPii:false});Sentry.setTag("shop_id",window.OWNER_MODE==="praavi"?"PRAAVI":"SHOP");Sentry.setTag("app",window.OWNER_MODE==="praavi"?"orders":"manashops-app");};</script>
 <script src="https://js.sentry-cdn.com/befab0135d01512af48b32bf91b03a06.min.js" crossorigin="anonymous" async></script>
 <meta charset="utf-8">
@@ -768,7 +768,9 @@ function shopCodeInput(){return String(($("#scode")||{}).value||"").trim().toUpp
 function setShop(s){
   if(MODE==="praavi")return;
   const st=s.settings||{},wa=String(s.whatsapp||"").replace(/\D/g,"").slice(-10);
-  SHOP={code:s.code||"",slug:s.slug||"",name:s.name||"",whatsapp:wa?"91"+wa:"",site:(st.site||(location.origin+"/"+(s.slug||""))).replace(/\/?$/,"/"),logo:st.logo||"",logoSm:st.logo||""};
+  SHOP={code:s.code||"",slug:s.slug||"",name:s.name||"",whatsapp:wa?"91"+wa:"",site:(st.site||(location.origin+"/"+(s.slug||""))).replace(/\/?$/,"/"),logo:st.logo||"",logoSm:st.logo||"",
+    // A shop with its own website (Praavi) keeps its own pay page and invoice page, and its GST details on bills.
+    own:!!st.own_site,invUrl:/^https:\/\//.test(st.inv_url||"")?st.inv_url:"",gst:(st.invoice&&st.invoice.gstin)?{gstin:st.invoice.gstin,legal:st.invoice.legal||"",state:st.invoice.state||"",code:st.invoice.code||""}:null};
   try{sessionStorage.setItem(SHOP_KEY,JSON.stringify(SHOP))}catch(e){}
   if(window.Sentry&&Sentry.setTag)Sentry.setTag("shop_id",SHOP.code);
   brand();
@@ -784,11 +786,11 @@ function brand(){
   // Shop's phone app opens /app?code=SHOP-002: fill the Shop ID for the owner.
   const sc=document.getElementById("scode"),qc=new URLSearchParams(location.search).get("code");if(MODE!=="praavi"&&sc&&!sc.value&&qc)sc.value=qc.toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,40);
   // Bills: a shop prints its own name and number (no GSTIN stored for shops yet, so a plain Bill without GST lines).
-  const I=window.PraaviInvoice;if(MODE!=="praavi"&&I)Object.assign(I.SELLER,{trade:SHOP.name||"Shop",legal:"",gstin:"",phone:SHOP.whatsapp?"+91 "+SHOP.whatsapp.slice(-10):"",web:siteUrl().replace(/^https:\/\//,"").replace(/\/$/,"")});
+  const I=window.PraaviInvoice;if(MODE!=="praavi"&&I)Object.assign(I.SELLER,{trade:SHOP.name||"Shop",legal:"",gstin:""},SHOP.gst||{},{phone:SHOP.whatsapp?"+91 "+SHOP.whatsapp.slice(-10):"",web:siteUrl().replace(/^https:\/\//,"").replace(/\/$/,"")});
 }
 const siteUrl=()=>SHOP.site||"";
 // UPI pay page with QR for what is still due: Praavi has its own; a shop's bill page shows its UPI QR.
-const payUrl=(o,bal)=>MODE==="praavi"?siteUrl()+"#pay/"+bal+"/"+o.code:location.origin+"/bill?k="+encodeURIComponent(o.bill_key||"");
+const payUrl=(o,bal)=>MODE==="praavi"||SHOP.own?siteUrl()+"#pay/"+bal+"/"+o.code:location.origin+"/bill?k="+encodeURIComponent(o.bill_key||"");
 if(MODE!=="praavi"){try{const s=JSON.parse(sessionStorage.getItem(SHOP_KEY)||"null");if(s&&s.code)SHOP=s}catch(e){}}
 document.addEventListener("DOMContentLoaded",brand);
 
@@ -1589,7 +1591,7 @@ const HREV={orders:"orders",all:"all",cust:"customers",inv:"invoices",bal:"balan
 const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const LOW=3;
 const istDay=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
-const invLink=o=>MODE==="praavi"?new URL("../invoice/",location.href).href+"?t="+encodeURIComponent(o.inv_token||""):location.origin+"/bill?k="+encodeURIComponent(o.bill_key||"");
+const invLink=o=>MODE==="praavi"?new URL("../invoice/",location.href).href+"?t="+encodeURIComponent(o.inv_token||""):SHOP.invUrl&&o.inv_token?SHOP.invUrl+encodeURIComponent(o.inv_token):location.origin+"/bill?k="+encodeURIComponent(o.bill_key||"");
 const billable=o=>o.status!=="cancelled"&&(+o.total||0)>0;
 const dueOf=o=>billable(o)?PI.due(o,A.cfg.gst_incl):0;
 const paidOf=o=>+o.paid||0;
