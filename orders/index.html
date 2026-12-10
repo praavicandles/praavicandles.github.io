@@ -1,6 +1,8 @@
 <!doctype html>
 <html lang="te" data-theme="cream">
 <head>
+<script>/* MOVED TO MANASHOPS (10 Dec 2026): Praavi orders now come to manashops.vercel.app/app (Shop ID SHOP-004). This page sends people to moved.html. Old dashboard still opens with ?old=1. Undo = delete this one script. */
+try{var q=/[?&]old=1(&|$)/.test(location.search);if(q)sessionStorage.setItem("praaviOld","1");if(!q&&sessionStorage.getItem("praaviOld")!=="1")location.replace("moved.html")}catch(e){if(!/[?&]old=1(&|$)/.test(location.search))location.replace("moved.html")}</script>
 <script>/* ONE Orders app for Praavi and every Manashops shop. Same file in both places: Praavi = praavicandles.github.io/orders/, shops = manashops /app. Only the database and the shop details change. */
 window.OWNER_MODE=/(^|\.)praavicandles\.github\.io$/.test(location.hostname)||new URLSearchParams(location.search).get("mode")==="praavi"?"praavi":"shop";</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co; connect-src 'self' https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">

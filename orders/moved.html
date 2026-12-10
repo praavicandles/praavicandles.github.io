@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#7A1F3D">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'self'; form-action 'none'">
+<title>Praavi Orders → Manashops</title>
+<!-- Praavi Orders moved to the Manashops shop app (Shop ID SHOP-004), 10 Dec 2026.
+     The old Praavi Orders Android app opens praavicandles.github.io/orders/, which now sends people here.
+     Inside the old Android app: show buttons (links to other sites open in Chrome / the new app).
+     In a normal browser: go straight to the new app.
+     Old dashboard (old orders, old database) is still there: orders/?old=1
+     Undo: remove the "MOVED TO MANASHOPS" script at the top of orders/index.html (this file can stay). -->
+<script>
+var NEW_APP="https://manashops.vercel.app/app?code=SHOP-004";
+var inOldAndroidApp=/; wv\)/.test(navigator.userAgent);
+if(!inOldAndroidApp)location.replace(NEW_APP);
+</script>
+<style>
+body{margin:0;font-family:"Noto Sans Telugu",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#FBF6EE;color:#1C1C1E}
+main{max-width:460px;margin:0 auto;padding:32px 20px 40px}
+img{display:block;width:72px;height:72px;border-radius:16px;margin:0 auto 16px}
+h1{font-size:22px;text-align:center;margin:0 0 8px;color:#7A1F3D}
+p{font-size:16px;line-height:1.6;margin:0 0 14px}
+.box{background:#fff;border:1px solid #ECE6EA;border-radius:14px;padding:16px;margin:0 0 14px}
+.id{font-size:24px;font-weight:700;letter-spacing:1px;text-align:center;color:#7A1F3D;margin:6px 0 0}
+a.btn{display:block;text-align:center;text-decoration:none;font-size:18px;font-weight:600;padding:15px;border-radius:12px;margin:0 0 12px}
+.main{background:#5B2A86;color:#fff}
+.dl{background:#1FA855;color:#fff}
+.old{color:#66606A;font-size:14px;text-align:center;display:block;margin-top:22px}
+small{color:#66606A;display:block;line-height:1.5}
+</style>
+</head>
+<body>
+<main>
+<img src="icon-192.png" alt="">
+<h1>Praavi ఆర్డర్లు ఇప్పుడు కొత్త యాప్‌లో</h1>
+<p>కొత్త ఆర్డర్లు అన్నీ ఇప్పుడు <b>Manashops</b> యాప్‌లో వస్తాయి. ఈ పాత యాప్‌లో కొత్త ఆర్డర్లు కనిపించవు.</p>
+<div class="box">
+  <p style="margin:0">Shop ID</p>
+  <div class="id">SHOP-004</div>
+</div>
+<a class="btn main" href="https://manashops.vercel.app/app?code=SHOP-004">కొత్త యాప్ తెరవండి</a>
+<a class="btn dl" href="https://github.com/praavicandles/praavicandles.github.io/releases/download/shop-app/manashops-orders.apk">కొత్త Android యాప్ డౌన్లోడ్</a>
+<small>డౌన్లోడ్ అయ్యాక ఫైల్ నొక్కి Install చేయండి. యాప్ తెరిచి Shop ID <b>SHOP-004</b>, మీ పాస్‌కోడ్ ఇవ్వండి.<br>New orders now come to the Manashops app. Open it with Shop ID SHOP-004.</small>
+<a class="old" href="./?old=1">పాత ఆర్డర్లు చూడాలంటే (old orders)</a>
+</main>
+</body>
+</html>
