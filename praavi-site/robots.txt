@@ -1,6 +1,3 @@
 User-agent: *
 Allow: /
-Disallow: /invoice/
-Disallow: /orders
-
 Sitemap: https://praavi-candles.vercel.app/sitemap.xml
