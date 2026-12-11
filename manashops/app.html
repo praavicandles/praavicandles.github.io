@@ -2,7 +2,7 @@
 <html lang="te" data-theme="cream">
 <head>
 <script>/* ONE Orders app for Praavi and every Manashops shop. Same file in both places: Praavi = praavicandles.github.io/orders/, shops = manashops /app. Only the database and the shop details change. */
-window.OWNER_MODE=/(^|\.)praavicandles\.github\.io$/.test(location.hostname)||new URLSearchParams(location.search).get("mode")==="praavi"?"praavi":"shop";</script>
+window.OWNER_MODE=/(^|\.)praavicandles\.github\.io$/.test(location.hostname)?"praavi":"shop";</script>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co https://praavicandles.github.io; connect-src 'self' https://detnfqaqdiptorozexpg.supabase.co https://bukxbchcxbgvujlxvyin.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>window.sentryOnLoad=function(){Sentry.init({sendDefaultPii:false});Sentry.setTag("shop_id",window.OWNER_MODE==="praavi"?"PRAAVI":"SHOP");Sentry.setTag("app",window.OWNER_MODE==="praavi"?"orders":"manashops-app");};</script>
 <script src="https://js.sentry-cdn.com/befab0135d01512af48b32bf91b03a06.min.js" crossorigin="anonymous" async></script>
