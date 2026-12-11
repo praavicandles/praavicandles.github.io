@@ -910,6 +910,7 @@ async function login(){
   try{
     const s=await ownerLogin(p);
     if(!s.ok){er.textContent=s.err==="slow"&&s.wait?ERR.slow.replace("కొన్ని",String(s.wait)):(ERR[s.err]||"Error");er.hidden=false;btn.disabled=false;btn.textContent="Open";return}
+    try{if(NAT.app)NAT.call("autofillCommit")}catch(e){} // Android app: tell the phone's Autofill the login worked, while the fields still hold the values
     $("#pass").value="";
     offerSave(p);
     const j=await rpc("owner_orders",{p_pass:s.token});
