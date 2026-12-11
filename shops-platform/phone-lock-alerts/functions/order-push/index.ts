@@ -1,14 +1,12 @@
 // order-push: sends "new order" alerts to the shop owner's phones (Firebase Cloud Messaging, HTTP v1).
 // Called only by the database trigger _order_push_hook (header x-push-key). Deploy with "Verify JWT" OFF.
 // Secrets (Supabase > Edge Functions > Secrets):
-//   ORDER_PUSH_KEY        same random value as Vault secret order_push_key
 //   FCM_SERVICE_ACCOUNT   the whole Firebase service-account JSON (Project settings > Service accounts > Generate new private key)
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase automatically.
 // The alert shows only the order number and amount: no customer name, phone or address leaves the database.
 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-const KEY = Deno.env.get("ORDER_PUSH_KEY") ?? "";
 
 type SA = { client_email: string; private_key: string; project_id: string };
 let cached: { token: string; exp: number } | null = null;
@@ -44,14 +42,9 @@ async function rpc(fn: string, args: unknown) {
   return r.ok ? r.json() : null;
 }
 
-function same(a: string, b: string) { // constant-time compare
-  if (!a || a.length !== b.length) return false;
-  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return d === 0;
-}
-
 Deno.serve(async (req) => {
-  if (req.method !== "POST" || !KEY || !same(req.headers.get("x-push-key") ?? "", KEY)) return new Response("no", { status: 401 });
+  const key = req.headers.get("x-push-key") ?? "";
+  if (req.method !== "POST" || !key || (await rpc("_push_key_ok", { p_key: key })) !== true) return new Response("no", { status: 401 });
   let sa: SA;
   try { sa = JSON.parse(Deno.env.get("FCM_SERVICE_ACCOUNT") ?? ""); } catch { return new Response("not set up", { status: 503 }); }
   const { order } = await req.json().catch(() => ({ order: null }));

@@ -1,6 +1,7 @@
 -- Undo 01_apply.sql (phone unlock + new-order alerts). Orders, shops, sessions are not touched.
 -- After this, phones fall back to Shop ID + passcode, and no alerts are sent.
 begin;
+drop function if exists public._push_key_ok(text);
 drop trigger if exists order_push on public.orders;
 drop function if exists public._order_push_hook();
 drop function if exists public._push_drop(text[]);

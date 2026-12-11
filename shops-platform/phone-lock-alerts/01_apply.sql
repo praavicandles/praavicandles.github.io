@@ -179,13 +179,19 @@ drop trigger if exists order_push on public.orders;
 create trigger order_push after insert or update of held on public.orders
   for each row execute function public._order_push_hook();
 
+-- The edge function checks the key it was called with against the Vault secret here, so no key has to be typed anywhere else.
+create or replace function public._push_key_ok(p_key text) returns boolean
+language sql stable security definer set search_path = public, vault, pg_temp as $$
+  select coalesce(p_key <> '' and p_key = (select decrypted_secret from vault.decrypted_secrets where name = 'order_push_key' limit 1), false)
+$$;
+
 -- ---------- permissions ----------
 revoke all on function public.shop_device_add(text, text), public.shop_device_login(uuid, text), public.shop_device_remove(text, uuid, boolean),
   public.shop_device_forget(uuid, text), public.shop_device_list(text), public.shop_push_register(text, text, uuid), public.shop_push_unregister(text),
-  public._push_targets(bigint), public._push_drop(text[]), public._order_push_hook() from public, anon, authenticated;
+  public._push_targets(bigint), public._push_drop(text[]), public._order_push_hook(), public._push_key_ok(text) from public, anon, authenticated;
 grant execute on function public.shop_device_add(text, text), public.shop_device_login(uuid, text), public.shop_device_remove(text, uuid, boolean),
   public.shop_device_forget(uuid, text), public.shop_device_list(text), public.shop_push_register(text, text, uuid), public.shop_push_unregister(text) to anon;
-grant execute on function public._push_targets(bigint), public._push_drop(text[]) to service_role;
+grant execute on function public._push_targets(bigint), public._push_drop(text[]), public._push_key_ok(text) to service_role;
 
 -- CHECK (should be: true, true, 0, 0)
 select to_regclass('public.shop_devices') is not null as devices_table,
