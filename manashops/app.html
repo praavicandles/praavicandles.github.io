@@ -628,7 +628,7 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
 <header class="gut">
   <div class="wrap head">
     <div class="logo"><img class="lg" id="b-logo" alt="" width="46" height="46" hidden><span><b id="b-name"></b><small>Orders app · owner</small></span></div>
-    <nav class="views tabs6" id="tabs" aria-label="Sections" hidden><a href="#orders" data-v="orders" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='5' y='4' width='14' height='17' rx='2.5'/><path d='M9 3.5h6v3H9zM9 11.5h6M9 15.5h4'/></svg><span>Orders</span></a><a href="#all" data-v="all"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg><span>Total</span></a><a href="#customers" data-v="cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='9' cy='8' r='3.2'/><path d='M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3'/><path d='M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.6 3 2.2 3.4 4.9'/></svg><span>Customers</span><i class="nb" id="cust-nb" hidden></i></a><a href="#invoices" data-v="inv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/></svg><span>Invoice</span></a><a href="#balance" data-v="bal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/></svg><span>Balance</span></a><a href="#stock" data-v="stock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/></svg><span>Stock</span></a><a href="#website" data-v="site"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17'/></svg><span>Website</span></a></nav>
+    <nav class="views tabs6" id="tabs" aria-label="Sections" hidden><a href="#orders" data-v="orders" aria-current="page"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='5' y='4' width='14' height='17' rx='2.5'/><path d='M9 3.5h6v3H9zM9 11.5h6M9 15.5h4'/></svg><span>Orders</span><i class="nb" id="ord-nb" hidden></i></a><a href="#all" data-v="all"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg><span>Total</span></a><a href="#customers" data-v="cust"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='9' cy='8' r='3.2'/><path d='M3 19.5c.6-3.4 3-5.3 6-5.3s5.4 1.9 6 5.3'/><path d='M15.5 5.2a3 3 0 0 1 0 5.6M17.5 14.6c1.8.6 3 2.2 3.4 4.9'/></svg><span>Customers</span><i class="nb" id="cust-nb" hidden></i></a><a href="#invoices" data-v="inv"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M6 3h12v18l-3-2-3 2-3-2-3 2z'/><path d='M9 8h6M9 12h6M9 16h3'/></svg><span>Invoice</span></a><a href="#balance" data-v="bal"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='6.5' width='18' height='13' rx='2.5'/><path d='M3 10.5h18M16 15h2'/><path d='M6.5 6.5 15 3.5l1.5 3'/></svg><span>Balance</span></a><a href="#stock" data-v="stock"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/></svg><span>Stock</span></a><a href="#website" data-v="site"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='8.5'/><path d='M3.5 12h17M12 3.5c3 3 3 14 0 17M12 3.5c-3 3-3 14 0 17'/></svg><span>Website</span></a></nav>
     <button class="ghost out" id="chpass" type="button" hidden aria-label="Change passcode">🔑 Passcode</button>
     <button class="ghost out" id="logout" type="button" hidden>Logout</button>
   </div>
@@ -643,6 +643,7 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
     <div class="field"><label for="pass">Passcode</label><input id="pass" name="password" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>
     <p class="err" id="l-err" hidden></p>
     <button class="primary" type="submit" id="l-btn">Open</button>
+    <button class="ghost" type="button" id="l-lock" hidden>🔒 Open with phone lock · ఫోన్ లాక్ తో తెరువు</button>
   </form>
   <button class="ghost" type="button" id="install-app" hidden style="width:100%;margin-top:12px;min-height:48px">📲 ఫోన్ హోమ్ స్క్రీన్‌లో యాప్‌గా పెట్టుకోండి · Install app</button>
   <form id="newpass" novalidate hidden>
@@ -886,11 +887,11 @@ async function load(){
   if(api.busy)return;api.busy=true;
   try{
     const j=await rpc("owner_orders",{p_pass:api.pass});
-    if(!j.ok){api.busy=false;if(j.err==="bad"||j.err==="expired"){logout();$("#l-err").textContent=ERR[j.err];$("#l-err").hidden=false;return}api.err=ERR[j.err]||"Error";renderDash();return}
+    if(!j.ok){api.busy=false;if(j.err==="bad"||j.err==="expired"){logout();$("#l-err").textContent=ERR[j.err];$("#l-err").hidden=false;NAT.boot();return}api.err=ERR[j.err]||"Error";renderDash();return}
     store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
     api.err="";api.at=Date.now();await Promise.all([loadEnq(),loadVis(),loadCrm()]); // side lists together, not one after another (each call is a trip to the server)
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
-  api.busy=false;renderCurrent();renderVis();
+  api.busy=false;renderCurrent();renderVis();NAT.orders();
 }
 // Website visitors (free, counted by the website itself; no names, numbers or IPs): saw the site / asked on WhatsApp / left.
 let VP="today";
@@ -913,7 +914,7 @@ async function login(){
     offerSave(p);
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
-    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());loadVis().then(renderVis);wLoad(true);aLoadCfg();startPolling()}
+    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());loadVis().then(renderVis);wLoad(true);aLoadCfg();startPolling();NAT.afterLogin(true)}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open";
 }
@@ -921,7 +922,7 @@ async function login(){
 // The app itself never keeps the passcode; Google keeps it encrypted and fills it next time. Browsers without this API: nothing happens.
 function offerSave(p){try{if(window.PasswordCredential&&navigator.credentials&&navigator.credentials.store){const id=MODE==="praavi"?"PRAAVI":shopCodeInput();if(id)navigator.credentials.store(new PasswordCredential({id,password:p,name:(SHOP.name||id)})).catch(()=>{})}}catch(e){}}
 function confirmLogout(b){if(b.dataset.armed)return true;b.dataset.armed="1";b.textContent="నిజంగా logout?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Logout"}},3000);return false}
-function logout(){CU.notes={};CU.fus=[];CU.ok=null;cuBadge();if(api.pass)rpc("owner_logout",{p_token:api.pass}).catch(()=>{});W.dirty={};W.loaded=false;W.bulk=[];api.pass="";setPass("");forgetShop();store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
+function logout(byOwner){if(byOwner)NAT.onLogout();else NAT.call("setBadge",0);CU.notes={};CU.fus=[];CU.ok=null;cuBadge();if(api.pass)rpc("owner_logout",{p_token:api.pass}).catch(()=>{});W.dirty={};W.loaded=false;W.bulk=[];api.pass="";setPass("");forgetShop();store.orders=[];clearInterval(api.timer);api.timer=null;$("#pass").value="";show("login");const b=$("#logout");delete b.dataset.armed;b.textContent="Logout"}
 async function saveOrder(o){
   const ph=String(o.phone||"").replace(/\D/g,"").slice(-10);
   if(ph.length!==10){toast("10 అంకెల ఫోన్ నంబర్ కావాలి.");throw{code:"phone"}}
@@ -977,12 +978,98 @@ async function setNewPass(){
   catch(e){er.textContent="No internet. Try again.";er.hidden=false}
   btn.disabled=false;btn.textContent="Save new passcode";
 }
+
+/* ===== Phone lock + new-order alerts (only inside the Manashops Android app, which adds window.ManaApp) =====
+   Phone lock: after a passcode login the phone can get a device key from the server. The app keeps it in Android
+   Keystore, usable only after fingerprint / face / phone PIN. The passcode itself is never stored anywhere.
+   The key stops working when the passcode changes, after 30 days, or on Logout.
+   Alerts: the app gives its Firebase token; the server sends "new order" notifications to it. */
+const NAT={
+  app:(()=>{try{return MODE!=="praavi"&&window.ManaApp&&typeof ManaApp.hasKey==="function"?ManaApp:null}catch(e){return null}})(),
+  seen:null,dev:"",push:"",
+  call(m,...a){try{return this.app&&typeof this.app[m]==="function"?this.app[m](...a):null}catch(e){return null}},
+  info(){try{return JSON.parse(this.call("keyInfo")||"null")}catch(e){return null}},
+  boot(){
+    if(!this.app)return;const b=$("#l-lock"),k=this.info();
+    if(!k||!k.device)return;b.hidden=false;
+    const sc=$("#scode");if(sc&&!sc.value&&k.shop)sc.value=k.shop;
+    b.onclick=()=>this.call("unlock");
+    if(!sessionStorage.getItem("natAsked")){sessionStorage.setItem("natAsked","1");this.call("unlock")} // ask once when the app opens
+  },
+  async unlocked(m){ // {device,key,shop} from the phone, after fingerprint / PIN
+    const er=$("#l-err");er.hidden=true;
+    try{
+      const j=await rawRpc("shop_device_login",{p_device:m.device,p_key:m.key});
+      if(!j.ok){
+        if(j.err==="gone"||j.err==="bad"){this.call("forget");$("#l-lock").hidden=true;er.textContent="ఫోన్ లాక్ గడువు అయిపోయింది లేదా passcode మారింది. Passcode type చేయండి.";er.hidden=false}
+        else{er.textContent=ERR[j.err]||"Error";er.hidden=false}
+        return}
+      if(j.shop)setShop(j.shop);this.dev=m.device;
+      const o=await rpc("owner_orders",{p_pass:j.token});if(!o.ok){er.textContent=ERR[o.err]||"Error";er.hidden=false;return}
+      api.pass=j.token;setPass(j.token);try{sessionStorage.setItem("natDev",m.device)}catch(e){}
+      store.orders=(o.data||[]).map(x=>Object.assign({},x,{_id:x.code,createdAt:Date.parse(x.created_at)||Date.now()}));store.pending=(o.pending||[]).map(x=>Object.assign({},x,{_id:x.code,createdAt:Date.parse(x.created_at)||Date.now()}));
+      api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());loadVis().then(renderVis);wLoad(true);aLoadCfg();startPolling();this.afterLogin(false);
+    }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
+  },
+  afterLogin(withPass){
+    if(!this.app)return;
+    try{this.dev=this.dev||sessionStorage.getItem("natDev")||""}catch(e){}
+    this.call("pushToken"); // answer comes back as {type:"push"}
+    const k=this.info();
+    if(withPass&&this.call("canLock")===true&&!(k&&k.device&&k.shop===SHOP.code))setTimeout(()=>this.offer(),800);
+  },
+  offer(){
+    openSheet("lock",`<div class="sheet-head"><h2>Open with phone lock? · ఫోన్ లాక్ తో తెరవాలా?</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+     <p class="small">Next time, open this app with your fingerprint, face or phone PIN instead of typing the passcode. Works for 30 days on this phone. Logout or a passcode change turns it off.</p>
+     <p class="small">తర్వాత నుంచి passcode బదులు fingerprint / ఫోన్ PIN తో తెరుచుకుంటుంది. 30 రోజులు, ఈ ఫోన్ లో మాత్రమే.</p>
+     <button class="primary" type="button" id="nat-yes">Yes, use phone lock · అవును</button>
+     <button class="ghost" type="button" data-close>Not now · వద్దు</button>`);
+    $("#nat-yes").onclick=async()=>{const b=$("#nat-yes");b.disabled=true;b.textContent="…";
+      try{const j=await rpc("shop_device_add",{p_tok:api.pass,p_label:String(this.call("label")||"Android").slice(0,60)});
+        if(!j.ok){toast(ERR[j.err]||"Could not turn on. Try later.");closeSheet();return}
+        this.pend={device:j.device};this.call("saveKey",SHOP.code,j.device,j.key); // the phone asks for fingerprint / PIN, then {type:"saved"}
+      }catch(e){toast("Internet లేదు. తర్వాత ప్రయత్నించండి.")}
+      closeSheet()};
+  },
+  async saved(m){
+    if(m.ok){this.dev=m.device;try{sessionStorage.setItem("natDev",m.device)}catch(e){}toast("Phone lock on ✓ · ఫోన్ లాక్ ఆన్ అయింది");
+      if(this.push)rpc("shop_push_register",{p_tok:api.pass,p_token:this.push,p_device:m.device}).catch(()=>{})}
+    else if(m.device)rpc("shop_device_remove",{p_tok:api.pass,p_device:m.device}).catch(()=>{}); // cancelled: drop the unused key on the server
+  },
+  async gotPush(m){
+    if(!m.token||!api.pass)return;this.push=m.token;
+    try{const j=await rpc("shop_push_register",{p_tok:api.pass,p_token:m.token,p_device:this.dev||null});
+      if(!j.ok&&j.err==="taken")toast("ఈ ఫోన్ వేరే షాప్ alerts కి కలిపి ఉంది. ఆ షాప్ లో Logout చేయండి.")}catch(e){}
+  },
+  onLogout(){
+    if(!this.app)return;const tok=api.pass,k=this.info();
+    if(this.push)rawRpc("shop_push_unregister",{p_token:this.push}).catch(()=>{});
+    if(k&&k.device&&tok)rpc("shop_device_remove",{p_tok:tok,p_device:k.device}).catch(()=>{});
+    this.call("forget");this.call("setBadge",0);this.dev="";this.push="";this.seen=null;try{sessionStorage.removeItem("natDev")}catch(e){}
+  },
+  orders(){ // badge on the Orders tab + app icon; a short sound + toast when a new order comes in while the app is open
+    const nw=(store.orders||[]).filter(o=>o.status==="new"),el=$("#ord-nb");
+    if(el){el.hidden=!nw.length;el.textContent=nw.length>9?"9+":String(nw.length)}
+    this.call("setBadge",nw.length);
+    const codes=new Set(nw.map(o=>o.code));
+    if(this.seen){const fresh=nw.filter(o=>!this.seen.has(o.code));if(fresh.length){toast("🛒 కొత్త order: "+fresh[0].code+(fresh.length>1?" +"+(fresh.length-1):""));this.call("beep")||beep()}}
+    this.seen=codes;
+  }
+};
+function beep(){try{const c=new (window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.08;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.25)}catch(e){}}
+// Messages from the Android app
+window.manaNative=function(m){try{if(!m||!m.type)return;
+  if(m.type==="unlock")m.ok?NAT.unlocked(m):(m.err&&m.err!=="cancel"&&toast("ఫోన్ లాక్ పని చేయలేదు. Passcode type చేయండి."));
+  else if(m.type==="saved")NAT.saved(m);
+  else if(m.type==="push")NAT.gotPush(m);
+  else if(m.type==="refresh"&&api.pass)load();
+}catch(e){}};
 function boot(){
   brand();checkReset();
   // Older versions kept the passcode on the phone: forget it. The passcode is now asked each time the app opens.
   try{localStorage.removeItem(OLD_PASS_KEY);localStorage.removeItem(PASS_KEY)}catch(e){}
   api.pass=getPass();
-  if(api.pass){const v=viewFromHash();show(v);renderView(v);load();wLoad(true);aLoadCfg();startPolling()}else show("login");
+  if(api.pass){const v=viewFromHash();show(v);renderView(v);load();wLoad(true);aLoadCfg();startPolling();NAT.afterLogin(false)}else{show("login");NAT.boot()}
   if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 }
 // Android Chrome: offer a big "Install app" button so the owner gets an app icon on the home screen (no Chrome bar). Hidden once installed.
@@ -1149,7 +1236,7 @@ document.addEventListener("click",async e=>{
   if(b.id==="p-save"){b.disabled=true;await savePaste();return}
   if(b.id==="sb-refresh"){await load();toast("Refresh అయింది");return}
   if(b.id==="sb-retry"){await load();return}
-  if(b.id==="logout"){if(confirmLogout(b))logout();return}
+  if(b.id==="logout"){if(confirmLogout(b))logout(true);return}
   if(d.del){const o=findOrder(d.del);if(!o)return;const p=paidOf(o);
     openSheet("del",`<div class="sheet-head"><h2>Delete order ${esc(o.code)}?</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
      <p class="small">${esc(o.name||"Customer")} · ${rs(o.total)}</p>

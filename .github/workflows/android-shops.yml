@@ -3,6 +3,8 @@ on:
   push:
     branches: [manashops-site]
     paths: ["android-shops/**", ".github/workflows/android-shops.yml"]
+  pull_request:
+    paths: ["android-shops/**", ".github/workflows/android-shops.yml"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -15,8 +17,18 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
+      - name: Firebase config and release key (from secrets, only when they exist)
+        working-directory: android-shops
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; echo "alerts: on"; else echo "alerts: off (no GOOGLE_SERVICES_JSON)"; fi
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"; echo "fixed key: on"; else echo "fixed key: off"; fi
       - name: Build
         working-directory: android-shops
+        env:
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
         run: gradle --no-daemon assembleRiyaRelease assembleAdminRelease assembleShopsRelease
       - name: Rename
         run: |
@@ -26,6 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: manashops-apks, path: "*.apk" }
       - name: Publish releases (one app per link)
+        if: github.event_name != 'pull_request'
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release delete shops-apps --yes --cleanup-tag 2>/dev/null || true
