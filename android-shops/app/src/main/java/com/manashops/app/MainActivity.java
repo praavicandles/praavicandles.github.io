@@ -9,6 +9,8 @@ import android.media.ToneGenerator;
 import android.content.Intent;
 import android.graphics.Color;
 import android.net.Uri;
+import android.view.View;
+import android.view.autofill.AutofillManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.webkit.JavascriptInterface;
@@ -50,6 +52,7 @@ public class MainActivity extends FragmentActivity {
     Alerts.channel(this);
     if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
       requestPermissions(new String[]{ Manifest.permission.POST_NOTIFICATIONS }, 7);
+    if (Build.VERSION.SDK_INT >= 26) web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
     web.addJavascriptInterface(new Bridge(), "ManaApp");
     web.setWebViewClient(new WebViewClient() {
       @Override public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) { page = url == null ? "" : url; }
@@ -107,6 +110,11 @@ public class MainActivity extends FragmentActivity {
     @JavascriptInterface public String keyInfo() {
       if (!ours() || !lock.hasKey()) return "null";
       return "{\"device\":" + q(lock.device()) + ",\"shop\":" + q(lock.shop()) + "}";
+    }
+    /** The login worked: let the phone's Autofill (Google Password Manager) offer to save Shop ID + passcode. */
+    @JavascriptInterface public void autofillCommit() {
+      if (!ours() || Build.VERSION.SDK_INT < 26) return;
+      runOnUiThread(() -> { try { AutofillManager af = getSystemService(AutofillManager.class); if (af != null) af.commit(); } catch (Exception ignored) { } });
     }
     @JavascriptInterface public boolean canLock() { return ours() && lock.canLock(); }
     @JavascriptInterface public String label() { return Build.MANUFACTURER + " " + Build.MODEL; }
