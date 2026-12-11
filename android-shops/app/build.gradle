@@ -19,14 +19,15 @@ android {
   // A fixed release key (GitHub secrets ANDROID_KEYSTORE_B64 / ANDROID_KEY_PASS) lets new APKs install over old ones.
   // Without those secrets the build falls back to the debug key, as before.
   def ks = System.getenv("ANDROID_KEYSTORE_FILE")
+  def useFixed = ks && file(ks).exists()
   signingConfigs {
     fixed {
-      if (ks && file(ks).exists()) {
+      if (useFixed) {
         storeFile file(ks); storePassword System.getenv("ANDROID_KEY_PASS"); keyAlias "manashops"; keyPassword System.getenv("ANDROID_KEY_PASS")
       }
     }
   }
-  buildTypes { release { minifyEnabled false; signingConfig (ks && file(ks).exists()) ? signingConfigs.fixed : signingConfigs.debug } }
+  buildTypes { release { minifyEnabled false; signingConfig = useFixed ? signingConfigs.fixed : signingConfigs.debug } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
 
