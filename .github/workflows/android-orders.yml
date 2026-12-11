@@ -17,8 +17,21 @@ jobs:
         with: { distribution: temurin, java-version: "17" }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
+      - name: Load signing key
+        env: { KS_B64: "${{ secrets.ORDERS_KEYSTORE_B64 }}" }
+        run: |
+          if [ -n "$KS_B64" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/orders.jks"
+            echo "ORDERS_KEYSTORE_FILE=$RUNNER_TEMP/orders.jks" >> "$GITHUB_ENV"
+          elif [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            echo "::error::ORDERS_KEYSTORE_B64 secret missing; refusing to publish a debug-signed app"; exit 1
+          fi
       - name: Build
         working-directory: android-orders
+        env:
+          ORDERS_KEYSTORE_PASSWORD: "${{ secrets.ORDERS_KEYSTORE_PASSWORD }}"
+          ORDERS_KEY_ALIAS: "${{ secrets.ORDERS_KEY_ALIAS }}"
+          ORDERS_KEY_PASSWORD: "${{ secrets.ORDERS_KEY_PASSWORD }}"
         run: gradle --no-daemon assembleRelease
       - name: Rename
         run: cp android-orders/app/build/outputs/apk/release/app-release.apk praavi-orders.apk

@@ -1,0 +1,54 @@
+name: Weekly database backup to Google Drive
+# Phase 2 (P6): off-site backup of both shop databases.
+# Every Sunday 02:00 IST: dump the public schema of each database, lock it with a password (AES-256),
+# and copy it into the "shops-db-backups" folder of the owner's own Google Drive. Copies older than 90 days are removed.
+# Needs four repository secrets (Settings > Secrets and variables > Actions):
+#   PRAAVI_DB_URL, MANASHOPS_DB_URL  Session pooler connection strings from each Supabase project
+#   BACKUP_PASSWORD                  password that locks every backup file (keep it safe; without it a backup can't be opened)
+#   RCLONE_CONF                      rclone config for the owner's Google Drive (remote named gdrive, scope drive.file)
+# To open a backup: gpg -d praavi-DATE.dump.gpg > praavi.dump, then pg_restore --list praavi.dump (or restore into a database).
+# Product photos in Supabase Storage are not part of this backup.
+on:
+  schedule: [{ cron: "30 20 * * 6" }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        env:
+          A: "${{ secrets.PRAAVI_DB_URL }}"
+          B: "${{ secrets.MANASHOPS_DB_URL }}"
+          C: "${{ secrets.BACKUP_PASSWORD }}"
+          D: "${{ secrets.RCLONE_CONF }}"
+        run: |
+          for v in A B C D; do [ -n "${!v}" ] || { echo "::error::a backup secret is missing"; exit 1; }; done
+      - name: Install rclone
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq rclone
+      - name: Dump and lock
+        env:
+          PRAAVI_DB_URL: "${{ secrets.PRAAVI_DB_URL }}"
+          MANASHOPS_DB_URL: "${{ secrets.MANASHOPS_DB_URL }}"
+          BACKUP_PASSWORD: "${{ secrets.BACKUP_PASSWORD }}"
+        run: |
+          set -euo pipefail
+          d=$(date -u +%Y-%m-%d); mkdir -p out
+          for name in praavi manashops; do
+            var="${name^^}_DB_URL"
+            docker run --rm -e URL="${!var}" postgres:17 \
+              sh -c 'pg_dump "$URL" --schema=public --no-owner --no-privileges --format=custom' > "out/$name.dump"
+            [ -s "out/$name.dump" ] || { echo "::error::$name dump is empty"; exit 1; }
+            gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+              -o "out/$name-$d.dump.gpg" "out/$name.dump" 3<<<"$BACKUP_PASSWORD"
+            rm "out/$name.dump"
+          done
+          ls -l out
+      - name: Upload to Google Drive
+        env: { RCLONE_CONF: "${{ secrets.RCLONE_CONF }}" }
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.config/rclone && printf '%s\n' "$RCLONE_CONF" > ~/.config/rclone/rclone.conf
+          rclone copy out gdrive:shops-db-backups
+          rclone delete --min-age 90d gdrive:shops-db-backups
+          rclone ls gdrive:shops-db-backups | tail -4
