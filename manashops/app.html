@@ -639,7 +639,7 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
   <form id="login" novalidate>
     <h1 id="b-title">Orders</h1>
     <p class="small" style="margin:0">For the owner only. Your phone can save the Shop ID and passcode (Google Password Manager) and fill them for you next time. <span>ఫోన్ "Save password?" అని అడిగితే Save నొక్కండి. తర్వాత తనంతట అదే నింపుతుంది.</span></p>
-    <div class="field" id="scode-f" hidden><label for="scode">Shop ID</label><input id="scode" name="username" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="SHOP-003" maxlength="40"></div>
+    <div class="field" id="scode-f" hidden><label for="scode">Login ID / Shop ID</label><input id="scode" name="username" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="K7MP-X2QH or SHOP-003" maxlength="40"></div>
     <div class="field"><label for="pass">Passcode</label><input id="pass" name="password" type="password" autocomplete="current-password" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX"></div>
     <p class="err" id="l-err" hidden></p>
     <button class="primary" type="submit" id="l-btn">Open</button>
@@ -648,7 +648,8 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
   <button class="ghost" type="button" id="install-app" hidden style="width:100%;margin-top:12px;min-height:48px">📲 ఫోన్ హోమ్ స్క్రీన్‌లో యాప్‌గా పెట్టుకోండి · Install app</button>
   <form id="newpass" novalidate hidden>
     <h1>Set new passcode</h1>
-    <p class="small" style="margin:0">Pick a new passcode (8 or more, with letters and numbers). <span>కొత్త passcode పెట్టుకోండి, గుర్తుపెట్టుకోండి.</span></p>
+    <p class="small" style="margin:0">Type the setup code the admin sent you, then pick your own passcode (8 or more, with letters and numbers). <span>Admin పంపిన setup code type చేసి, మీ సొంత passcode పెట్టుకోండి. గుర్తుపెట్టుకోండి.</span></p>
+    <div class="field"><label for="np0">Setup code · సెటప్ కోడ్</label><input id="np0" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="ABCDE-FGHJK"></div>
     <div class="field"><label for="np1">New passcode</label><input id="np1" autocomplete="new-password" autocapitalize="characters" spellcheck="false" maxlength="30"></div>
     <div class="field"><label for="np2">Type it again</label><input id="np2" autocomplete="new-password" autocapitalize="characters" spellcheck="false" maxlength="30"></div>
     <p class="err" id="np-err" hidden></p>
@@ -855,7 +856,7 @@ async function rpc(fn,args){
     case "owner_convert_enquiry":{const e=ENQ[a.p_code]||{};name="shop_convert_enquiry";a={p_tok:a.p_tok,p_id:e.id,p_items:[{id:null,name:e.product||"Bulk order",price:a.p_price,qty:a.p_qty}],p_addr:e.addr||""};break}
     case "owner_save_category":delete a.p_sort;break;
     case "owner_reset_open":try{const s=shopCodeInput();if(!s)return{ok:true,open:false};const j=await rawRpc("shop_setup_status",{p_code:s});return{ok:true,open:!!(j&&j.ok&&j.open)}}catch(e){return{ok:true,open:false}}
-    case "owner_set_new_pass":name="shop_setup";a={p_code:shopCodeInput(),p_new:a.p_new};break;
+    case "owner_set_new_pass":name="shop_setup";a={p_code:shopCodeInput(),p_new:a.p_new,p_setup:a.p_setup};break;
     case "owner_save_settings":{ // shop_save_settings rewrites the whole settings, so send what is there now plus the changes
       const cur=Object.assign({},(typeof W!=="undefined"&&W.settings)||{});delete cur.phone;
       const d=Object.assign(cur,a.p_data);delete d.phone;a.p_data=d;break}
@@ -973,9 +974,10 @@ async function setNewPass(){
   if(a.length<8||!/[a-z]/i.test(a)||!/[0-9]/.test(a)){er.textContent="8 or more, with both letters and numbers.";er.hidden=false;return}
   if(a!==b){er.textContent="The two passcodes are not the same.";er.hidden=false;return}
   const btn=$("#np-btn");btn.disabled=true;btn.textContent="Saving…";
-  try{const j=await rpc("owner_set_new_pass",{p_new:a});
-    if(!j.ok){er.textContent=j.err==="closed"?"Time is over. Ask Claude to turn it on again.":"Could not save. Try again.";er.hidden=false}
-    else{$("#newpass").hidden=true;$("#np1").value="";$("#np2").value="";$("#pass").value=a;toast("New passcode saved ✓");await login()}}
+  const sc=$("#np0").value.trim();if(!sc){er.textContent="Type the setup code from the admin. · Admin పంపిన setup code type చేయండి.";er.hidden=false;btn.disabled=false;btn.textContent="Save new passcode";return}
+  try{const j=await rpc("owner_set_new_pass",{p_new:a,p_setup:sc});
+    if(!j.ok){er.textContent=j.err==="setup"?"Setup code is wrong. · Setup code తప్పు.":j.err==="closed"?"This setup code does not work any more (used, too old, or 5 wrong tries). Ask the admin for a new one. · Admin ని కొత్త code అడగండి.":j.err==="short"?"8 or more, with both letters and numbers.":j.err==="slow"?"Too many tries. Wait 1 hour. · 1 గంట ఆగండి.":"Could not save. Try again.";er.hidden=false}
+    else{$("#newpass").hidden=true;$("#np0").value="";$("#np1").value="";$("#np2").value="";$("#pass").value=a;toast("New passcode saved ✓");await login()}}
   catch(e){er.textContent="No internet. Try again.";er.hidden=false}
   btn.disabled=false;btn.textContent="Save new passcode";
 }
@@ -1259,7 +1261,12 @@ document.addEventListener("click",async e=>{
    <div class="field"><label for="cp1">New passcode · కొత్త పాస్‌కోడ్</label><input id="cp1" type="password" autocomplete="new-password" autocapitalize="characters" spellcheck="false"></div>
    <div class="field"><label for="cp2">New passcode again · మళ్ళీ</label><input id="cp2" type="password" autocomplete="new-password" autocapitalize="characters" spellcheck="false"></div>
    <p class="small" id="cp-err" style="color:var(--st-cancel)" hidden></p>
-   <button class="primary" type="button" id="cp-save">Save new passcode</button>`);$("#cp0").focus();return}
+   <button class="primary" type="button" id="cp-save">Save new passcode</button>${MODE==="praavi"?"":`
+   <hr style="border:0;border-top:1px solid #eee;margin:18px 0 10px"><p class="small">Phone lost, or someone else knows your passcode? Sign out on every phone (this one too). Then change the passcode. <span>ఫోన్ పోయిందా? అన్ని ఫోన్లలో logout చేసి, passcode మార్చండి.</span></p>
+   <button class="ghost" type="button" id="lo-all" style="width:100%;min-height:46px">🚪 Logout on all phones · అన్ని ఫోన్లలో logout</button>`}`);$("#cp0").focus();return}
+  if(b.id==="lo-all"){if(!confirm("Sign out on ALL phones, this one too? · అన్ని ఫోన్లలో logout చేయాలా?"))return;b.disabled=true;
+    try{const j=await rpc("owner_logout_all",{p_pass:api.pass});if(!j||!j.ok)throw j;closeSheet();logout(true);toast("Signed out on all phones ✓ · అన్ని ఫోన్లలో logout అయింది")}
+    catch(e){b.disabled=false;toast("Could not do it. Try again.")}return}
   if(b.id==="cp-save"){const o=$("#cp0").value.trim().toUpperCase(),a=$("#cp1").value.trim().toUpperCase(),c=$("#cp2").value.trim().toUpperCase(),er=$("#cp-err");er.hidden=true;
     const say=t=>{er.textContent=t;er.hidden=false};
     if(!o)return say("Type your current passcode.");if(a.length<8||!/[a-z]/i.test(a)||!/[0-9]/.test(a))return say("New passcode: 8 or more, with both letters and numbers.");if(a.length>30)return say("New passcode: 30 letters or numbers at most.");if(a!==c)return say("The two new passcodes are not the same.");if(a===o)return say("The new passcode is the same as the current one.");

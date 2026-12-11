@@ -21,7 +21,7 @@ const IMG_OK = /^(\/logos\/[A-Za-z0-9._-]+|https:\/\/bukxbchcxbgvujlxvyin\.supab
 // Orders/enquiries carry a Cloudflare Turnstile token; logins get per-IP limits. GATE_ON stays false until shop-gate is deployed.
 const GATE_ON = true;
 const TS_SITEKEY = "0x4AAAAAAGiPeD1My6H261f6"; // public Turnstile site key (the secret key lives only on the server)
-const GATED = { place_order: "order", place_enquiry: "enquiry", track_order: "track", shop_login: "shop_login", admin_login: "admin_login" };
+const GATED = { place_order: "order", place_enquiry: "enquiry", track_order: "track", shop_login: "shop_login", admin_login: "admin_login", admin_mfa: "admin_mfa" };
 const NEEDS_CAPTCHA = { order: 1, enquiry: 1, track: 1 };
 let tsLoading = null, tsWidget = null;
 function tsLoad() {

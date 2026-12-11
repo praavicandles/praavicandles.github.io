@@ -35,12 +35,14 @@
   <div id="luw"><label class="l">Username</label><input class="i" id="luser" autocomplete="username" autocapitalize="off" spellcheck="false"></div>
   <label class="l" id="lplab">Password</label><input class="i" id="lpass" type="password" autocomplete="current-password">
   <div id="l2" hidden><label class="l">Type it again</label><input class="i" id="lpass2" type="password" autocomplete="new-password"><p class="hint">8 or more, with letters and numbers. Keep it secret; it controls every shop.</p></div>
+  <div id="lmfa" hidden><label class="l">6-digit code from your authenticator app</label><input class="i" id="lcode" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="123456" spellcheck="false"><p class="hint">Phone lost? Type one of your backup codes (like ABCDE-FGHJK) instead.</p></div>
   <div class="err" id="lerr"></div><button class="btn" style="width:100%;margin-top:6px" id="lbtn">Sign in</button>
 </form></div>
 <div id="main" hidden>
   <header><div class="wrap"><div class="hd"><div class="t"><b>Shops Admin</b><small>All shops on one system</small></div>
-    <button class="hb" onclick="passDlg()">Password</button><button class="hb" onclick="logout()">Sign out</button></div></div></header>
+    <button class="hb" onclick="secDlg()">Security</button><button class="hb" onclick="passDlg()">Password</button><button class="hb" onclick="logout()">Sign out</button></div></div></header>
   <main class="wrap" style="padding-bottom:40px">
+    <div class="card" id="mfanag" hidden style="border-color:#f0c9c6;background:#fff7f6"><b>Turn on 2-step sign-in</b><p class="hint" style="margin:4px 0 8px">Today your password alone opens every shop. With 2-step sign-in you also type a 6-digit code from an app on your phone (Google Authenticator, Microsoft Authenticator or similar).</p><button class="btn s" onclick="secDlg()">Turn on now</button></div>
     <div class="stats" id="stats"></div>
     <div class="row"><input class="i" id="q" placeholder="Search name, Shop ID or number" oninput="draw()" style="flex:3"><button class="btn" style="flex:0 0 auto" onclick="edit()">+ New shop</button></div>
     <div class="chips" id="chips" style="margin-top:8px"></div>
@@ -50,30 +52,41 @@
 </div>
 <div id="dlgwrap" hidden><div class="scrim" onclick="closeDlg()"></div><div class="dlg" id="dlg"></div></div>
 <script src="/common.js"></script>
+<script src="/qr.js" defer></script>
 <script>
-let TOK = sessionStorage.getItem("adm_tok") || "", SHOPS = [], SETUP = false, FL = "all";
+let TOK = sessionStorage.getItem("adm_tok") || "", SHOPS = [], SETUP = false, FL = "all", TICKET = "", ME = {};
 const PL = { demo: "Free demo", paid: "Paid", due: "Fee due", free: "Free (friend)" };
 function show(id) { $("#login").hidden = id !== "login"; $("#main").hidden = id !== "main"; }
 async function call(fn, a) { const r = await rpc(fn, { p_tok: TOK, ...a }); if (r?.err === "expired") { toast("Please sign in again"); TOK = ""; sessionStorage.removeItem("adm_tok"); start(); } return r; }
 async function start() {
-  if (TOK) { const r = await call("admin_shops", {}); if (r?.ok) { SHOPS = r.data; show("main"); draw(); return; } }
+  if (TOK) { const r = await call("admin_shops", {}); if (r?.ok) { SHOPS = r.data; show("main"); draw(); loadMe(); return; } }
   const s = await rpc("admin_status", {}); SETUP = !!s?.setup; show("login");
   $("#ltitle").textContent = SETUP ? "Create admin passcode" : "Shops Admin"; $("#lsub").textContent = SETUP ? "First time here. Choose the passcode you will use to sign in." : "Sign in to manage all your shops.";
   $("#l2").hidden = !SETUP; $("#lbtn").textContent = SETUP ? "Create passcode" : "Sign in";
   $("#luw").hidden = SETUP; $("#lplab").textContent = SETUP ? "Admin passcode" : "Password";
   if (s && !s.setup && !s.ready) $("#lerr").textContent = "Admin sign-in is not set up. Ask Claude to open setup again.";
 }
+function mfaStep(on) { TICKET = on || ""; $("#lmfa").hidden = !TICKET; $("#luw").hidden = !!TICKET || SETUP; $("#lpass").hidden = $("#lplab").hidden = !!TICKET;
+  $("#lbtn").textContent = TICKET ? "Check code" : SETUP ? "Create passcode" : "Sign in"; $("#lcode").value = ""; if (TICKET) $("#lcode").focus(); }
+async function signedIn(r) { TOK = r.token; sessionStorage.setItem("adm_tok", TOK); $("#lpass").value = $("#lpass2").value = ""; mfaStep(""); await start(); if (r.must_change) passDlg(true); }
 async function go() {
   const p = $("#lpass").value; $("#lerr").textContent = "";
+  if (TICKET) {
+    const r = await rpc("admin_mfa", { p_ticket: TICKET, p_code: $("#lcode").value });
+    if (r?.ok && r.token) return signedIn(r);
+    if (r?.err === "again") { mfaStep(""); return $("#lerr").textContent = "Too many wrong codes or too slow. Type your password again."; }
+    return $("#lerr").textContent = { code: `Wrong code.${r?.left ? ` ${r.left} tries left.` : ""} Check the time on your phone is right.`, slow: `Too many wrong tries. Please wait ${r?.wait || 30} seconds and try again.` }[r?.err] || "Can't connect. Try again.";
+  }
   if (SETUP) { if (p !== $("#lpass2").value) return $("#lerr").textContent = "The two passcodes are not the same."; const r = await rpc("admin_setup", { p_new: p }); if (!r?.ok) return $("#lerr").textContent = r?.err === "short" ? "Use 8 to 40 characters, with letters and numbers." : "Setup is closed."; SETUP = false; }
   const u = $("#luser").value.trim().toLowerCase();
   if (!SETUP && !u) return $("#lerr").textContent = "Type your username.";
   const r = await rpc("admin_login", u ? { p_user: u, p_pass: p } : { p_pass: p });
   if (!r?.ok) return $("#lerr").textContent = { bad: "Wrong username or password.", locked: "Too many wrong tries. Please wait and try later.", slow: `Too many wrong tries. Please wait ${r?.wait || 30} seconds and try again.` }[r?.err] || "Can't connect. Try again.";
-  TOK = r.token; sessionStorage.setItem("adm_tok", TOK); $("#lpass").value = $("#lpass2").value = ""; await start();
-  if (r.must_change) passDlg(true);
+  if (r.mfa && r.ticket) return mfaStep(r.ticket);
+  await signedIn(r);
 }
-function logout() { rpc("admin_logout", { p_tok: TOK }); TOK = ""; sessionStorage.removeItem("adm_tok"); start(); }
+function logout() { rpc("admin_logout", { p_tok: TOK }); TOK = ""; ME = {}; sessionStorage.removeItem("adm_tok"); start(); }
+async function loadMe() { const m = await call("admin_me", {}); if (m?.ok) { ME = m; $("#mfanag").hidden = !!m.mfa_on; } }
 async function reload() { const r = await call("admin_shops", {}); if (r?.ok) { SHOPS = r.data; draw(); } }
 function until(s) {
   if (s.plan === "demo") { const d = daysLeft(s.demo_until); return d == null ? "Demo" : d > 0 ? `Demo ends in ${d} day${d === 1 ? "" : "s"}` : `<b style="color:var(--red)">Demo ended ${fmtDate(s.demo_until)}</b>`; }
@@ -95,9 +108,9 @@ function draw() {
     <div style="min-width:0"><div><span class="code">${esc(s.code)}</span> <span class="pill p-${s.plan}">${PL[s.plan]}${s.fee ? " · " + rs(s.fee) + "/mo" : ""}</span> ${s.active ? "" : `<span class="pill p-off">Paused</span>`}</div>
       <b style="font-size:17px;display:block;margin-top:4px">${esc(s.name)}</b>
       <div class="meta"><span>📱 ${esc(s.whatsapp)}</span>${s.owner_name ? `<span>👤 ${esc(s.owner_name)}</span>` : ""}<span>🏷️ ${esc(s.kind)}</span><span>${until(s)}</span></div>
-      <div class="meta"><span>${s.n_products} of ${s.max_products || 50} items</span><span>${s.n_orders_30} orders · ${rs(s.sales_30)} in 30 days</span>${s.last_order ? `<span>Last order ${fmtTime(s.last_order)}</span>` : ""}${s.has_pass ? "" : `<b style="color:var(--amber)">No passcode yet</b>`}</div>
+      <div class="meta"><span>${s.n_products} of ${s.max_products || 50} items</span><span>${s.n_orders_30} orders · ${rs(s.sales_30)} in 30 days</span>${s.last_order ? `<span>Last order ${fmtTime(s.last_order)}</span>` : ""}<span>🔑 Login ID <b>${esc(s.login_id || s.code)}</b>${s.login_legacy ? " (old Shop ID also works)" : ""}</span>${s.setup_open ? `<span>Setup code open till ${fmtDate(s.setup_until)}</span>` : ""}${s.has_pass ? "" : `<b style="color:var(--amber)">No passcode yet</b>`}</div>
       ${s.notes ? `<div class="mu" style="margin-top:4px">📝 ${esc(s.notes)}</div>` : ""}
-      <div class="acts"><a class="btn o s" href="/${esc(s.slug)}" target="_blank" rel="noopener">Website</a><button class="btn s" onclick="linksDlg(${s.id})">Links</button><button class="btn g s" onclick="edit(${s.id})">Edit</button><button class="btn g s" onclick="pwDlg(${s.id})">${s.has_pass ? "Reset passcode" : "Set passcode"}</button><a class="btn wa s" target="_blank" rel="noopener" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent(linkText(s))}">WhatsApp owner</a></div></div>
+      <div class="acts"><a class="btn o s" href="/${esc(s.slug)}" target="_blank" rel="noopener">Website</a><button class="btn s" onclick="linksDlg(${s.id})">Links</button><button class="btn g s" onclick="edit(${s.id})">Edit</button><button class="btn g s" onclick="setupDlg(${s.id})">${s.has_pass ? "Forgot passcode? Setup code" : "Setup code"}</button><button class="btn g s" onclick="kickShop(${s.id})">Sign out phones</button><a class="btn wa s" target="_blank" rel="noopener" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent(linkText(s))}">WhatsApp owner</a></div></div>
     <label class="swl"><span class="sw"><input type="checkbox" ${s.active ? "checked" : ""} onchange="toggle(${s.id},this.checked,this)"><span></span></span>${s.active ? "Active" : "Paused"}</label></div>`).join("") : `<div class="empty">${SHOPS.length ? "No shop matches." : "No shops yet. Tap “New shop”."}</div>`;
 }
 async function toggle(id, on, el) {
@@ -112,7 +125,7 @@ function planUI() { $("#w_demo").hidden = $("#f_plan").value !== "demo"; const n
 const THEME_LIST = [["classic", "Classic", null, "#ffffff"], ["royal", "Royal", "#7a1128", "#c9a24c"], ["mint", "Mint", "#0f766e", "#f4b860"], ["marigold", "Marigold", "#c2410c", "#facc15"], ["midnight", "Midnight", "#0b0b10", "#d4a84f"], ["lotus", "Lotus", "#be185d", "#f9a8d4"]];
 const OGBG = { classic: null, royal: ["#4b0816", "#7a1128", "#ead39a"], mint: ["#0b4f4a", "#0f766e", "#f4b860"], marigold: ["#7c2d12", "#c2410c", "#facc15"], midnight: ["#0b0b10", "#24242e", "#d4a84f"], lotus: ["#831843", "#be185d", "#f9a8d4"] };
 const APK_URL = "https://github.com/praavicandles/praavicandles.github.io/releases/download/shop-app/manashops-orders.apk";
-let FS = null, JUSTPASS = {};
+let FS = null, JUSTPASS = {}, JUSTSETUP = {};
 function edit(id) {
   const s = SHOPS.find(x => x.id === id) || { name: "", slug: "", whatsapp: "", owner_name: "", kind: "Bangles", plan: SHOPS.filter(x => x.plan === "demo").length < 5 ? "demo" : "paid", fee: 0, demo_until: "", paid_until: "", notes: "", settings: {} };
   const st = s.settings || {};
@@ -181,8 +194,8 @@ async function saveShop(id) {
   const r = await call("admin_save_shop", { p });
   if (!r?.ok) { $("#fsave").disabled = false; $("#fsave").textContent = id ? "Save" : "Create shop"; return $("#ferr").textContent = { name: "Enter the shop name.", slug: "Website link: 3 to 40 small letters, numbers or -.", slug_taken: "That website link is already used.", whatsapp: "Enter a 10-digit WhatsApp number.", upi: "UPI ID looks wrong. Example: 9876543210@ybl", fee: "Fee must be a number.", max_products: "Item limit: a number from 1 to 10000." }[r?.err] || "Not saved. Try again."; }
   let shop = r.shop;
-  if (!id) { // new shop: give it a starting passcode the owner can change later
-    $("#fsave").textContent = "Setting passcode…"; const pw = newPass(); const q = await call("admin_set_shop_pass", { p_id: shop.id, p_new: pw }); if (q?.ok) JUSTPASS[shop.id] = pw;
+  if (!id) { // new shop: a one-time setup code; the owner chooses their own passcode with it (the admin never knows it)
+    $("#fsave").textContent = "Making setup code…"; const q = await call("admin_shop_setup_code", { p_id: shop.id }); if (q?.ok) JUSTSETUP[shop.id] = q;
   }
   if (!shop.settings?.site) { $("#fsave").textContent = "Making own address…"; const d = await addDomain(shop.slug); DOMMSG[shop.id] = d?.ok ? "" : (d?.err || "server");
     if (d?.ok) { const r3 = await call("admin_save_shop", { p: shopP(shop, { s: { site: d.site } }) }); if (r3?.ok) shop = r3.shop; } }
@@ -239,18 +252,19 @@ async function tryName(id) {
   else { DOMMSG[id] = d?.err || "server"; await reload(); }
   linksDlg(id);
 }
+const loginOf = s => s.login_legacy ? s.code : (s.login_id || s.code);
 function linkText(s) {
-  const site = siteOf(s), app = `${location.origin}/app?code=${s.code}`, pw = JUSTPASS[s.id];
-  return `నమస్తే ${s.owner_name || s.name} గారు, మీ షాప్ వెబ్‌సైట్ రెడీ!\n\nమీ వెబ్‌సైట్ (కస్టమర్లకు పంపండి):\n${site}\n\nమీ ఆర్డర్స్ యాప్:\n${app}\n\nAndroid యాప్:\n${APK_URL}\n\nShop ID: ${s.code}${pw ? `\nPasscode: ${pw}\n(ఈ passcode ఎవరికీ చెప్పకండి. యాప్‌లో మార్చుకోవచ్చు.)` : ""}`;
+  const site = siteOf(s), app = `${location.origin}/app?code=${loginOf(s)}`, pw = JUSTPASS[s.id], su = JUSTSETUP[s.id];
+  return `నమస్తే ${s.owner_name || s.name} గారు, మీ షాప్ వెబ్‌సైట్ రెడీ!\n\nమీ వెబ్‌సైట్ (కస్టమర్లకు పంపండి):\n${site}\n\nమీ ఆర్డర్స్ యాప్:\n${app}\n\nAndroid యాప్:\n${APK_URL}\n\nLogin ID: ${loginOf(s)}${su ? `\nSetup code: ${su.setup_code}\n(యాప్ తెరిచి Login ID type చేయండి. "Set new passcode" వస్తుంది. ఈ setup code తో మీ సొంత passcode పెట్టుకోండి. ఈ code ${fmtDate(su.until)} వరకు, ఒక్కసారి మాత్రమే పని చేస్తుంది. ఎవరికీ చెప్పకండి.)` : ""}${pw ? `\nPasscode: ${pw}\n(ఈ passcode ఎవరికీ చెప్పకండి. యాప్‌లో మార్చుకోవచ్చు.)` : ""}`;
 }
 function copy(t, msg) { navigator.clipboard?.writeText(t).then(() => toast(msg || "Copied"), () => toast("Copy failed")); }
 function linksDlg(id) {
   const s = SHOPS.find(x => x.id === id); if (!s) return closeDlg();
-  const site = siteOf(s), app = `${location.origin}/app?code=${s.code}`, pw = JUSTPASS[s.id];
+  const site = siteOf(s), app = `${location.origin}/app?code=${loginOf(s)}`, pw = JUSTPASS[s.id], su = JUSTSETUP[s.id];
   const row = (h, v) => `<div class="lk"><div><small>${h}</small><b>${esc(v)}</b></div><button class="btn g s" data-v="${esc(v)}" onclick="copy(this.dataset.v)">Copy</button></div>`;
   dlg(`<div class="dh"><b>${esc(s.name)} · ${esc(s.code)}</b><button class="x" onclick="closeDlg()">×</button></div>
   ${s.settings?.og ? `<img src="${esc(s.settings.og)}" alt="WhatsApp preview" style="width:100%;border-radius:12px;margin-bottom:10px">` : ""}
-  ${row("Website (for customers)", site)}${s.settings?.site ? "" : `<div class="card" style="padding:10px;margin:8px 0"><b style="font-size:14px">Own address (name-manashops.vercel.app)</b><p class="hint" style="margin:4px 0">${esc(DOMERR[DOMMSG[s.id]] || "Make an address with the shop's own name.")}</p><div class="row" style="gap:6px;align-items:center"><input class="i" id="d_name" value="${esc(s.slug)}" maxlength="40"><span class="mu" style="flex:0 0 auto">-manashops.vercel.app</span><button class="btn s" id="d_btn" onclick="tryName(${s.id})">Try</button></div></div>`}${row("Owner Orders app", app)}${row("Owner Android app", APK_URL)}${row("Shop ID", s.code)}${pw ? row("Starting passcode", pw) : `<p class="hint">Passcode: ${s.has_pass ? "already set. Use “Reset passcode” to make a new one." : "not set yet."}</p>`}
+  ${row("Website (for customers)", site)}${s.settings?.site ? "" : `<div class="card" style="padding:10px;margin:8px 0"><b style="font-size:14px">Own address (name-manashops.vercel.app)</b><p class="hint" style="margin:4px 0">${esc(DOMERR[DOMMSG[s.id]] || "Make an address with the shop's own name.")}</p><div class="row" style="gap:6px;align-items:center"><input class="i" id="d_name" value="${esc(s.slug)}" maxlength="40"><span class="mu" style="flex:0 0 auto">-manashops.vercel.app</span><button class="btn s" id="d_btn" onclick="tryName(${s.id})">Try</button></div></div>`}${row("Owner Orders app", app)}${row("Owner Android app", APK_URL)}${row("Login ID", loginOf(s))}${su ? row(`Setup code (once, till ${fmtDate(su.until)})`, su.setup_code) : ""}${pw ? row("Starting passcode", pw) : su ? "" : `<p class="hint">Passcode: ${s.has_pass ? "already set by the owner. If they forgot it, use “Setup code”." : "not set yet. Use “Setup code”."}</p>`}
   <a class="btn wa" style="width:100%;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/91${esc(s.whatsapp)}?text=${encodeURIComponent(linkText(s))}">WhatsApp లో పంపు</a>
   <button class="btn g" style="width:100%;margin-top:8px" onclick='copy(linkText(SHOPS.find(x=>x.id===${s.id})),"All links copied")'>అన్నీ Copy</button>
   <a class="btn o" style="width:100%;margin-top:8px" href="/${esc(s.slug)}" target="_blank" rel="noopener">Website చూడండి</a>`);
@@ -260,6 +274,45 @@ function pwDlg(id) { const s = SHOPS.find(x => x.id === id); dlg(`<div class="dh
   <label class="l">New passcode (8–30, letters and numbers)</label><input class="i" id="np" autocomplete="off" autocapitalize="characters">
   <div class="err" id="nperr"></div><button class="btn" style="width:100%" onclick="setPw(${id})">Save passcode</button>${s.has_pass ? `<p class="hint">Their phones will be signed out.</p>` : ""}`); }
 async function setPw(id) { const r = await call("admin_set_shop_pass", { p_id: id, p_new: $("#np").value }); if (!r?.ok) return $("#nperr").textContent = r?.err === "short" ? "Use 8 to 30 characters, with letters and numbers." : "Not saved."; JUSTPASS[id] = $("#np").value; toast("Passcode saved"); await reload(); linksDlg(id); }
+function setupDlg(id) { const s = SHOPS.find(x => x.id === id); dlg(`<div class="dh"><b>Setup code for ${esc(s.name)}</b><button class="x" onclick="closeDlg()">×</button></div>
+  <p class="mu">The owner opens <b>${location.host}/app</b>, types Login ID <b>${esc(loginOf(s))}</b>, then this one-time code and a passcode of their own choice. You never see their passcode.</p>
+  <p class="hint">The code works once, for 7 days. 5 wrong tries and it stops; then make a new one. ${s.has_pass ? "Their current passcode keeps working until they set the new one; then all their phones are signed out." : ""}</p>
+  <div class="err" id="suerr"></div><button class="btn" style="width:100%" onclick="mkSetup(${id})">Make setup code</button>
+  <button class="btn g" style="width:100%;margin-top:8px" onclick="pwDlg(${id})">Or type a passcode for them yourself</button>`); }
+async function mkSetup(id) { const r = await call("admin_shop_setup_code", { p_id: id }); if (!r?.ok) return $("#suerr").textContent = "Not made. Try again."; JUSTSETUP[id] = r; delete JUSTPASS[id]; toast("Setup code ready"); await reload(); linksDlg(id); }
+async function kickShop(id) { const s = SHOPS.find(x => x.id === id);
+  if (!confirm(`Sign ${s.name} out on all phones? (Use this if a phone is lost.) The owner signs in again with their passcode.`)) return;
+  const r = await call("admin_shop_logout_all", { p_id: id }); toast(r?.ok ? `Signed out: ${r.sessions} login(s), ${r.devices} phone lock(s)` : "Not done. Try again."); }
+async function secDlg() { const m = await call("admin_me", {}); if (!m?.ok) return; ME = m; $("#mfanag").hidden = !!m.mfa_on;
+  dlg(`<div class="dh"><b>Security</b><button class="x" onclick="closeDlg()">×</button></div>
+  <div class="card" style="margin-top:0"><b>2-step sign-in: ${m.mfa_on ? "ON ✅" : "OFF"}</b>
+  ${m.mfa_on ? `<p class="hint">Backup codes left: ${m.backup_left}. Keep them on paper, away from your phone.</p>
+    <label class="l">Password</label><input class="i" type="password" id="mo_p" autocomplete="current-password"><label class="l">Code from the app (or a backup code)</label><input class="i" id="mo_c" autocomplete="one-time-code">
+    <div class="err" id="moerr"></div><button class="btn r" style="width:100%" onclick="mfaOff()">Turn off 2-step sign-in</button>`
+  : `<p class="hint">After your password you will also type a 6-digit code from an app on your phone. Install Google Authenticator (or Microsoft Authenticator) first.</p>
+    <label class="l">Your password</label><input class="i" type="password" id="mb_p" autocomplete="current-password">
+    <div class="err" id="mberr"></div><button class="btn" style="width:100%" onclick="mfaBegin()">Start</button>`}</div>
+  <div class="card"><b>Sign out everywhere</b><p class="hint">Ends every admin sign-in, on every phone and computer, this one too.</p><button class="btn r" style="width:100%" onclick="outAll()">Sign out everywhere</button></div>`); }
+async function mfaBegin() { const r = await call("admin_mfa_begin", { p_pass: $("#mb_p").value });
+  if (!r?.ok) return $("#mberr").textContent = { bad: "Password is wrong.", slow: `Too many wrong tries. Wait ${r?.wait || 30} seconds.`, already: "Already on." }[r?.err] || "Not started. Try again.";
+  let q = ""; try { const g = qrcode(0, "M"); g.addData(r.uri); g.make(); q = g.createDataURL(5, 8); } catch (e) {}
+  dlg(`<div class="dh"><b>Turn on 2-step sign-in</b><button class="x" onclick="closeDlg()">×</button></div>
+  <p class="mu">1. In the authenticator app tap <b>+</b> and scan this QR code.</p>${q ? `<img src="${q}" alt="QR code for the authenticator app" style="display:block;margin:6px auto;width:220px;height:220px">` : ""}
+  <p class="hint">Can't scan? Choose "Enter a setup key" and type: <b style="word-break:break-all">${esc(r.secret.replace(/(.{4})/g, "$1 ").trim())}</b> (time based)</p>
+  <p class="mu">2. Type the 6-digit code the app shows now.</p><input class="i" id="me_c" inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="123456">
+  <div class="err" id="meerr"></div><button class="btn" style="width:100%" onclick="mfaEnable()">Turn on</button>`); }
+async function mfaEnable() { const r = await call("admin_mfa_enable", { p_code: $("#me_c").value });
+  if (!r?.ok) return $("#meerr").textContent = { code: "Wrong code. Check the phone's time is set to automatic, then type the new code.", slow: "Too many tries. Wait 15 minutes.", start: "Start again from Security." }[r?.err] || "Not turned on. Try again.";
+  ME.mfa_on = true; $("#mfanag").hidden = true; const t = r.backup_codes.join("\n");
+  dlg(`<div class="dh"><b>2-step sign-in is ON ✅</b><button class="x" onclick="closeDlg()">×</button></div>
+  <p class="mu"><b>Backup codes.</b> If your phone is lost, each of these opens admin once. Write them on paper or save them somewhere safe now. They are shown only this one time.</p>
+  <pre style="font-size:17px;line-height:1.7;background:#f6f4f5;border-radius:12px;padding:12px;text-align:center">${esc(t)}</pre>
+  <button class="btn g" style="width:100%" data-v="${esc(t)}" onclick="copy(this.dataset.v,'Backup codes copied')">Copy backup codes</button>
+  <p class="hint">Other admin sign-ins were signed out.</p><button class="btn" style="width:100%;margin-top:8px" onclick="closeDlg()">I saved them</button>`); }
+async function mfaOff() { const r = await call("admin_mfa_off", { p_pass: $("#mo_p").value, p_code: $("#mo_c").value });
+  if (!r?.ok) return $("#moerr").textContent = { bad: "Password is wrong.", code: "Code is wrong.", slow: `Too many wrong tries. Wait ${r?.wait || 30} seconds.` }[r?.err] || "Not changed.";
+  closeDlg(); toast("2-step sign-in is off"); loadMe(); }
+async function outAll() { if (!confirm("Sign out every admin sign-in, this one too?")) return; await call("admin_logout_all", {}); TOK = ""; ME = {}; sessionStorage.removeItem("adm_tok"); closeDlg(); toast("Signed out everywhere"); start(); }
 function passDlg(first) { dlg(`<div class="dh"><b>Change your password</b><button class="x" onclick="closeDlg()">×</button></div>
   ${first ? `<p class="hint">You signed in with the old shared passcode. Please choose your own password now. From now on capital and small letters count.</p>` : ""}
   <label class="l">Current password</label><input class="i" type="password" id="ap_old" autocomplete="current-password"><label class="l">New password (8–40, letters and numbers; capital and small letters count)</label><input class="i" type="password" id="ap_new" autocomplete="new-password" autocapitalize="off">
