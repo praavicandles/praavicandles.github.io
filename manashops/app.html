@@ -668,7 +668,7 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
     <div class="dx-grid">
       <section class="dx-card dx-chart" id="d-chart" aria-label="Sales, last 14 days"></section>
       <section class="dx-card" id="d-track" aria-label="Latest orders"></section>
-      <section class="dx-card" id="d-top" aria-label="Top candles this month"></section>
+      <section class="dx-card" id="d-top" aria-label="Top items this month"></section>
       <section class="dx-card" id="d-vis" aria-label="Website visitors"></section>
     </div>
     <div class="cols">
@@ -748,10 +748,11 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
 <main id="view-stock" class="gut" hidden><div class="wrap ax">
   <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M3.5 7.5 12 3.5l8.5 4-8.5 4z'/><path d='M3.5 7.5v9l8.5 4 8.5-4v-9M12 11.5v9'/></svg></span><h1>Stock<small>స్టాక్ · each order lowers it, at 0 the website shows Out of stock</small></h1></div>
   <div class="stats" id="st-k"></div>
+  <p class="note-box" id="st-hint" hidden></p>
   <div class="seg" id="st-f" role="group" aria-label="Filter"></div>
-  <div class="ws-bar"><input type="search" id="st-q" placeholder="Search candle" aria-label="Search candles"></div>
+  <div class="ws-bar"><input type="search" id="st-q" placeholder="Search item" aria-label="Search items"></div>
   <div class="alist" id="st-list"></div>
-  <p class="note-box">Tap + / − to change. Type a number to set it. A cancelled order puts its candles back. · ఆర్డర్ వస్తే స్టాక్ తగ్గుతుంది, cancel చేస్తే మళ్ళీ పెరుగుతుంది.</p>
+  <p class="note-box">Tap + / − to change. Type a number to set it. A cancelled order puts its <span id="st-word">items</span> back. · ఆర్డర్ వస్తే స్టాక్ తగ్గుతుంది, cancel చేస్తే మళ్ళీ పెరుగుతుంది.</p>
 </div></main>
 <div class="savebar" id="w-savebar" hidden><div class="in"><b id="w-dirty">0 changes not saved</b><button class="ghost" type="button" id="w-discard">Discard</button><button class="primary" type="button" id="w-save">Save changes</button></div></div>
 
@@ -820,6 +821,10 @@ function brand(){
   [["b-logo",SHOP.logoSm],["b-logo2",SHOP.logo]].forEach(([id,u])=>{const im=document.getElementById(id);if(!im)return;if(u){im.src=u;im.alt=n;im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}});
   document.querySelectorAll(".b-site").forEach(e=>e.textContent=siteUrl().replace(/^https:\/\//,""));
   const f=document.getElementById("scode-f");if(f)f.hidden=MODE==="praavi";
+  // "candle" words only for a candle shop (Praavi); other shops see "item"
+  const cw=isCandleShop(),sq=document.getElementById("st-q"),sw=document.getElementById("st-word"),dt=document.getElementById("d-top");
+  if(sq){sq.placeholder=cw?"Search candle":"Search item";sq.setAttribute("aria-label",cw?"Search candles":"Search items")}
+  if(sw)sw.textContent=cw?"candles":"items";if(dt)dt.setAttribute("aria-label",(cw?"Top candles":"Top items")+" this month");
   // Shop's phone app opens /app?code=SHOP-002: fill the Shop ID for the owner.
   const sc=document.getElementById("scode"),qc=new URLSearchParams(location.search).get("code");if(MODE!=="praavi"&&sc&&!sc.value&&qc)sc.value=qc.toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,40);
   // Bills: a shop prints its own name and number (no GSTIN stored for shops yet, so a plain Bill without GST lines).
@@ -1208,7 +1213,7 @@ function parseWA(text){
   return{items,code:g(/(?:Order|Request)(?:\s*ID)?\s*[:*]*\s*((?:PC|ORD)-[0-9A-Z]+)/i).toUpperCase(),name:g(/Name:\s*(.+)/i),phone:g(/Phone:[*\s]*([+\d\s-]+)/i).replace(/\D/g,"").slice(-10),addr:g(/Address:\s*(.+)/i),note:g(/Note:\s*(.+)/i)};
 }
 // Candle wording only for a candle shop (Praavi). Every other shop sees "items".
-const isCandleShop=()=>MODE==="praavi"||/candle/i.test((SHOP.slug||"")+" "+(SHOP.name||""));
+function isCandleShop(){return MODE==="praavi"||/candle/i.test((SHOP.slug||"")+" "+(SHOP.name||""))}
 // Sample message for "ఉదాహరణ message": made from THIS shop's own catalog and name, in the same shape as the
 // message the shop website sends (never another shop's products).
 function pasteExample(){
@@ -1452,7 +1457,7 @@ $("#w-file-pics").addEventListener("change",async e=>{
 });
 
 /* ---- Bulk add: photos + one list (typed, pasted from Google Sheets, or a CSV sheet) ---- */
-const LIST_EXAMPLE="Santa candle, 150\nChristmas tree candle, 120, Red & gold, 6 hrs burn\nSnowman jar candle | 199";
+const listExample=()=>isCandleShop()?"Santa candle, 150\nChristmas tree candle, 120, Red & gold, 6 hrs burn\nSnowman jar candle | 199":"Silk thread bangles, 450\nKundan bangle set, 799, Red & gold, Size 2.4\nGift box | 199";
 function bulkCat(){return W.bulkCat||catNames()[0]||""}
 function natCmp(a,b){return String(a).localeCompare(String(b),undefined,{numeric:true,sensitivity:"base"})}
 function money(s){const n=parseFloat(String(s||"").replace(/[^\d.]/g,""));return isFinite(n)?String(Math.round(n)):""}
@@ -1511,14 +1516,14 @@ function bulkHTML(){
   return `<div class="sheet-head"><h2>Add new products</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
    <div class="field"><label for="b-cat">Category for these products <span class="te">· ఏ folder లో పెట్టాలి</span></label>
      <select id="b-cat">${catOpts(bulkCat(),extra+newOpt)}</select></div>
-   <div class="field" id="b-newwrap" hidden><label for="b-new">New category name</label><div class="ws-bar"><input id="b-new" maxlength="40" placeholder="e.g. Christmas Candles" style="flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><button class="ghost" type="button" id="b-newok">Use</button></div></div>
+   <div class="field" id="b-newwrap" hidden><label for="b-new">New category name</label><div class="ws-bar"><input id="b-new" maxlength="40" placeholder="e.g. ${isCandleShop()?"Christmas Candles":"Festival Collection"}" style="flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)"><button class="ghost" type="button" id="b-newok">Use</button></div></div>
 
    <div class="step"><b><i>1</i> Photos</b><span class="te">ఫోటోలు అన్నీ ఒకేసారి ఎంచుకోండి</span>
      <button class="primary" type="button" id="b-pick">📷 Choose photos${ph?` (${ph} chosen)`:""}</button>
      ${ph?`<div class="thumbs">${W.bulk.map((r,i)=>r.preview?`<span><img src="${esc(r.preview)}" alt=""><i>${i+1}</i></span>`:"").join("")}</div><p class="hint">Numbers show the order. Line 1 of your list goes to photo 1, line 2 to photo 2…</p>`:""}</div>
 
    <div class="step"><b><i>2</i> Names & prices</b><span class="te">ఒక్కో లైన్‌లో ఒక product: పేరు, ధర</span>
-     <textarea id="b-list" rows="6" placeholder="${esc(LIST_EXAMPLE)}">${esc(W.bulkList||"")}</textarea>
+     <textarea id="b-list" rows="6" placeholder="${esc(listExample())}">${esc(W.bulkList||"")}</textarea>
      <p class="hint">One line per photo, in the same order: <b>Name, Price</b> (description after the price is optional). You can also copy rows from Google Sheets and paste here.</p>
      <div class="ws-bar"><button class="primary" type="button" id="b-fill">Fill the list ↓</button><button class="ghost" type="button" id="b-csv">Upload sheet (CSV)</button><a class="ghost" href="../products-template.csv" target="_blank" rel="noopener">Get sheet template</a></div></div>
 
@@ -1589,7 +1594,7 @@ function wCats(){
   if(!W.loaded){box.innerHTML=`<div class="empty">${W.err?esc(W.err):"Loading…"}</div>`;return}
   const cnt=n=>W.products.filter(p=>p.cat===n).length;
   box.innerHTML=`<div style="display:grid;gap:12px">
-   <div class="card2"><h2>New category</h2><p class="hint">Like a folder on the website, e.g. Christmas Candles. <span class="te">వెబ్‌సైట్‌లో కొత్త folder.</span></p>
+   <div class="card2"><h2>New category</h2><p class="hint">Like a folder on the website, e.g. ${isCandleShop()?"Christmas Candles":"Festival Collection"}. <span class="te">వెబ్‌సైట్‌లో కొత్త folder.</span></p>
      <div class="crow" style="box-shadow:none;padding:0"><span class="ic"><input id="c-icon" value="🎄" maxlength="8" aria-label="Icon"></span><input id="c-name" maxlength="40" placeholder="Category name" aria-label="Category name"><div class="acts"><button type="button" id="c-add" style="background:var(--accent);color:var(--accent-ink);border-color:var(--accent)">Add</button></div></div></div>
    ${W.cats.map((c,i)=>`<div class="crow" data-cname="${esc(c.name)}"><span class="ic"><input data-cf="icon" value="${esc(c.icon)}" maxlength="8" aria-label="Icon"></span>
      <div style="display:grid;gap:2px;min-width:0"><input data-cf="name" value="${esc(c.name)}" maxlength="40" aria-label="Name"><span class="n">${cnt(c.name)} products</span></div>
@@ -1619,7 +1624,7 @@ function cpForm(c){c=c||{kind:"pct",active:true};const k=c.kind||"pct";
    <div class="field"><label for="cu-note">Note for you <span class="te">(optional, customers don't see it)</span></label><input id="cu-note" maxlength="80" value="${esc(c.note||"")}" placeholder="e.g. Instagram Christmas post"></div>
    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="tog" type="button" id="cu-act" aria-pressed="${c.active!==false}"><i></i>${c.active!==false?"On":"Off"}</button><button class="tog" type="button" id="cu-bar" aria-pressed="${c.show_bar!==false}" title="Show this coupon in the big bar at the top of the website"><i></i>${c.show_bar!==false?"On website bar":"Not on website bar"}</button><span style="flex:1"></span>
     ${CP.edit?'<button class="act link" type="button" id="cu-cancel">Cancel</button>':""}<button class="primary" type="button" id="cu-save">${c.code?"Save coupon":"Add coupon"}</button></div>
-   <p class="hint">"On website bar" shows this coupon in a big bar at the top of the website while it is live. Discount comes off the candles total (not delivery). The website checks the code; customers cannot change the amount.</p></div>`}
+   <p class="hint">"On website bar" shows this coupon in a big bar at the top of the website while it is live. Discount comes off the ${isCandleShop()?"candles":"items"} total (not delivery). The website checks the code; customers cannot change the amount.</p></div>`}
 function wCoupons(){const box=$("#w-coupons");
   if(CP.list===null){box.innerHTML=`<div class="empty">Loading…</div>`;cpLoad();return}
   const ed=CP.edit?CP.list.find(c=>c.code===CP.edit):null;
@@ -1933,7 +1938,7 @@ function rInv(){
   const f=document.activeElement;if(f&&f.closest&&f.closest("#inv-set"))return;
   const inc=A.setIncl===null?A.cfg.gst_incl!==false:A.setIncl;
   $("#inv-set").innerHTML=`<div class="card2"><h2>Invoice settings · సెట్టింగ్స్</h2>
-   <div class="switch"><div><b>Prices include GST · ధరల్లో GST కలిసి ఉంది</b><span>${inc?"₹100 candle → bill ₹100 (₹95.24 + ₹4.76 GST)":"₹100 candle → bill ₹105 (₹100 + ₹5 GST)"}</span></div><button type="button" class="tog" id="set-incl" aria-pressed="${inc}"><i></i>${inc?"Yes":"No"}</button></div>
+   <div class="switch"><div><b>Prices include GST · ధరల్లో GST కలిసి ఉంది</b><span>${inc?`₹100 ${isCandleShop()?"candle":"item"} → bill ₹100 (₹95.24 + ₹4.76 GST)`:`₹100 ${isCandleShop()?"candle":"item"} → bill ₹105 (₹100 + ₹5 GST)`}</span></div><button type="button" class="tog" id="set-incl" aria-pressed="${inc}"><i></i>${inc?"Yes":"No"}</button></div>
    <div class="field"><label for="set-addr">Business address on invoice</label><textarea id="set-addr" maxlength="200">${esc(A.cfg.addr||"")}</textarea></div>
    <div class="field"><label for="set-hsn">HSN code</label><input id="set-hsn" inputmode="numeric" maxlength="8" value="${esc(A.cfg.hsn||"3406")}"></div>
    <p class="hint">Changes apply to new invoices only. Old invoices stay as they were made.</p>
@@ -1968,6 +1973,7 @@ function rStock(force){
   if(!W.loaded){$("#st-k").innerHTML="";$("#st-list").innerHTML=`<div class="empty">${esc(W.err||"Loading… · లోడ్ అవుతోంది")}</div>`;return}
   const P=W.products,cnt=P.filter(p=>p.qty!=null);
   $("#st-k").innerHTML=stat(cnt.reduce((a,p)=>a+p.qty,0),"Pieces in stock · మొత్తం")+stat(cnt.length+" / "+P.length,isCandleShop()?"Candles counted":"Items counted")+stat(P.filter(p=>p.qty>0&&p.qty<=LOW).length,"Low (3 or less)")+stat(P.filter(p=>p.qty===0||(p.qty==null&&p.stock===false)).length,"Out of stock","hl");
+  const hn=$("#st-hint");if(hn){hn.hidden=!!cnt.length||!P.length;hn.textContent=`ఇంకా ఒక్క ${isCandleShop()?"candle":"item"} కూడా count చేయలేదు, అందుకే అన్నీ 0 చూపిస్తున్నాయి. ప్రతి ${isCandleShop()?"candle":"item"} పక్కన "Count it" నొక్కి, ఎన్ని ఉన్నాయో type చేయండి.`}
   const q=A.sq.trim().toLowerCase();
   const L=P.filter(p=>(A.sf==="all"||(A.sf==="low"&&p.qty>0&&p.qty<=LOW)||(A.sf==="out"&&(p.qty===0||(p.qty==null&&p.stock===false)))||(A.sf==="none"&&p.qty==null))&&(!q||(p.name+" "+p.cat).toLowerCase().includes(q)))
     .sort((a,b)=>(a.qty==null?1e9:a.qty)-(b.qty==null?1e9:b.qty)||a.id-b.id);
