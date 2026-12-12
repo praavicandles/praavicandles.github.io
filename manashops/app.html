@@ -1155,7 +1155,7 @@ async function enqStatus(b,v){const[code,st]=v.split("|");b.disabled=true;
   try{const j=await rpc("owner_set_enquiry",{p_pass:api.pass,p_code:code,p_status:st});if(!j.ok){toast(ERR[j.err]||"Could not save.");b.disabled=false;return}
     await loadEnq();renderCurrent();toast(code+": "+(ENQ_ST[st]||[st])[0])}catch(x){toast("No internet. Try again.");b.disabled=false}}
 async function enqConvert(b,code){const pr=parseInt(($("#eqp-"+code)||{}).value,10),q=parseInt(($("#eqq-"+code)||{}).value,10)||0;
-  if(!(pr>=0)||String(($("#eqp-"+code)||{}).value||"").trim()===""){toast("ఒక్క candle ధర type చేయండి.");$("#eqp-"+code)?.focus();return}
+  if(!(pr>=0)||String(($("#eqp-"+code)||{}).value||"").trim()===""){toast(isCandleShop()?"ఒక్క candle ధర type చేయండి.":"ఒక్క item ధర type చేయండి.");$("#eqp-"+code)?.focus();return}
   if(!b.dataset.armed){b.dataset.armed="1";b.textContent=`${q} × ₹${pr} = ₹${q*pr}. మళ్ళీ నొక్కండి`;setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Convert to order"}},5000);return}
   b.disabled=true;
   try{const j=await rpc("owner_convert_enquiry",{p_pass:api.pass,p_code:code,p_price:pr,p_qty:q});if(!j.ok){toast(ERR[j.err]||(j.err==="price"?"ధర సరిగా లేదు.":"Could not convert."));b.disabled=false;return}
@@ -1195,21 +1195,33 @@ async function togglePaid(b,code){const o=findOrder(code);if(!o)return;const on=
 /* WhatsApp paste */
 function parseWA(text){
   const items=[];let m;
-  const re=/^\s*\d+[.)]\s*(.+?)\s*[×xX*]\s*(\d+)(?:\s*=\s*₹?\s*([\d,]+))?/gm;
+  const re=/^\s*(?:\d+[.)]|[•·-])\s*(.+?)\s*[×xX*]\s*(\d+)(?:\s*=\s*₹?\s*([\d,]+))?/gm;
   while((m=re.exec(text))){
     const raw=m[1].trim(),qty=+m[2];
     const p=PRODUCTS.find(p=>p.name.toLowerCase()===raw.toLowerCase())||PRODUCTS.find(p=>raw.toLowerCase().includes(p.name.toLowerCase())||p.name.toLowerCase().includes(raw.toLowerCase()));
     const price=p?p.price:(m[3]?Math.round(+m[3].replace(/,/g,"")/qty):0);
-    items.push({id:p?p.id:null,name:p?p.name:raw,price,qty});
+    // keep the size/colour the customer chose, e.g. "Kundan bangles (Size 2.4, Red)"
+    const nm=p&&raw.toLowerCase().startsWith(p.name.toLowerCase())?p.name+raw.slice(p.name.length):p?p.name:raw;
+    items.push({id:p?p.id:null,name:nm,price,qty});
   }
   const g=r=>{const x=text.match(r);return x?x[1].replace(/^[*\s]+|[*\s]+$/g,""):""};
-  return{items,code:g(/(?:Order|Request)(?:\s*ID)?\s*[:*]*\s*(PC-[0-9A-Z]+)/i).toUpperCase(),name:g(/Name:\s*(.+)/i),phone:g(/Phone:[*\s]*([+\d\s-]+)/i).replace(/\D/g,"").slice(-10),addr:g(/Address:\s*(.+)/i),note:g(/Note:\s*(.+)/i)};
+  return{items,code:g(/(?:Order|Request)(?:\s*ID)?\s*[:*]*\s*((?:PC|ORD)-[0-9A-Z]+)/i).toUpperCase(),name:g(/Name:\s*(.+)/i),phone:g(/Phone:[*\s]*([+\d\s-]+)/i).replace(/\D/g,"").slice(-10),addr:g(/Address:\s*(.+)/i),note:g(/Note:\s*(.+)/i)};
 }
-const PASTE_EXAMPLE=`Hello ${SHOP.name}! Order PC-000123\n\n1. Pink Lotus Candle × 2 = ₹200\n2. Round Diya Candle Set × 1 = ₹200\n\nTotal: ₹400\n\nName: Swathi\nPhone: 98480 12345\nAddress: Guntur`;
+// Candle wording only for a candle shop (Praavi). Every other shop sees "items".
+const isCandleShop=()=>MODE==="praavi"||/candle/i.test((SHOP.slug||"")+" "+(SHOP.name||""));
+// Sample message for "ఉదాహరణ message": made from THIS shop's own catalog and name, in the same shape as the
+// message the shop website sends (never another shop's products).
+function pasteExample(){
+  const L=PRODUCTS.filter(p=>p&&p.name&&+p.price>0).slice(0,2),q=[2,1];
+  const it=L.length?L:[{name:"Item 1",price:100},{name:"Item 2",price:200}];
+  const lines=it.map((p,i)=>`• ${p.name} × ${q[i]} = ${rs(p.price*q[i])}`).join("\n"),t=it.reduce((a,p,i)=>a+p.price*q[i],0);
+  return `Hello ${SHOP.name||"Shop"}, I placed an order.\nOrder ID: ${MODE==="praavi"?"PC":"ORD"}-000123\n\n${lines}\n\nTotal: ${rs(t)}\nName: Swathi\nPhone: 98480 12345\nAddress: Guntur`;
+}
+let pasteSample="";
 function openPaste(){
   openSheet("paste",`<div class="sheet-head"><h2>WhatsApp order జోడించు</h2><button class="x" type="button" data-close aria-label="మూసివేయి">×</button></div>
    <p class="small">కస్టమర్ పంపిన WhatsApp order message ని long-press చేసి Copy చేయండి, ఇక్కడ Paste చేయండి.</p>
-   <div class="field"><label for="p-text">Order message</label><textarea id="p-text" style="min-height:150px" placeholder="${esc(PASTE_EXAMPLE)}"></textarea></div>
+   <div class="field"><label for="p-text">Order message</label><textarea id="p-text" style="min-height:150px" placeholder="${esc(pasteExample())}"></textarea></div>
    <button class="ghost" type="button" id="p-example">ఉదాహరణ message పెట్టి చూడు</button>
    <div class="preview" id="p-prev"><span class="small">Paste చేయగానే ఇక్కడ items కనిపిస్తాయి.</span></div>
    <button class="primary" type="button" id="p-save" disabled>Order గా save చేయి</button>`);
@@ -1217,11 +1229,12 @@ function openPaste(){
 function previewPaste(){
   const r=parseWA($("#p-text").value);const t=r.items.reduce((a,i)=>a+i.price*i.qty,0);
   $("#p-prev").innerHTML=r.items.length?`<b>${esc(r.name||"పేరు లేదు")}</b>${r.phone?` · ${esc(r.phone)}`:""}${r.items.map(i=>`<span>${esc(i.name)} × ${i.qty}${i.id?"":" <span class='pill p-new'>catalog లో లేదు</span>"}</span>`).join("")}<b>మొత్తం ${rs(t)}</b>`
-    :`<span class="small">Items దొరకలేదు. "1. Candle పేరు × 2" లాంటి lines ఉండాలి.</span>`;
+    :`<span class="small">Items దొరకలేదు. "1. ${isCandleShop()?"Candle":"Item"} పేరు × 2" లాంటి lines ఉండాలి.</span>`;
   $("#p-save").disabled=!r.items.length;return r;
 }
 async function savePaste(){
   const r=previewPaste();if(!r.items.length)return;
+  if(pasteSample&&$("#p-text").value.trim()===pasteSample.trim()){toast("ఇది ఉదాహరణ మాత్రమే. కస్టమర్ message paste చేయండి.");$("#p-save").disabled=false;return}
   if(r.code&&store.orders.some(o=>o.code===r.code)){toast(`${r.code} ఇప్పటికే ఉంది.`);return}
   const o={code:r.code||newCode(),name:r.name||"WhatsApp కస్టమర్",phone:r.phone,addr:r.addr,note:r.note,items:r.items,total:r.items.reduce((a,i)=>a+i.price*i.qty,0),status:"new",source:"whatsapp",createdAt:Date.now()};
   try{await saveOrder(o)}catch(e){$("#p-save").disabled=false;return}
@@ -1233,7 +1246,7 @@ document.addEventListener("click",async e=>{
   const b=e.target.closest("button");if(!b)return;const d=b.dataset;
   if(d.close!==undefined){closeSheet();return}
   if(b.id==="open-paste"){openPaste();return}
-  if(b.id==="p-example"){$("#p-text").value=PASTE_EXAMPLE;previewPaste();return}
+  if(b.id==="p-example"){pasteSample=pasteExample();$("#p-text").value=pasteSample;previewPaste();return}
   if(b.id==="p-save"){b.disabled=true;await savePaste();return}
   if(b.id==="sb-refresh"){await load();toast("Refresh అయింది");return}
   if(b.id==="sb-retry"){await load();return}
@@ -1242,7 +1255,7 @@ document.addEventListener("click",async e=>{
     openSheet("del",`<div class="sheet-head"><h2>Delete order ${esc(o.code)}?</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
      <p class="small">${esc(o.name||"Customer")} · ${rs(o.total)}</p>
      <p>${o.inv_no?`This order has GST invoice <b>${esc(o.inv_no)}</b>, so it is not erased. It will be marked <b>Cancelled</b> and left out of sales. · ఇన్వాయిస్ ఉంది కాబట్టి Cancelled గా ఉంటుంది.`:"The order will be removed from all lists and totals. · ఈ ఆర్డర్ అన్ని లిస్టుల నుంచి తీసేస్తాం."}</p>
-     ${o.status!=="cancelled"?`<p class="small">Its candles go back into stock.${o.status==="delivered"?" If they did not come back, fix the count in Stock.":""}</p>`:""}
+     ${o.status!=="cancelled"?`<p class="small">Its ${isCandleShop()?"candles":"items"} go back into stock.${o.status==="delivered"?" If they did not come back, fix the count in Stock.":""}</p>`:""}
      ${p>0?`<div class="field"><label for="del-ref">Money given back to the customer (₹) · తిరిగి ఇచ్చిన డబ్బు</label><input id="del-ref" type="number" inputmode="numeric" min="0" max="${p}" value="${p}"></div><p class="small">They paid ${rs(p)}. Type 0 if you kept the money.</p>`:""}
      <p class="small" id="del-err" style="color:var(--st-cancel)" hidden></p>
      <button class="primary" type="button" data-delgo="${esc(o._id||o.code)}" style="background:var(--st-cancel)">${o.inv_no?"Cancel order":"Delete order"}</button>`);return}
@@ -1839,7 +1852,7 @@ function rAll(){
     &&(!q||((o.name||"")+" "+(o.phone||"")+" "+o.code+" "+(o.inv_no||"")).toLowerCase().includes(q)));
   const live=L.filter(o=>o.status!=="cancelled");
   const pcs=live.reduce((a,o)=>a+(o.items||[]).reduce((s,i)=>s+(+i.qty||0),0),0);
-  $("#all-k").innerHTML=stat(L.length,"Orders · ఆర్డర్లు")+stat(pcs,"Candles · క్యాండిల్స్")+stat(rs(live.reduce((a,o)=>a+dueOf(o),0)),"Sales · అమ్మకం")
+  $("#all-k").innerHTML=stat(L.length,"Orders · ఆర్డర్లు")+stat(pcs,isCandleShop()?"Candles · క్యాండిల్స్":"Items · ఐటమ్స్")+stat(rs(live.reduce((a,o)=>a+dueOf(o),0)),"Sales · అమ్మకం")
     +stat(rs(live.reduce((a,o)=>a+paidOf(o),0)),"Received · వచ్చింది")+stat(rs(live.reduce((a,o)=>a+balOf(o),0)),"Balance · రావాలి","hl");
   $("#all-list").innerHTML=L.length?L.map(arow).join(""):`<div class="empty">No orders here. · ఈ ఫిల్టర్‌లో ఆర్డర్లు లేవు.</div>`;
 }
@@ -1954,7 +1967,7 @@ function rStock(force){
   $("#st-f").innerHTML=SF.map(([k,l])=>`<button type="button" data-sf="${k}" aria-pressed="${k===A.sf}">${l}</button>`).join("");
   if(!W.loaded){$("#st-k").innerHTML="";$("#st-list").innerHTML=`<div class="empty">${esc(W.err||"Loading… · లోడ్ అవుతోంది")}</div>`;return}
   const P=W.products,cnt=P.filter(p=>p.qty!=null);
-  $("#st-k").innerHTML=stat(cnt.reduce((a,p)=>a+p.qty,0),"Pieces in stock · మొత్తం")+stat(cnt.length+" / "+P.length,"Candles counted")+stat(P.filter(p=>p.qty>0&&p.qty<=LOW).length,"Low (3 or less)")+stat(P.filter(p=>p.qty===0||(p.qty==null&&p.stock===false)).length,"Out of stock","hl");
+  $("#st-k").innerHTML=stat(cnt.reduce((a,p)=>a+p.qty,0),"Pieces in stock · మొత్తం")+stat(cnt.length+" / "+P.length,isCandleShop()?"Candles counted":"Items counted")+stat(P.filter(p=>p.qty>0&&p.qty<=LOW).length,"Low (3 or less)")+stat(P.filter(p=>p.qty===0||(p.qty==null&&p.stock===false)).length,"Out of stock","hl");
   const q=A.sq.trim().toLowerCase();
   const L=P.filter(p=>(A.sf==="all"||(A.sf==="low"&&p.qty>0&&p.qty<=LOW)||(A.sf==="out"&&(p.qty===0||(p.qty==null&&p.stock===false)))||(A.sf==="none"&&p.qty==null))&&(!q||(p.name+" "+p.cat).toLowerCase().includes(q)))
     .sort((a,b)=>(a.qty==null?1e9:a.qty)-(b.qty==null?1e9:b.qty)||a.id-b.id);
@@ -2047,8 +2060,8 @@ const cuTier=g=>g.fuDue?"t-fu":g.top?"t-top":g.rep?"t-rep":g.isNew?"t-new":"";
 // WhatsApp messages (Telugu, Praavi's own words). They only open the chat; Dinesh presses send himself.
 function cuMsgs(g){const n=g.name.split(/\s+/)[0]||g.name;const M=[
   ["hi","Say hi",`నమస్తే ${n} గారు, ${SHOP.name} నుంచి మాట్లాడుతున్నాను. 🙏`],
-  ["thanks","Thank you",`నమస్తే ${n} గారు! ${SHOP.name} నుంచి మీరు ${g.rep?"మళ్ళీ ":""}కొన్నందుకు ధన్యవాదాలు 🙏 Candles ఎలా ఉన్నాయో ఒక్క మాట చెప్పండి, మాకు చాలా ఉపయోగం.`],
-  ["new","New designs",`నమస్తే ${n} గారు! ${SHOP.name} లో కొత్త designs వచ్చాయి 🕯️ ఇక్కడ చూడండి: ${siteUrl()}`]];
+  ["thanks","Thank you",`నమస్తే ${n} గారు! ${SHOP.name} నుంచి మీరు ${g.rep?"మళ్ళీ ":""}కొన్నందుకు ధన్యవాదాలు 🙏 ${isCandleShop()?"Candles":"మా items"} ఎలా ఉన్నాయో ఒక్క మాట చెప్పండి, మాకు చాలా ఉపయోగం.`],
+  ["new","New designs",`నమస్తే ${n} గారు! ${SHOP.name} లో కొత్త designs వచ్చాయి${isCandleShop()?" 🕯️":""} ఇక్కడ చూడండి: ${siteUrl()}`]];
   if(g.due>0)M.push(["due","Balance",`నమస్తే ${n} గారు, ${SHOP.name} నుంచి. మీ order ${g.os.filter(o=>balOf(o)>0).map(o=>o.code).join(", ")} కి ఇంకా ${rs(g.due)} బ్యాలెన్స్ ఉంది. వీలైనప్పుడు పంపండి. ధన్యవాదాలు!`]);
   return M}
 const cuWa=(g,k)=>{const m=cuMsgs(g).find(x=>x[0]===k)||cuMsgs(g)[0];return waLink("91"+g.ph,m[2])};
