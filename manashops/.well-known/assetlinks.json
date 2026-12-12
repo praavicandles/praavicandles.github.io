@@ -1,0 +1,41 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds",
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.manashops.orders",
+      "sha256_cert_fingerprints": [
+        "B5:EE:B5:3F:69:52:3F:34:66:C6:23:DC:B8:7F:70:CA:6C:84:9C:09:D4:54:E5:A6:62:24:8E:00:85:15:08:3A"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds",
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.manashops.riyabangles",
+      "sha256_cert_fingerprints": [
+        "B5:EE:B5:3F:69:52:3F:34:66:C6:23:DC:B8:7F:70:CA:6C:84:9C:09:D4:54:E5:A6:62:24:8E:00:85:15:08:3A"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.get_login_creds",
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.manashops.admin",
+      "sha256_cert_fingerprints": [
+        "B5:EE:B5:3F:69:52:3F:34:66:C6:23:DC:B8:7F:70:CA:6C:84:9C:09:D4:54:E5:A6:62:24:8E:00:85:15:08:3A"
+      ]
+    }
+  }
+]
