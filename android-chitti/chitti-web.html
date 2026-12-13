@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hi Chitti</title>
+<meta name="claude:search" content="Hi Chitti is a Telugu-speaking home assistant with animated robot eyes. You talk to it by voice or typing and it answers aloud in Telugu, prepares WhatsApp messages, sets reminders, shows the daily panchangam, tutors children, helps a shop take orders and opens bill, ticket and food services. It looks like a friendly robot face on a phone screen, similar to a voice assistant or smart speaker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Tammudu+2:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4ece1,#141110);--card:light-dark(#fffaf3,#211b18);--ink:light-dark(#21160f,#f3eadf);--mute:light-dark(#6d5a4b,#b9a796);--line:light-dark(#e3d4c2,#3a302a);--clay:#b4462b;--tur:#f0a500;--eye:#62f2ff;--ok:light-dark(#1f7a4d,#6fd39f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Baloo Tammudu 2",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;max-width:900px;margin:auto}
+header h1{font-size:26px;line-height:1;margin:0;font-weight:800;color:var(--clay)}
+header h1 span{color:var(--ink);font-weight:600;font-size:15px;display:block;margin-top:2px}
+#modeChip{margin-left:auto;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:14px;min-height:40px}
+.ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center}
+main{max-width:900px;margin:auto;padding:0 16px}
+#face{position:relative;background:radial-gradient(120% 90% at 50% 20%,#1c2a2e,#07090a);border-radius:28px;border:6px solid var(--clay);aspect-ratio:16/9;max-height:48vh;width:100%;margin:auto;display:grid;place-items:center;overflow:hidden;box-shadow:0 10px 30px #0003}
+#face svg{width:92%;height:auto}
+.ew{fill:var(--eye);transform-box:fill-box;transform-origin:center;transition:transform .18s,fill .3s;filter:drop-shadow(0 0 14px #62f2ffaa)}
+.gl{fill:#fff;opacity:.85}
+#eyes{transition:transform .5s}
+#eyes.blink .ew{transform:scaleY(.08)}
+#mouth{fill:none;stroke:var(--eye);stroke-width:7;stroke-linecap:round;transform-box:fill-box;transform-origin:center;opacity:.8}
+#face[data-s=listen] .ew{transform:scaleY(1.12) scaleX(1.05)}
+#face[data-s=listen] #ring{opacity:1;animation:pulse 1.2s infinite}
+#face[data-s=think] .ew{transform:scaleY(.55)}
+#face[data-s=think] #eyes{transform:translate(0,-16px)}
+#face[data-s=think] #dots{opacity:1}
+#face[data-s=talk] #mouth{animation:talk .28s infinite alternate}
+#face[data-s=happy] .ew{transform:scaleY(.42) translateY(-30%)}
+#face[data-s=happy] #mouth{transform:scaleX(1.3)}
+#face[data-s=alert] .ew{fill:#ffb03a}
+#face[data-s=sleep] .ew{transform:scaleY(.12)}
+#ring{position:absolute;inset:10px;border-radius:20px;border:3px solid var(--tur);opacity:0;pointer-events:none}
+#dots{opacity:0;fill:var(--eye)}
+@keyframes pulse{50%{opacity:.25}}
+@keyframes talk{from{transform:scaleY(.4)}to{transform:scaleY(2.6)}}
+#robotExit{display:none}
+body.robot{padding:0;background:#000}
+body.robot header,body.robot #below,body.robot nav{display:none}
+body.robot main{max-width:none;padding:0}
+body.robot #face{border:0;border-radius:0;max-height:none;height:100vh;aspect-ratio:auto}
+body.robot #robotExit{display:block;position:absolute;top:12px;right:12px;background:#ffffff22;border:0;color:#fff;border-radius:10px;padding:8px 12px}
+#bubble{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:12px 16px;margin:12px 0}
+#said{margin:0;font-size:20px;font-weight:600;line-height:1.4}
+#heard{margin:4px 0 0;color:var(--mute);font-size:15px}
+#heard:empty{display:none}
+#ask{display:flex;gap:8px;align-items:center;margin:8px 0}
+#ask input{flex:1;height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:17px}
+#mic{width:72px;height:72px;border-radius:50%;border:0;background:var(--tur);color:#2a1a00;display:grid;place-items:center;box-shadow:0 6px 18px #f0a50066;flex:none}
+#mic.on{background:var(--clay);color:#fff;animation:pulse 1s infinite}
+#send{height:52px;border-radius:16px;border:1px solid var(--line);background:var(--card);padding:0 14px}
+.hint{color:var(--mute);font-size:14px;margin:2px 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0}
+.card h3{margin:0 0 6px;font-size:17px}
+.card pre{white-space:pre-wrap;font:inherit;margin:6px 0;background:light-dark(#f6efe6,#18130f);border-radius:12px;padding:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);text-decoration:none;font-weight:600;font-size:15px}
+.btn.p{background:var(--clay);border-color:var(--clay);color:#fff}
+.btn.y{background:var(--tur);border-color:var(--tur);color:#2a1a00}
+.btn.big{min-height:64px;font-size:18px;flex:1 1 140px}
+.note{font-size:14px;color:var(--mute)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));z-index:5}
+nav button{background:none;border:0;padding:8px 2px 10px;font-size:13px;display:grid;justify-items:center;gap:2px;min-height:64px}
+nav button b{font-size:15px}
+nav svg,.tile svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8}
+#sheet{position:fixed;inset:0;background:#0007;z-index:9;display:none}
+#sheet.open{display:block}
+#shBox{position:absolute;left:0;right:0;bottom:0;max-height:92vh;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:0 16px 30px}
+#shHead{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:10px;padding:14px 0 8px;z-index:2}
+#shHead h2{margin:0;font-size:24px;flex:1;line-height:1.15}
+#shBody{max-width:860px;margin:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:left;display:grid;gap:4px;min-height:96px}
+.tile b{font-size:17px;line-height:1.2}
+.tile small{color:var(--mute);font-size:13px;line-height:1.2}
+.tile svg{color:var(--clay)}
+label{display:block;font-size:14px;color:var(--mute);margin:8px 0 2px}
+.f{width:100%;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:8px 12px;font-size:16px}
+textarea.f{min-height:90px}
+.li{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.li>div{flex:1}
+.li img{width:52px;height:52px;border-radius:12px;object-fit:cover}
+.x{background:none;border:0;color:var(--mute);min-width:44px;min-height:44px;font-size:20px}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pg div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.pg small{display:block;color:var(--mute);font-size:13px}
+.pg b{font-size:17px}
+.chip{display:inline-flex;align-items:center;gap:4px;border-radius:99px;background:var(--card);border:1px solid var(--line);padding:4px 6px 4px 12px;font-size:14px;margin:3px}
+.stat{font-weight:700;color:var(--ok)}
+.bad{font-weight:700;color:var(--clay)}
+table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:6px 4px;border-bottom:1px solid var(--line);text-align:left}
+td:last-child,th:last-child{text-align:right}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:20;max-width:90vw}
+#toast.on{opacity:1}
+.sw{display:flex;align-items:center;gap:10px;min-height:48px}
+.sw input{width:24px;height:24px}
+h4{margin:16px 0 4px;font-size:18px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Hi Chitti<span>హాయ్ చిట్టి · మీ తెలుగు సహాయకుడు</span></h1>
+  <button id="modeChip" data-a="mode" data-m="home">Home mode</button>
+  <button class="ib" data-a="robot" aria-label="Robot face full screen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</header>
+<main>
+  <section id="face" data-s="idle" data-a="mic" aria-label="Chitti face, tap to talk">
+    <div id="ring"></div>
+    <svg viewBox="0 0 400 220" aria-hidden="true">
+      <g id="eyes">
+        <g transform="translate(118 96)"><rect class="ew" x="-50" y="-60" width="100" height="120" rx="42"/><circle class="gl" cx="-20" cy="-30" r="11"/></g>
+        <g transform="translate(282 96)"><rect class="ew" x="-50" y="-60" width="100" height="120" rx="42"/><circle class="gl" cx="-20" cy="-30" r="11"/></g>
+      </g>
+      <g id="dots"><circle cx="176" cy="200" r="6"/><circle cx="200" cy="200" r="6"/><circle cx="224" cy="200" r="6"/></g>
+      <path id="mouth" d="M172 188 Q200 202 228 188"/>
+    </svg>
+    <button id="robotExit" data-a="robotOff">Exit</button>
+  </section>
+  <div id="below">
+    <div id="bubble"><p id="said">నమస్కారం! నేను చిట్టి. మైక్ నొక్కి “హాయ్ చిట్టి” అని మాట్లాడండి.</p><p id="heard"></p></div>
+    <form id="ask">
+      <input id="q" autocomplete="off" placeholder="Type or use keyboard mic in Telugu…" aria-label="Ask Chitti">
+      <button id="send" type="submit">Ask</button>
+      <button id="mic" type="button" data-a="mic" aria-label="Talk to Chitti"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    </form>
+    <p class="hint" id="micHint">మొహం లేదా పసుపు మైక్ నొక్కి మాట్లాడండి. మైక్ పనిచేయకపోతే కింద బాక్స్ నొక్కి కీబోర్డ్ మైక్ వాడండి.</p>
+    <div id="acts"></div>
+    <div class="row" id="quick"></div>
+  </div>
+</main>
+<nav>
+  <button data-a="open" data-s="home"><svg viewBox="0 0 24 24"><circle cx="8" cy="11" r="2.5"/><circle cx="16" cy="11" r="2.5"/><rect x="3" y="4" width="18" height="15" rx="5"/></svg><b>Chitti</b></button>
+  <button data-a="open" data-s="services"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg><b>Services</b></button>
+  <button data-a="open" data-s="panchang"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg><b>Panchang</b></button>
+  <button data-a="open" data-s="kids"><svg viewBox="0 0 24 24"><path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/><path d="M8 8h6"/></svg><b>Kids</b></button>
+  <button data-a="open" data-s="more"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg><b>More</b></button>
+</nav>
+<div id="sheet"><div id="shBox"><div id="shHead"><button class="ib" data-a="back" id="shBack" aria-label="Back">‹</button><h2 id="shT"></h2><button class="ib" data-a="close" aria-label="Close">✕</button></div><div id="shBody"></div></div></div>
+<div id="toast"></div>
+<script>
+{
+const $=s=>document.querySelector(s), enc=encodeURIComponent;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const G=q=>'https://www.google.com/search?q='+enc(q);
+const YT=q=>'https://www.youtube.com/results?search_query='+enc(q);
+const MAP=q=>'https://www.google.com/maps/search/?api=1&query='+enc(q);
+const dig=s=>String(s||'').replace(/\D/g,'');
+const p91=s=>{const d=dig(s);return d.length===10?'91'+d:d};
+const wa=(to,t)=>'https://wa.me/'+(to?p91(to):'')+'?text='+enc(t);
+const p2=n=>String(n).padStart(2,'0');
+const KEY='chitti.v1';
+const D={name:'దినేష్',place:'vij',rate:0.95,mic:'auto',always:false,family:[],rem:[],notes:[],list:[],shop:{name:'',items:[],phone:''},kids:{name:'',cls:'',weak:[],stars:0},gas:{cons:'',to:''},bill:{disc:'APEPDCL',sc:'',day:'',amt:'',upi:''},shopNo:'',faceOK:false,hw:{esp:'',ha:''},birth:{name:'',date:'',time:'',place:'vij'}};
+let S;try{S=Object.assign({},D,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){S=Object.assign({},D)}
+for(const k of ['shop','kids','gas','bill','hw','birth'])S[k]=Object.assign({},D[k],S[k]||{});
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this phone')}}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2800)}
+const PL={vij:['Vijayawada',16.51,80.65],vsk:['Visakhapatnam',17.69,83.22],skl:['Srikakulam',18.3,83.9],vzm:['Vizianagaram',18.11,83.4],kkd:['Kakinada',16.99,82.25],rjy:['Rajahmundry',17,81.8],elr:['Eluru',16.71,81.1],mtm:['Machilipatnam',16.19,81.14],gnt:['Guntur',16.31,80.44],ong:['Ongole',15.5,80.05],nlr:['Nellore',14.44,79.99],tpt:['Tirupati',13.63,79.42],ctr:['Chittoor',13.22,79.1],kdp:['Kadapa',14.47,78.82],knl:['Kurnool',15.83,78.04],atp:['Anantapur',14.68,77.6],hyd:['Hyderabad',17.39,78.49],wgl:['Warangal',17.97,79.59]};
+const pl=()=>PL[S.place]||PL.vij;
+const plOpts=v=>Object.entries(PL).map(([k,x])=>`<option value="${k}"${k===v?' selected':''}>${x[0]}</option>`).join('');
+
+/* ---------- Panchangam maths (low-precision sun and moon) ---------- */
+const R=Math.PI/180,nm=x=>((x%360)+360)%360;
+const jdOf=d=>d.getTime()/864e5+2440587.5;
+function sunL(j){const T=(j-2451545)/36525,L=280.46646+36000.76983*T,M=(357.52911+35999.05029*T)*R;return nm(L+(1.914602-.004817*T)*Math.sin(M)+.019993*Math.sin(2*M)+.000289*Math.sin(3*M)-.00569)}
+function moonL(j){const T=(j-2451545)/36525,s=Math.sin,Lp=218.3164477+481267.88123421*T,Dd=(297.8501921+445267.1114034*T)*R,M=(357.5291092+35999.0502909*T)*R,Mp=(134.9633964+477198.8675055*T)*R,F=(93.272095+483202.0175233*T)*R;
+return nm(Lp+6.288774*s(Mp)+1.274027*s(2*Dd-Mp)+.658314*s(2*Dd)+.213618*s(2*Mp)-.185116*s(M)-.114332*s(2*F)+.058793*s(2*Dd-2*Mp)+.057066*s(2*Dd-M-Mp)+.053322*s(2*Dd+Mp)+.045758*s(2*Dd-M)-.040923*s(M-Mp)-.03472*s(Dd)-.030383*s(M+Mp)+.015327*s(2*Dd-2*F)-.012528*s(Mp+2*F)+.01098*s(Mp-2*F)+.010675*s(4*Dd-Mp)+.010034*s(3*Mp)+.008548*s(4*Dd-2*Mp))}
+const ayan=j=>23.853+1.397*(j-2451545)/36525;
+function at(d){const j=jdOf(d),s=sunL(j),m=moonL(j),a=ayan(j);return{ti:Math.floor(nm(m-s)/12),nk:Math.floor(nm(m-a)/(40/3)),yo:Math.floor(nm(s+m-2*a)/(40/3)),ra:Math.floor(nm(m-a)/30),sr:Math.floor(nm(s-a)/30)}}
+function until(d,k){const v=at(d)[k];let t=d.getTime();for(let i=0;i<330;i++){t+=6e5;if(at(new Date(t))[k]!==v)return new Date(t)}return null}
+function sunRS(day,lat,lon){const y=day.getFullYear(),doy=Math.round((Date.UTC(y,day.getMonth(),day.getDate())-Date.UTC(y,0,1))/864e5)+1,g=2*Math.PI/365*(doy-1),c=Math.cos,s=Math.sin;
+const eq=229.18*(.000075+.001868*c(g)-.032077*s(g)-.014615*c(2*g)-.040849*s(2*g));
+const de=.006918-.399912*c(g)+.070257*s(g)-.006758*c(2*g)+.000907*s(2*g)-.002697*c(3*g)+.00148*s(3*g);
+const ha=Math.acos(c(90.833*R)/(c(lat*R)*c(de))-Math.tan(lat*R)*Math.tan(de))/R;
+const b=Date.UTC(y,day.getMonth(),day.getDate());return[new Date(b+(720-4*(lon+ha)-eq)*6e4),new Date(b+(720-4*(lon-ha)-eq)*6e4)]}
+function lagna(d,lat,lon){const j=jdOf(d),th=nm(280.46061837+360.98564736629*(j-2451545)+lon)*R,e=23.4393*R;const asc=Math.atan2(Math.cos(th),-(Math.sin(th)*Math.cos(e)+Math.tan(lat*R)*Math.sin(e)))/R;return Math.floor(nm(asc-ayan(j))/30)}
+const TI=['పాడ్యమి','విదియ','తదియ','చవితి','పంచమి','షష్ఠి','సప్తమి','అష్టమి','నవమి','దశమి','ఏకాదశి','ద్వాదశి','త్రయోదశి','చతుర్దశి'];
+const tiName=i=>i===14?'పౌర్ణమి':i===29?'అమావాస్య':TI[i%15];
+const NK=['అశ్విని','భరణి','కృత్తిక','రోహిణి','మృగశిర','ఆరుద్ర','పునర్వసు','పుష్యమి','ఆశ్లేష','మఖ','పుబ్బ','ఉత్తర','హస్త','చిత్త','స్వాతి','విశాఖ','అనూరాధ','జ్యేష్ఠ','మూల','పూర్వాషాఢ','ఉత్తరాషాఢ','శ్రవణం','ధనిష్ఠ','శతభిషం','పూర్వాభాద్ర','ఉత్తరాభాద్ర','రేవతి'];
+const YO=['విష్కంభం','ప్రీతి','ఆయుష్మాన్','సౌభాగ్యం','శోభనం','అతిగండం','సుకర్మ','ధృతి','శూలం','గండం','వృద్ధి','ధ్రువం','వ్యాఘాతం','హర్షణం','వజ్రం','సిద్ధి','వ్యతీపాతం','వరీయాన్','పరిఘం','శివం','సిద్ధం','సాధ్యం','శుభం','శుక్లం','బ్రహ్మం','ఐంద్రం','వైధృతి'];
+const RA=['మేషం','వృషభం','మిథునం','కర్కాటకం','సింహం','కన్య','తుల','వృశ్చికం','ధనుస్సు','మకరం','కుంభం','మీనం'];
+const WD=['ఆదివారం','సోమవారం','మంగళవారం','బుధవారం','గురువారం','శుక్రవారం','శనివారం'];
+const MO=['జనవరి','ఫిబ్రవరి','మార్చి','ఏప్రిల్','మే','జూన్','జూలై','ఆగస్టు','సెప్టెంబర్','అక్టోబర్','నవంబర్','డిసెంబర్'];
+const RK=[8,2,7,5,6,4,3],YG=[5,4,3,2,1,7,6],GK=[7,6,5,4,3,2,1];
+const hm=d=>{if(!d)return'—';let h=d.getHours(),m=d.getMinutes();const ap=h<12?'AM':'PM';h=h%12||12;return h+':'+p2(m)+' '+ap};
+const hmD=d=>d?hm(d)+(new Date(d).toDateString()!==panDay.toDateString()?' (తర్వాత రోజు)':''):'—';
+let panDay=new Date();
+function panch(day){const [,lat,lon]=pl(),d0=new Date(day.getFullYear(),day.getMonth(),day.getDate()),[rise,set]=sunRS(d0,lat,lon),a=at(rise),seg=(set-rise)/8,w=d0.getDay(),win=n=>[new Date(+rise+(n-1)*seg),new Date(+rise+n*seg)];
+return{d0,rise,set,w,paksha:a.ti<15?'శుక్ల పక్షం':'కృష్ణ పక్షం',ti:tiName(a.ti),tiEnd:until(rise,'ti'),nk:NK[a.nk],nkEnd:until(rise,'nk'),yo:YO[a.yo],ra:RA[a.ra],sr:RA[a.sr],rahu:win(RK[w]),yama:win(YG[w]),gul:win(GK[w])}}
+function pLine(p){return `${p.d0.getDate()} ${MO[p.d0.getMonth()]} ${p.d0.getFullYear()}, ${WD[p.w]}. ${p.paksha} ${p.ti} (${hm(p.tiEnd)} వరకు), నక్షత్రం ${p.nk} (${hm(p.nkEnd)} వరకు), యోగం ${p.yo}, చంద్ర రాశి ${p.ra}, సూర్యుడు ${p.sr} రాశిలో. సూర్యోదయం ${hm(p.rise)}, సూర్యాస్తమయం ${hm(p.set)}. రాహుకాలం ${hm(p.rahu[0])} - ${hm(p.rahu[1])}, యమగండం ${hm(p.yama[0])} - ${hm(p.yama[1])}, గుళిక ${hm(p.gul[0])} - ${hm(p.gul[1])}.`}
+
+/* ---------- Face ---------- */
+const face=s=>{$('#face').dataset.s=s};
+setInterval(()=>{const e=$('#eyes');e.classList.add('blink');setTimeout(()=>e.classList.remove('blink'),150)},3800);
+setInterval(()=>{if($('#face').dataset.s!=='idle')return;$('#eyes').style.transform=`translate(${(Math.random()*30-15)|0}px,${(Math.random()*14-7)|0}px)`},2600);
+
+/* ---------- Voice out ---------- */
+let voices=[],TTS=null,SPEAK=false;
+const loadV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};
+if('speechSynthesis' in window){loadV();speechSynthesis.onvoiceschanged=loadV}
+const teV=()=>voices.find(v=>/^te/i.test(v.lang));
+function speak(t,after){t=String(t||'').slice(0,1800);if(!t){after&&after();return}
+SPEAK=true;face('talk');let fin=false;const done=()=>{if(fin)return;fin=true;SPEAK=false;if($('#face').dataset.s==='talk')face('idle');after&&after()};
+const v=teV();
+if(v||!TTS){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);if(v)u.voice=v;u.lang=v?v.lang:'te-IN';u.rate=+S.rate||1;u.onend=done;u.onerror=done;speechSynthesis.speak(u);setTimeout(()=>{if(SPEAK&&!speechSynthesis.speaking)done()},t.length*120+4000);return}catch(e){}}
+if(TTS){TTS.speak(t,{language:'te',rate:Math.min(1.5,Math.max(.7,+S.rate||1))}).catch(()=>{}).finally(done);return}
+setTimeout(done,1500)}
+function stopTalk(){try{speechSynthesis.cancel()}catch(e){}try{TTS&&TTS.stop()}catch(e){}SPEAK=false;face('idle')}
+
+/* ---------- Voice in ---------- */
+let DICT=null,SAMP=null,LIST=false,AWAIT=false,rec=null;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const wake=/(హాయ్\s*|హై\s*|hi\s*|hey\s*)?(చిట్టి|చిట్టీ|చిట్టి\b|chitti)/i;
+function setMic(){$('#mic').classList.toggle('on',LIST);if(LIST)face('listen');else if($('#face').dataset.s==='listen')face('idle')}
+function onFinal(text){text=String(text||'').trim();if(!text||SPEAK)return;
+if(S.always){if(AWAIT){AWAIT=false;handle(text);return}const m=text.match(wake);if(!m)return;const rest=text.slice(m.index+m[0].length).replace(/^[\s,.!]+/,'');if(rest.length>2)handle(rest);else{AWAIT=true;speak('చెప్పండి '+S.name+' గారు!')}return}
+stopMic();handle(text.replace(/^(హాయ్\s*)?చిట్టి[\s,!]*/,'')||text)}
+function stopMic(){LIST=false;setMic();try{DICT&&DICT.stop().catch(()=>{})}catch(e){}try{rec&&rec.stop()}catch(e){}}
+function useSR(){if(!SR)return false;try{rec=new SR();rec.lang='te-IN';rec.interimResults=true;rec.continuous=!!S.always;
+rec.onresult=e=>{const r=e.results[e.results.length-1];$('#heard').textContent='విన్నది: '+r[0].transcript;if(r.isFinal)onFinal(r[0].transcript)};
+rec.onerror=e=>{LIST=false;setMic();if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){rec=null;NOSR=true;micHelp()}};
+rec.onend=()=>{if(S.always&&LIST){try{rec.start()}catch(e){LIST=false;setMic()}}else{LIST=false;setMic()}};
+rec.start();LIST=true;setMic();return true}catch(e){return false}}
+let NOSR=false;
+function micHelp(){const h=`<div class="card" id="micCard"><h3>మైక్ ఇక్కడ పనిచేయడం లేదు</h3><p><b>ఇప్పుడే వాడాలంటే:</b> కింద టెక్స్ట్ బాక్స్ నొక్కండి, కీబోర్డ్ మీద ఉన్న మైక్ గుర్తు నొక్కి తెలుగులో మాట్లాడండి, తర్వాత Ask నొక్కండి. టైప్ చేసినా అన్నీ పనిచేస్తాయి.</p><p><b>మైక్ బటన్ పనిచేయాలంటే:</b> Claude యాప్ లోపల మైక్ రాదు. ఫోన్‌లో Chrome తెరిచి claude.ai లో ఇదే Hi Chitti తెరవండి. మైక్ అడిగితే Allow నొక్కండి.</p><p class="note">ముందే Block అయితే: Chrome అడ్రస్ బార్ దగ్గర తాళం గుర్తు › Permissions › Microphone › Allow. తర్వాత పేజీ మళ్ళీ తెరవండి.</p><div class="row"><button class="btn p big" data-a="typeNow">టైప్ చేయండి / Type</button></div></div>`;$('#acts').innerHTML=h;$('#said').textContent='ఈ చోట మైక్ పనిచేయడం లేదు. కింద బాక్స్‌లో కీబోర్డ్ మైక్‌తో మాట్లాడండి.';speak('ఈ చోట మైక్ పనిచేయడం లేదు. కింద బాక్స్ నొక్కి, కీబోర్డ్ మైక్‌తో మాట్లాడండి.');setHint()}
+function setHint(){$('#micHint').textContent=DICT||(SR&&!NOSR)?'మొహం లేదా పసుపు మైక్ నొక్కి మాట్లాడండి. మైక్ పనిచేయకపోతే కింద బాక్స్ నొక్కి కీబోర్డ్ మైక్ వాడండి.':'మైక్ బటన్ కోసం Chrome లో claude.ai తెరవండి. ఇప్పుడు: బాక్స్ నొక్కి కీబోర్డ్ మైక్‌తో తెలుగులో మాట్లాడండి.';$('#q').placeholder=DICT||(SR&&!NOSR)?'Type or speak in Telugu…':'ఇక్కడ నొక్కి కీబోర్డ్ మైక్‌తో మాట్లాడండి…'}
+function micClick(){if(LIST){stopMic();return}stopTalk();if(!DICT&&(NOSR||!SR)){micHelp();return}
+const want=S.mic==='chrome'?'sr':S.mic==='claude'?'d':(DICT?'d':'sr');
+if(want==='d'&&DICT){DICT.start().then(()=>{LIST=true;setMic()}).catch(e=>{LIST=false;setMic();if(e&&e.code==='not_granted'){DICT=null;NOSR=true;micHelp()}else if(e&&e.code==='dismissed')toast('మళ్ళీ మైక్ నొక్కి Allow నొక్కండి');else micHelp()});LIST=true;setMic();return}
+if(useSR())return;
+micHelp()}
+
+/* ---------- Claude capabilities ---------- */
+function caps(n){if(!(window.claude&&claude.use)){if(n<40)setTimeout(()=>caps(n+1),250);return}
+claude.use('dictation').then(d=>{if(!d){setHint();return}DICT=d;setHint();d.onPartial(({text})=>{$('#heard').textContent='విన్నది: '+text});d.onFinal(({text})=>{$('#heard').textContent='విన్నది: '+text;onFinal(text)});d.onState(({state})=>{LIST=state==='listening';setMic()})}).catch(()=>{});
+claude.use('sample').then(s=>{SAMP=s}).catch(()=>{});
+claude.use('tts').then(t=>{TTS=t}).catch(()=>{});
+}
+caps(0);setTimeout(setHint,4000);
+
+/* ---------- Brain ---------- */
+const SVIDS='power{disc,sc,amt} train{from,to,date(YYYY-MM-DD),cls} bus{from,to,date} food{dish,area} gas{cons} recharge{mobile,op,amt} money{upi,name,amt,note} cinema{movie,city} doctor{what} scheme{q} land{q} mandi{crop,place} weather{place} news{}';
+let MODE='home',CTX='',chat=[];
+function modeCtx(){const k=S.kids,sh=S.shop;
+if(MODE==='kids')return `MODE kids tutor for child "${k.name||'the child'}", class ${k.cls||'not given'}. Teach in very simple Telugu (for English words give the Telugu meaning). One small step and one question at a time. When the child answers: if right, praise warmly ("శభాష్!") and add {"type":"star"}; if wrong, gently show the right way and add {"type":"weak","topic":"<short topic>"}; when a listed weak topic is now right add {"type":"weak_done","topic":"..."}. Weak spots so far: ${k.weak.join(', ')||'none'}. Stories and rhymes are welcome; keep them kind and short.`;
+if(MODE==='shop')return `MODE shop counter for shop "${sh.name||'our shop'}". Price list (name, price per unit, unit): ${sh.items.map(i=>`${i.n} ₹${i.p}/${i.u}`).join('; ')||'empty'}. When a customer says items, add {"type":"bill","items":[{"name":"","qty":1,"unit":"","price":0}]} with list prices (price per unit). Ask about items not in the list. Say the total in the reply.`;
+if(MODE==='elder')return `MODE elder care: speak slowly, simply, short sentences, very respectfully. Medicines saved: ${S.rem.filter(r=>r.kind==='med').map(r=>r.text+' '+r.time).join('; ')||'none'}. Never give medicine doses. For a fall, chest pain, breathing trouble or feeling very unwell: tell them to call 108 now, add {"type":"call","to":"108"} and {"type":"help"}.`;
+return 'MODE home: assistant for the whole family.'}
+function prompt(text){const n=new Date(),p=panch(n);
+return `You are "చిట్టి" (Chitti), a warm, cheerful Telugu-speaking home robot in a village home in Andhra Pradesh, India. Owner: ${S.name} (call them "${S.name} గారు"). Now: ${WD[n.getDay()]} ${n.getDate()} ${MO[n.getMonth()]} ${n.getFullYear()}, ${hm(n)} IST. Place: ${pl()[0]} area. Today's panchangam (computed on the phone): ${pLine(p)}
+Family saved: ${S.family.map(f=>f.name+(f.rel?' ('+f.rel+')':'')).join(', ')||'none'}. Gas booking number saved: ${S.gas.to?'yes':'no'}. Shop WhatsApp saved: ${S.shopNo?'yes':'no'}.
+${modeCtx()} ${CTX}
+Reply with ONLY one JSON object: {"say":"...","show":"...","actions":[...]}
+"say": what you speak aloud, in natural spoken Telugu script, 1-3 short sentences, no emoji, no markdown, numbers as digits.
+"show": longer text to display when useful (a letter or message you wrote, a lesson, a recipe, a story, a translation, a horoscope reading); otherwise "".
+"actions": 0-3 items, only when asked or clearly needed:
+{"type":"whatsapp","to":"<family name, phone digits or empty>","text":"<full message>"}
+{"type":"call","to":"<family name or number>"}
+{"type":"youtube","q":"<search words>"} for songs, Chaganti Koteswara Rao pravachanam, Suprabhatam, bhajans, kids rhymes
+{"type":"search","q":"<words>"} for live facts like weather, mandi prices, news, results, scheme status
+{"type":"reminder","text":"<Telugu>","time":"HH:MM","repeat":"once|daily|monthly","date":"YYYY-MM-DD","day":<1-31>,"kind":"med|bill|alarm|other"} (alarm = wake-up with Suprabhatam)
+{"type":"timer","seconds":<n>,"label":"<Telugu>"}
+{"type":"note","text":"<note>"}
+{"type":"list_add","items":["<item>"]} for the shopping or grocery list
+{"type":"service","id":"<id>","fields":{...}} ids and fields: ${SVIDS}
+{"type":"upi","to":"<upi id or empty>","name":"","amount":<n>,"note":""}
+{"type":"maps","q":"<place to find>"}
+{"type":"open","screen":"<services|panchang|jatakam|kids|shop|elders|family|reminders|notes|bills|sos|robot|settings>"}
+{"type":"device","name":"<light|fan|tv|ac|motor|other>","on":true} and {"type":"robot","move":"forward|back|left|right|dock|look"}: these need robot parts that are not connected yet; say so kindly.
+{"type":"news"}
+Rules: You only prepare things; never say you sent, paid, booked or called. The user taps and confirms, and types any PIN or OTP; never ask for a PIN, OTP, password or card number. For live facts give what you know briefly, say it may be old, and add a search action. Health: simple general tips only, no medicine doses, and say to see a doctor. Horoscope, rasi phalalu, jatakam and muhurtham: give them as traditional guidance, kindly, never frightening; for big events suggest also asking the family priest. Calculations, conversions, translations (Telugu, English, Hindi), recipes, stories, letters, general knowledge: just do them well.
+Recent talk:
+${chat.slice(-8).map(c=>c[0]+': '+c[1]).join('\n')||'(none)'}
+User now says: ${text}`}
+const pj=t=>{const m=String(t||'').match(/\{[\s\S]*\}/);if(!m)return null;try{return JSON.parse(m[0])}catch(e){return null}};
+async function ask(input,opts){const r=await SAMP(input,Object.assign({cache:false},opts||{}));return pj(r.text)||{say:String(r.text||'').slice(0,300),show:String(r.text||'')}}
+
+/* ---------- Local answers ---------- */
+function calc(t){const s=t.replace(/[×x]/g,'*').replace(/÷/g,'/').replace(/ఎంత|ఎంతా|అంటే|\?|=|what is|equals/gi,'').trim();if(!/^[\d\s+\-*/().%]+$/.test(s)||!/\d\s*[+\-*/%]\s*\d/.test(s))return null;try{const v=Function('"use strict";return('+s+')')();return isFinite(v)?Math.round(v*1e6)/1e6:null}catch(e){return null}}
+function local(t){const l=t.toLowerCase(),n=new Date();
+if(/^(హాయ్\s*)?చిట్టి[\s!.]*$|^hi chitti$/i.test(t.trim()))return{say:`చెప్పండి ${S.name} గారు! ఏం చేయమంటారు?`,mood:'happy'};
+if(/టైం|టైమ్|సమయం|time/.test(l)&&!/టైమర్|timer/.test(l)){const h=n.getHours(),part=h<12?'ఉదయం':h<16?'మధ్యాహ్నం':h<19?'సాయంత్రం':'రాత్రి';return{say:`ఇప్పుడు ${part} ${h%12||12} గంటల ${n.getMinutes()} నిమిషాలు.`}}
+if(/తేదీ|తారీఖు|ఏ రోజు|ఈరోజు ఏ|date|వారం ఏ/.test(l))return{say:`ఈరోజు ${WD[n.getDay()]}, ${n.getDate()} ${MO[n.getMonth()]} ${n.getFullYear()}.`};
+if(/పంచాంగం|panchang|రాహుకాలం|తిథి|నక్షత్రం ఏ/.test(l)){panDay=new Date();const p=panch(panDay);return{say:`ఈరోజు ${p.paksha} ${p.ti}, నక్షత్రం ${p.nk}. రాహుకాలం ${hm(p.rahu[0])} నుండి ${hm(p.rahu[1])} వరకు.`,actions:[{type:'open',screen:'panchang'}]}}
+const tm=l.match(/(\d+)\s*(నిమిషా|నిముషా|min)/);if(/టైమర్|timer/.test(l)&&tm)return{say:`సరే, ${tm[1]} నిమిషాల టైమర్ పెట్టాను.`,actions:[{type:'timer',seconds:+tm[1]*60,label:tm[1]+' నిమిషాల టైమర్'}]};
+if(/^(ఆపు|ఆగు|stop|చాలు)/.test(l.trim()))return{say:'సరే.'};
+if(/108|అంబులెన్స్|ambulance|emergency|ప్రమాదం/.test(l))return{say:'అత్యవసరం అయితే వెంటనే 108 కి ఫోన్ చేయండి. పోలీస్ కి 100, అన్నిటికీ 112.',actions:[{type:'open',screen:'sos'}]};
+const c=calc(t);if(c!==null)return{say:`జవాబు ${c}.`,show:`${t.trim()} = ${c}`};
+return null}
+
+/* ---------- Handle a request ---------- */
+let BUSY=false;
+async function handle(text,extra){text=String(text||'').trim();if(!text||BUSY)return;$('#heard').textContent='మీరు: '+text;
+const lo=extra?null:local(text);if(lo){reply(lo,text);return}
+if(!SAMP){reply({say:'దీనికి నాకు Claude మెదడు కావాలి. ఈ యాప్‌ని Claude లో తెరవండి. ఇప్పటికి Google లో చూపిస్తాను.',actions:[{type:'search',q:text}]},text);return}
+BUSY=true;face('think');$('#said').textContent='ఆలోచిస్తున్నాను…';
+try{const r=await ask(prompt(text)+(extra||''),{modelTier:'default'});reply(r,text)}
+catch(e){reply({say:e&&e.code==='rate_limited'?'కొంచెం ఆగి మళ్ళీ అడగండి.':e&&e.code==='not_granted'?'Claude కి అనుమతి ఇవ్వలేదు. సెట్టింగ్స్‌లో అనుమతి ఇవ్వండి.':'క్షమించండి, ఇప్పుడు జవాబు రాలేదు. మళ్ళీ అడగండి.',actions:[{type:'search',q:text}]},text)}
+finally{BUSY=false}}
+function reply(r,asked){r=r||{};const say=String(r.say||'').trim()||'సరే.';chat.push(['User',asked||''],['Chitti',say]);if(chat.length>16)chat=chat.slice(-16);
+$('#said').textContent=say;const box=$('#acts');let h='';
+if(r.show&&String(r.show).trim()&&String(r.show).trim()!==say)h+=`<div class="card"><pre>${esc(r.show)}</pre><div class="row"><button class="btn" data-a="copy" data-t="${esc(r.show)}">Copy</button><button class="btn" data-a="sayT" data-t="${esc(r.show)}">Read aloud</button></div></div>`;
+for(const a of (Array.isArray(r.actions)?r.actions:[]).slice(0,4))h+=act(a)||'';
+box.innerHTML=h;closeSheet();if(r.mood)face(r.mood);speak(say,()=>{if(S.always&&!LIST)toast('Tap the mic once to keep listening')})}
+
+/* ---------- Actions ---------- */
+const famFind=to=>{const t=String(to||'').trim();if(!t)return null;if(dig(t).length>=10)return{name:t,phone:t};return S.family.find(f=>f.name.includes(t)||t.includes(f.name)||(f.rel&&t.includes(f.rel)))||null};
+const A_=(h,label,cls)=>`<a class="btn ${cls||''}" href="${esc(h)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+const upiL=(pa,pn,am,tn)=>pa?[['Open UPI app',`upi://pay?pa=${enc(pa)}&pn=${enc(pn||'')}${+am?'&am='+enc(am):''}&cu=INR&tn=${enc(tn||'')}`]]:[];
+let BILL=[];
+function act(a){if(!a||!a.type)return'';const t=a.type;
+if(t==='whatsapp'){const f=famFind(a.to);const txt=String(a.text||'');return`<div class="card"><h3>WhatsApp message ${f?'to '+esc(f.name):''}</h3><pre>${esc(txt)}</pre><div class="row">${A_(wa(f&&f.phone,txt),'Open WhatsApp','p')}<button class="btn" data-a="copy" data-t="${esc(txt)}">Copy</button></div><p class="note">WhatsApp opens with the message ready. You tap Send yourself.${f||!a.to?'':' Add '+esc(a.to)+' in Family to send straight to them.'}</p></div>`}
+if(t==='call'){const f=famFind(a.to)||{name:a.to,phone:a.to};const d=dig(f.phone);return d?`<div class="card"><h3>Call ${esc(f.name)}</h3><div class="row">${A_('tel:'+d,'Call '+d,'p')}</div><p class="note">If the button does not open the dialer, dial ${esc(d)} yourself.</p></div>`:''}
+if(t==='youtube')return`<div class="card"><h3>${esc(a.q)}</h3><div class="row">${A_(YT(a.q),'Play on YouTube','p')}</div></div>`;
+if(t==='search')return`<div class="card"><h3>Check live: ${esc(a.q)}</h3><div class="row">${A_(G(a.q),'Open Google','y')}</div></div>`;
+if(t==='news')return`<div class="card"><h3>Telugu news</h3><div class="row">${A_('https://news.google.com/?hl=te&gl=IN&ceid=IN:te','Today’s headlines','p')}</div></div>`;
+if(t==='maps')return`<div class="card"><h3>${esc(a.q)}</h3><div class="row">${A_(MAP(a.q),'Open in Maps','p')}</div><p class="note">To see where a family member is, they share their location with you in Google Maps.</p></div>`;
+if(t==='reminder'){const r=addRem(a);return r?`<div class="card"><h3>Reminder saved: ${esc(r.text)}</h3><p class="note">${esc(remWhen(r))}. Chitti reminds you while this app is open. Add it to your phone calendar so the phone rings even when closed.</p><div class="row">${A_(calLink(r),'Add to phone calendar','p')}</div></div>`:''}
+if(t==='timer'){startTimer(+a.seconds||60,a.label||'టైమర్');return`<div class="card"><h3>Timer: ${esc(a.label||'')}</h3><p class="note">Runs while this screen is open.</p></div>`}
+if(t==='note'){S.notes.unshift({t:String(a.text||''),d:Date.now()});save();return`<div class="card"><h3>Note saved</h3><pre>${esc(a.text)}</pre></div>`}
+if(t==='list_add'){const it=(a.items||[]).map(String).filter(Boolean);S.list.push(...it);save();return`<div class="card"><h3>Added to shopping list</h3><p>${it.map(esc).join(', ')}</p><div class="row"><button class="btn p" data-a="open" data-s="notes">See list</button>${S.shopNo?A_(wa(S.shopNo,listMsg()),'Order on WhatsApp'):''}</div></div>`}
+if(t==='service'){const sv=SV.find(s=>s.id===a.id);if(!sv)return'';return svcCard(sv,Object.assign(svcDef(sv),a.fields||{}),true)}
+if(t==='upi'){const l=upiL(a.to,a.name,a.amount,a.note);return`<div class="card"><h3>Pay ₹${esc(a.amount||'')} ${a.name?'to '+esc(a.name):''}</h3><div class="row">${l.map(x=>A_(x[1],x[0],'p')).join('')||'<button class="btn" data-a="open" data-s="services">Enter UPI ID</button>'}</div><p class="note">Your UPI app opens with the amount. Check the name, then you type your PIN.</p></div>`}
+if(t==='open'){setTimeout(()=>openS(a.screen),900);return''}
+if(t==='device'||t==='robot'){Robot[t==='device'?'device':'move'](a);return`<div class="card"><h3>${t==='device'?esc(a.name)+' '+(a.on?'on':'off'):'Move: '+esc(a.move)}</h3><p class="note">This needs robot parts (ESP32 board, relay or motors). It will work once they are connected in Robot parts.</p><div class="row"><button class="btn" data-a="open" data-s="robot">Robot parts</button></div></div>`}
+if(t==='star'){S.kids.stars++;save();face('happy');return`<div class="card"><h3>⭐ ${S.kids.stars} stars</h3></div>`}
+if(t==='weak'){if(a.topic&&!S.kids.weak.includes(a.topic)){S.kids.weak.push(String(a.topic));save()}return''}
+if(t==='weak_done'){S.kids.weak=S.kids.weak.filter(w=>w!==a.topic);save();return''}
+if(t==='help'){const f=S.family[0];const m=`సహాయం కావాలి. ${S.name} గారి దగ్గర నుండి Chitti మెసేజ్. దయచేసి వెంటనే ఫోన్ చేయండి.`;return`<div class="card"><h3>Ask family for help</h3><div class="row">${A_('tel:108','Call 108','p')}${f?A_(wa(f.phone,m),'WhatsApp '+f.name):''}${f?A_('tel:'+dig(f.phone),'Call '+f.name):''}</div></div>`}
+if(t==='bill'){BILL=(a.items||[]).map(i=>({name:String(i.name||''),qty:+i.qty||1,unit:String(i.unit||''),price:+i.price||0}));return billCard()}
+if(t==='gas')return svcCard(SV.find(s=>s.id==='gas'),svcDef(SV.find(s=>s.id==='gas')),true);
+return''}
+function billTxt(){const tot=BILL.reduce((s,i)=>s+i.qty*i.price,0);return[(S.shop.name||'Shop')+' bill',...BILL.map(i=>`${i.name} ${i.qty}${i.unit} × ₹${i.price} = ₹${i.qty*i.price}`),'Total: ₹'+tot,'Thank you!'].join('\n')}
+function billCard(){const tot=BILL.reduce((s,i)=>s+i.qty*i.price,0);return`<div class="card"><h3>Bill</h3><table><tr><th>Item</th><th>Qty</th><th>₹</th></tr>${BILL.map(i=>`<tr><td>${esc(i.name)}</td><td>${esc(i.qty+' '+i.unit)}</td><td>${esc(i.qty*i.price)}</td></tr>`).join('')}<tr><th colspan="2">Total</th><th>₹${esc(tot)}</th></tr></table><label for="billTo">Customer WhatsApp number</label><input class="f" id="billTo" inputmode="tel"><div class="row"><a class="btn p" id="billWA" href="${esc(wa('',billTxt()))}" target="_blank" rel="noopener">Send bill on WhatsApp</a>${S.shop.upi?A_(upiL(S.shop.upi,S.shop.name,tot,'Bill')[0][1],'UPI for this amount'):''}</div></div>`}
+
+/* ---------- Services ---------- */
+const SV=[
+{id:'power',t:'కరెంటు బిల్లు',e:'Electricity bill',f:[['disc','Company (APEPDCL / APSPDCL / APCPDCL)'],['sc','Service number'],['amt','Amount ₹']],go:v=>[['Pay on official site',G((v.disc||'APEPDCL')+' online bill payment official')],...upiL(S.bill.upi,v.disc,v.amt,'Bill '+(v.sc||''))],tip:'Copy the service number, then in PhonePe, GPay or BHIM tap Electricity, pick your company and paste it. You type the PIN.',copy:'sc'},
+{id:'train',t:'రైలు టికెట్',e:'Train ticket',f:[['from','From station'],['to','To station'],['date','Date','date'],['cls','Class (SL, 3A, 2S)']],go:v=>[['Book on IRCTC','https://www.irctc.co.in/nget/train-search'],['See trains',G(`trains from ${v.from||''} to ${v.to||''} ${v.date||''}`)],['UTS (general ticket)',G('UTS mobile ticket app Indian Railways')]],tip:'Fill the same From, To and Date in IRCTC. You do the login, payment and OTP.'},
+{id:'bus',t:'బస్ టికెట్',e:'Bus ticket',f:[['from','From'],['to','To'],['date','Date','date']],go:v=>[['APSRTC booking',G('APSRTC online bus ticket booking official')],['See buses',G(`bus from ${v.from||''} to ${v.to||''} ${v.date||''}`)],['redBus','https://www.redbus.in/']],tip:'You choose the seat and pay in the booking app.'},
+{id:'food',t:'ఫుడ్ ఆర్డర్',e:'Food order',f:[['dish','What food'],['area','Area or town']],go:v=>[['Swiggy','https://www.swiggy.com/search?query='+enc(v.dish||'')],['Zomato','https://www.zomato.com/'],['Nearby hotels',MAP((v.dish||'restaurant')+' near '+(v.area||'me'))]],tip:'Check the price and address, then you place the order and pay.'},
+{id:'gas',t:'గ్యాస్ బుకింగ్',e:'Gas cylinder',f:[['cons','Consumer number'],['to','Booking WhatsApp or SMS number']],go:v=>{const m=`Gas cylinder booking. Consumer no: ${v.cons||''}. Name: ${S.name}`;return dig(v.to)?[['Book on WhatsApp',wa(v.to,m)],['Book by SMS','sms:'+dig(v.to)+'?body='+enc(m)]]:[['Find booking number',G('gas cylinder booking WhatsApp number official')]]},tip:'Save your consumer number and booking number once in Bills and gas.'},
+{id:'recharge',t:'మొబైల్ రీఛార్జ్',e:'Mobile recharge',f:[['mobile','Mobile number'],['op','Company (Jio, Airtel, Vi, BSNL)'],['amt','Plan ₹']],go:v=>[[(v.op||'Mobile')+' recharge',G((v.op||'mobile')+' prepaid recharge official')]],tip:'Or open PhonePe or GPay and tap Recharge. You type the PIN.'},
+{id:'money',t:'డబ్బు పంపడం',e:'Send money (UPI)',f:[['upi','UPI ID'],['name','Name'],['amt','Amount ₹'],['note','Note']],go:v=>upiL(v.upi,v.name,v.amt,v.note),tip:'Check the name shown in the UPI app before you type the PIN.'},
+{id:'cinema',t:'సినిమా టికెట్',e:'Movie ticket',f:[['movie','Movie'],['city','Town']],go:v=>[['BookMyShow','https://in.bookmyshow.com/'],['Show times',G(`${v.movie||'movie'} show timings ${v.city||''}`)]]},
+{id:'doctor',t:'డాక్టర్ / ఆసుపత్రి',e:'Doctor and hospital',f:[['what','Hospital, clinic or medical shop']],go:v=>[['Nearby on Maps',MAP((v.what||'hospital')+' near me')],['Ambulance 108','tel:108']]},
+{id:'scheme',t:'ప్రభుత్వ పథకాలు',e:'Govt schemes',f:[['q','Scheme (PM-Kisan, pension, ration card…)']],go:v=>[['Official info',G((v.q||'Andhra Pradesh government schemes')+' official site')]],tip:'Ask Chitti by voice to explain any scheme in Telugu.'},
+{id:'land',t:'భూమి రికార్డులు',e:'Land records',f:[['q','Survey number (optional)']],go:()=>[['Meebhoomi',G('Meebhoomi AP land records official')]]},
+{id:'mandi',t:'మండీ ధరలు',e:'Crop prices',f:[['crop','Crop'],['place','Market or district']],go:v=>[['Today’s prices',G(`${v.crop||'ragi'} mandi price today ${v.place||pl()[0]}`)]]},
+{id:'weather',t:'వాతావరణం',e:'Weather',f:[['place','Place']],go:v=>[['Weather now',G('weather '+(v.place||pl()[0]))]]},
+{id:'news',t:'తెలుగు వార్తలు',e:'Telugu news',f:[],go:()=>[['Today’s headlines','https://news.google.com/?hl=te&gl=IN&ceid=IN:te']]}];
+function svcDef(sv){if(sv.id==='gas')return{cons:S.gas.cons,to:S.gas.to};if(sv.id==='power')return{disc:S.bill.disc,sc:S.bill.sc,amt:S.bill.amt};return{}}
+let SVC=null;
+function svcCard(sv,v,inMain){return`<div class="card" ${inMain?'':'id="svcF"'} data-sv="${sv.id}"><h3>${esc(sv.t)} · ${esc(sv.e)}</h3>${sv.f.map(([k,l,ty])=>`<label>${esc(l)}</label><input class="f svf" data-k="${k}" ${ty==='date'?'type="date"':''} value="${esc(v[k]||'')}">`).join('')}<div class="row svl">${svcLinks(sv,v)}</div>${sv.copy&&v[sv.copy]?`<div class="row"><button class="btn" data-a="copy" data-t="${esc(v[sv.copy])}">Copy ${esc(v[sv.copy])}</button></div>`:''}${sv.tip?`<p class="note">${esc(sv.tip)}</p>`:''}</div>`}
+const svcLinks=(sv,v)=>sv.go(v).map((x,i)=>A_(x[1],x[0],i?'':'p')).join('');
+function svcUpd(card){const sv=SV.find(s=>s.id===card.dataset.sv),v={};card.querySelectorAll('.svf').forEach(i=>v[i.dataset.k]=i.value);card.querySelector('.svl').innerHTML=svcLinks(sv,v)}
+
+/* ---------- Reminders and timers ---------- */
+function addRem(a){const tm=/^\d{1,2}:\d{2}$/.test(a.time||'')?a.time.padStart(5,'0'):null;if(!tm)return null;const r={id:Date.now()+Math.random(),text:String(a.text||'Reminder'),time:tm,repeat:['daily','monthly'].includes(a.repeat)?a.repeat:'once',date:a.date||ymd(new Date()),day:+a.day||new Date().getDate(),kind:['med','bill','alarm'].includes(a.kind)?a.kind:'other',last:''};S.rem.push(r);save();return r}
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+function remWhen(r){const [h,m]=r.time.split(':');const t=hm(new Date(2000,0,1,+h,+m));return r.repeat==='daily'?'Every day at '+t:r.repeat==='monthly'?'Every month on day '+r.day+' at '+t:r.date+' at '+t}
+function nextAt(r){const [h,m]=r.time.split(':').map(Number),n=new Date();let d;if(r.repeat==='once'){const [y,mo,da]=r.date.split('-').map(Number);d=new Date(y,mo-1,da,h,m)}else if(r.repeat==='monthly'){d=new Date(n.getFullYear(),n.getMonth(),r.day,h,m);if(d<n)d=new Date(n.getFullYear(),n.getMonth()+1,r.day,h,m)}else{d=new Date(n.getFullYear(),n.getMonth(),n.getDate(),h,m);if(d<n)d=new Date(+d+864e5)}return d}
+function calLink(r){const d=nextAt(r),e=new Date(+d+9e5),f=x=>ymd(x).replace(/-/g,'')+'T'+p2(x.getHours())+p2(x.getMinutes())+'00';let u='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+enc('Chitti: '+r.text)+'&dates='+f(d)+'/'+f(e)+'&ctz=Asia/Kolkata';if(r.repeat==='daily')u+='&recur='+enc('RRULE:FREQ=DAILY');if(r.repeat==='monthly')u+='&recur='+enc('RRULE:FREQ=MONTHLY');return u}
+function remMsg(r){const nm=S.name+' గారు';if(r.kind==='med')return`${nm}, ${r.text} వేసుకునే సమయం అయ్యింది.`;if(r.kind==='bill')return`${nm}, ఈరోజు ${r.text}. UPI యాప్‌లో కట్టండి, PIN మీరే టైప్ చేయండి.`;if(r.kind==='alarm')return`శుభోదయం ${nm}! లేవండి, కొత్త రోజు మొదలైంది. జై బజరంగ్ బలీ!`;return`${nm}, గుర్తు చేస్తున్నాను: ${r.text}.`}
+setInterval(()=>{const n=new Date(),hmS=p2(n.getHours())+':'+p2(n.getMinutes()),key=ymd(n)+' '+hmS;let ch=false;
+for(const r of S.rem){if(r.time!==hmS||r.last===key)continue;if(r.repeat==='once'&&r.date!==ymd(n))continue;if(r.repeat==='monthly'&&r.day!==n.getDate())continue;r.last=key;ch=true;fire(r)}
+if(ch){S.rem=S.rem.filter(r=>!(r.repeat==='once'&&r.last));save()}},15000);
+function fire(r){beep();face('alert');const extra=r.kind==='alarm'?[{type:'youtube',q:'Venkateswara Suprabhatam'}]:r.kind==='bill'?[{type:'service',id:'power',fields:{}}]:[];reply({say:remMsg(r),actions:extra},'')}
+const TIMERS=[];
+function startTimer(sec,label){const t={end:Date.now()+sec*1e3,label};t.id=setTimeout(()=>{beep();face('alert');reply({say:`${label} అయిపోయింది!`},'');TIMERS.splice(TIMERS.indexOf(t),1)},sec*1e3);TIMERS.push(t)}
+let AC=null;function beep(){try{AC=AC||new AudioContext();[0,.35,.7].forEach(o=>{const g=AC.createGain(),os=AC.createOscillator();os.frequency.value=880;os.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.2,AC.currentTime+o);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+o+.3);os.start(AC.currentTime+o);os.stop(AC.currentTime+o+.3)})}catch(e){}}
+
+/* ---------- Robot hooks (parts come later) ---------- */
+const Robot={ready:()=>!!S.hw.esp,move(a){console.log('[robot] move',a&&a.move,'ESP32:',S.hw.esp||'not set')},device(a){console.log('[robot] device',a&&a.name,a&&a.on,'Home Assistant:',S.hw.ha||'not set')},look(deg){console.log('[robot] look',deg)},dock(){console.log('[robot] dock')}};
+
+/* ---------- Photos ---------- */
+function pick(cam){return new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';if(cam)i.setAttribute('capture','environment');i.onchange=()=>res(i.files[0]||null);i.click()})}
+function shrink(file,max){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k|0;c.height=im.height*k|0;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>res({blob:b,url:c.toDataURL('image/jpeg',.72)}),'image/jpeg',.82)};im.onerror=rej;im.src=u})}
+function d2b(u){const b=atob(u.split(',')[1]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:'image/jpeg'})}
+async function imgAsk(instr,blobs,said){if(!SAMP){toast('Needs Claude: open this app inside Claude');return}let lim={};try{lim=await SAMP.limits()}catch(e){}if(!lim.images){toast('Photo reading is not available here');return}
+face('think');$('#said').textContent='ఫోటో చూస్తున్నాను…';BUSY=true;try{const r=await ask(instr+'\nReply with ONLY JSON {"say":"<spoken Telugu, 1-3 sentences>","show":"<details>","actions":[]} using the same action formats as before if needed.',{images:blobs,modelTier:'default'});reply(r,said)}catch(e){reply({say:'ఫోటో చదవలేకపోయాను. మళ్ళీ ప్రయత్నించండి.'},said)}finally{BUSY=false}}
+
+/* ---------- Screens ---------- */
+const ic=p=>`<svg viewBox="0 0 24 24">${p}</svg>`;
+const TILES=[['services','Services','బిల్లులు, టికెట్లు, ఫుడ్','<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>'],['panchang','Panchangam','తిథి, రాహుకాలం, రాశి ఫలాలు','<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>'],['jatakam','Jatakam','జాతకం, ముహూర్తం','<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.5 6.7 19.4l1.2-6L3.4 9.3l6-.7z"/>'],['kids','Kids tutor','పాఠాలు, హోంవర్క్ చెక్','<path d="M4 19V6a2 2 0 0 1 2-2h12v15H6a2 2 0 0 0-2 2"/>'],['shop','Shop mode','ఆర్డర్లు, బిల్లు','<path d="M3 9l2-5h14l2 5M4 9v11h16V9M3 9h18"/>'],['elders','Elders','మందులు, సహాయం','<path d="M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z"/>'],['family','Family and faces','ఫోన్లు, ఫోటోలు','<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20c0-3.5 3-6 6-6s6 2.5 6 6M15 20c0-2.5 1.5-4.5 4-4.5"/>'],['reminders','Reminders and alarms','మందులు, బిల్లులు, అలారం','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 3L2 6M19 3l3 3"/>'],['notes','Notes and lists','నోట్స్, సరుకుల లిస్ట్','<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>'],['bills','Bills and gas','కరెంటు, గ్యాస్ వివరాలు','<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'],['sos','Emergency','108, 100, 112','<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/>'],['robot','Robot parts','తర్వాత కలిపే భాగాలు','<rect x="5" y="7" width="14" height="11" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01"/>'],['settings','Settings','పేరు, ఊరు, మైక్','<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>']];
+let STACK=[];
+const SC={
+more:()=>['All of Chitti',`<div class="grid">${TILES.map(t=>`<button class="tile" data-a="open" data-s="${t[0]}">${ic(t[3])}<b>${t[1]}</b><small>${t[2]}</small></button>`).join('')}</div>`],
+services:()=>['Services',`<p class="note">Say it to Chitti, like “రేపు విజయవాడ నుండి హైదరాబాద్ కి రైలు టికెట్”, or pick one. Chitti fills what it can and opens the official app or site. You always confirm, pay and type any PIN or OTP yourself.</p><div class="grid">${SV.map(s=>`<button class="tile" data-a="svc" data-id="${s.id}"><b>${s.t}</b><small>${s.e}</small></button>`).join('')}</div>`],
+svc:()=>{const sv=SV.find(s=>s.id===SVC);return[sv.e,svcCard(sv,svcDef(sv))+`<div class="row"><button class="btn y big" data-a="svcVoice">Say the details to Chitti</button></div>`]},
+panchang:()=>{const p=panch(panDay);const cell=(l,v)=>`<div><small>${l}</small><b>${esc(v)}</b></div>`;return['పంచాంగం',`<p class="note">${p.d0.getDate()} ${MO[p.d0.getMonth()]} ${p.d0.getFullYear()}, ${WD[p.w]} · ${esc(pl()[0])}</p><div class="row"><button class="btn" data-a="pDay" data-n="-1">‹ Previous day</button><button class="btn" data-a="pDay" data-n="0">Today</button><button class="btn" data-a="pDay" data-n="1">Next day ›</button></div><h4>Today</h4><div class="pg">${cell('తిథి',p.paksha+' '+p.ti)}${cell('తిథి ముగింపు',hmD(p.tiEnd))}${cell('నక్షత్రం',p.nk)}${cell('నక్షత్రం ముగింపు',hmD(p.nkEnd))}${cell('యోగం',p.yo)}${cell('చంద్ర రాశి',p.ra)}${cell('సూర్యోదయం',hm(p.rise))}${cell('సూర్యాస్తమయం',hm(p.set))}</div><h4>Times to avoid</h4><div class="pg">${cell('రాహుకాలం',hm(p.rahu[0])+' - '+hm(p.rahu[1]))}${cell('యమగండం',hm(p.yama[0])+' - '+hm(p.yama[1]))}${cell('గుళిక',hm(p.gul[0])+' - '+hm(p.gul[1]))}</div><div class="row"><button class="btn p" data-a="pRead">Read aloud</button></div><h4>రాశి ఫలాలు</h4><div class="row">${RA.map((r,i)=>`<button class="btn" data-a="rasi" data-i="${i}">${r}</button>`).join('')}</div><h4>More</h4><div class="row"><button class="btn" data-a="muhurtham">ముహూర్తం (next 30 days)</button><button class="btn" data-a="festivals">పండుగలు</button><button class="btn" data-a="open" data-s="jatakam">జాతకం</button></div><p class="note">Panchangam is worked out on this phone for ${esc(pl()[0])} (change the place in Settings). End times can differ by a few minutes from printed panchangams. Rasi phalalu and muhurtham are traditional guidance; for big events also ask your priest.</p>`]},
+jatakam:()=>{const b=S.birth;return['జాతకం',`<p class="note">Enter birth details. Chitti works out the rasi, nakshatra and lagnam on this phone, then gives a reading as traditional guidance.</p><label>Name</label><input class="f" id="bName" value="${esc(b.name)}"><label>Birth date</label><input class="f" id="bDate" type="date" value="${esc(b.date)}"><label>Birth time</label><input class="f" id="bTime" type="time" value="${esc(b.time)}"><label>Birth place</label><select class="f" id="bPlace">${plOpts(b.place)}</select><div class="row"><button class="btn p big" data-a="jatak">Make jatakam</button></div><div id="jOut"></div>`]},
+kids:()=>{const k=S.kids;return['Kids tutor',`<div class="row"><div style="flex:1"><label>Child's name</label><input class="f" id="kName" value="${esc(k.name)}"></div><div style="flex:1"><label>Class</label><input class="f" id="kCls" value="${esc(k.cls)}"></div></div><p><span class="stat">⭐ ${k.stars} stars</span></p><h4>Start a lesson</h4><div class="row">${[['Maths','లెక్కలు'],['English','ఇంగ్లీష్ పదాలు'],['Telugu','తెలుగు అక్షరాలు'],['Science','సైన్స్'],['GK','జనరల్ నాలెడ్జ్'],['Hindi','హిందీ పదాలు']].map(s=>`<button class="btn big" data-a="lesson" data-t="${s[1]}">${s[0]}<br>${s[1]}</button>`).join('')}</div><div class="row"><button class="btn y big" data-a="homework">Check homework (photo)</button><button class="btn big" data-a="revise">Practise weak spots</button></div><h4>Weak spots</h4><div>${k.weak.map((w,i)=>`<span class="chip">${esc(w)}<button class="x" data-a="rmWeak" data-i="${i}">×</button></span>`).join('')||'<p class="note">None yet. Chitti adds them when a question goes wrong.</p>'}</div><h4>Stories and rhymes</h4><div class="row"><button class="btn" data-a="askT" data-t="పిల్లలకు ఒక చిన్న నీతి కథ చెప్పు">Moral story</button><button class="btn" data-a="askT" data-t="పంచతంత్రం కథ ఒకటి చెప్పు">Panchatantra</button><button class="btn" data-a="yt" data-q="Telugu rhymes for kids">Telugu rhymes</button><button class="btn" data-a="yt" data-q="Chandamama kathalu Telugu">Chandamama kathalu</button></div><p class="note">Kids mode is on while this screen is open and after you start a lesson.</p>`]},
+shop:()=>{const s=S.shop;return['Shop mode',`<label>Shop name</label><input class="f" id="sName" value="${esc(s.name)}"><label>Shop UPI ID (for bills)</label><input class="f" id="sUpi" value="${esc(s.upi||'')}"><div class="row"><button class="btn" data-a="shopSave">Save</button></div><h4>Price list</h4>${s.items.map((i,n)=>`<div class="li"><div><b>${esc(i.n)}</b> · ₹${esc(i.p)}/${esc(i.u)}</div><button class="x" data-a="rmPrice" data-i="${n}">×</button></div>`).join('')||'<p class="note">Add the items you sell so Chitti can make bills.</p>'}<div class="row"><input class="f" id="pN" placeholder="Item" style="flex:2"><input class="f" id="pP" placeholder="₹" inputmode="decimal" style="flex:1"><input class="f" id="pU" placeholder="kg / piece" style="flex:1"><button class="btn p" data-a="addPrice">Add</button></div><div class="row"><button class="btn y big" data-a="takeOrder">Take an order by voice</button></div><p class="note">Customer says items, Chitti makes the bill with your prices, and you send it on WhatsApp.</p>`]},
+elders:()=>['Elders',`<div class="row"><button class="btn p big" data-a="help">I need help</button><a class="btn big" href="tel:108">Call 108</a></div><h4>Medicines</h4>${S.rem.filter(r=>r.kind==='med').map(r=>`<div class="li"><div><b>${esc(r.text)}</b><br><small>${esc(remWhen(r))}</small></div>${A_(calLink(r),'Calendar')}</div>`).join('')||'<p class="note">No medicines saved.</p>'}<div class="row"><input class="f" id="mN" placeholder="Medicine name" style="flex:2"><input class="f" id="mT" type="time" style="flex:1"><button class="btn p" data-a="addMed">Add</button></div><h4>Family</h4>${S.family.map(f=>`<div class="li">${f.photo?`<img src="${esc(f.photo)}" alt="">`:''}<div><b>${esc(f.name)}</b> ${esc(f.rel||'')}</div>${dig(f.phone)?A_('tel:'+dig(f.phone),'Call')+A_(wa(f.phone,''),'WhatsApp'):''}</div>`).join('')||'<p class="note">Add family in Family and faces.</p>'}<h4>Listen</h4><div class="row"><button class="btn big" data-a="yt" data-q="Venkateswara Suprabhatam">Suprabhatam</button><button class="btn big" data-a="yt" data-q="Chaganti Koteswara Rao pravachanam">Chaganti pravachanam</button><button class="btn big" data-a="yt" data-q="Hanuman Chalisa Telugu">Hanuman Chalisa</button><button class="btn big" data-a="yt" data-q="Telugu devotional songs">Bhakti songs</button></div><div class="row"><button class="btn y big" data-a="readLetter">Read a letter aloud (photo)</button></div>`],
+family:()=>['Family and faces',`${S.family.map((f,i)=>`<div class="li">${f.photo?`<img src="${esc(f.photo)}" alt="">`:''}<div><b>${esc(f.name)}</b> ${esc(f.rel||'')}<br><small>${esc(f.phone||'')}</small></div><button class="x" data-a="rmFam" data-i="${i}">×</button></div>`).join('')||'<p class="note">No family added yet.</p>'}<h4>Add someone</h4><label>Name</label><input class="f" id="fN"><label>Relation (అమ్మ, నాన్న, అన్న…)</label><input class="f" id="fR"><label>Phone</label><input class="f" id="fP" inputmode="tel"><div class="row"><button class="btn" data-a="famPhoto">Add a face photo</button><button class="btn p" data-a="addFam">Save person</button></div><p class="note" id="fPh"></p><h4>Know faces</h4><label class="sw"><input type="checkbox" id="faceOK" ${S.faceOK?'checked':''}> Allow Chitti to check faces</label><p class="note">Family photos stay on this phone. When you tap “Who is this?”, the new photo and the saved photos are sent to Claude only for that check. Ask each person before saving their photo.</p><div class="row"><button class="btn y big" data-a="whoIs">Who is this? (take photo)</button></div>`],
+reminders:()=>['Reminders and alarms',`${S.rem.map((r,i)=>`<div class="li"><div><b>${esc(r.text)}</b><br><small>${esc(remWhen(r))} · ${esc(r.kind)}</small></div>${A_(calLink(r),'Calendar')}<button class="x" data-a="rmRem" data-i="${i}">×</button></div>`).join('')||'<p class="note">Say “రోజూ ఉదయం 5 గంటలకి సుప్రభాతం అలారం” or add one below.</p>'}<h4>Add</h4><label>What</label><input class="f" id="rT"><div class="row"><input class="f" id="rH" type="time" style="flex:1"><select class="f" id="rRep" style="flex:1"><option value="once">Once (today)</option><option value="daily">Every day</option><option value="monthly">Every month</option></select><select class="f" id="rK" style="flex:1"><option value="other">Reminder</option><option value="alarm">Wake-up alarm</option><option value="med">Medicine</option><option value="bill">Bill</option></select></div><div class="row"><button class="btn p" data-a="addRemF">Save</button><button class="btn" data-a="keepOn">Keep screen on</button></div><p class="note">Chitti rings while this app is open (good for a phone on a stand). Use “Calendar” on each one so your phone reminds you even when the app is closed. Timers running: ${TIMERS.length}.</p>`],
+notes:()=>['Notes and lists',`<h4>Shopping list</h4>${S.list.map((x,i)=>`<div class="li"><div>${esc(x)}</div><button class="x" data-a="rmList" data-i="${i}">×</button></div>`).join('')||'<p class="note">Say “సరుకుల లిస్ట్‌లో బియ్యం, నూనె రాయి”.</p>'}<div class="row"><input class="f" id="lI" placeholder="Add item" style="flex:1"><button class="btn" data-a="addList">Add</button></div><div class="row">${S.list.length?(S.shopNo?A_(wa(S.shopNo,listMsg()),'Order from shop on WhatsApp','p'):'<button class="btn" data-a="open" data-s="bills">Save shop WhatsApp to order</button>')+`<button class="btn" data-a="copy" data-t="${esc(listMsg())}">Copy list</button><button class="btn" data-a="clrList">Clear list</button>`:''}</div><h4>Notes</h4>${S.notes.map((n,i)=>`<div class="li"><div>${esc(n.t)}<br><small>${esc(new Date(n.d).toLocaleDateString('en-IN'))}</small></div><button class="x" data-a="rmNote" data-i="${i}">×</button></div>`).join('')||'<p class="note">No notes yet.</p>'}<textarea class="f" id="nT" placeholder="Write a note"></textarea><div class="row"><button class="btn p" data-a="addNote">Save note</button></div>`],
+bills:()=>{const b=S.bill,g=S.gas;return['Bills and gas',`<h4>Electricity</h4><label>Company</label><select class="f" id="eD">${['APEPDCL','APSPDCL','APCPDCL','TGSPDCL','TGNPDCL'].map(x=>`<option${x===b.disc?' selected':''}>${x}</option>`).join('')}</select><label>Service number</label><input class="f" id="eS" value="${esc(b.sc)}"><div class="row"><div style="flex:1"><label>Usual amount ₹</label><input class="f" id="eA" inputmode="decimal" value="${esc(b.amt)}"></div><div style="flex:1"><label>Remind on day</label><input class="f" id="eDay" inputmode="numeric" value="${esc(b.day)}"></div></div><label>Biller UPI ID (optional)</label><input class="f" id="eU" value="${esc(b.upi)}"><h4>Gas cylinder</h4><label>Consumer number</label><input class="f" id="gC" value="${esc(g.cons)}"><label>Booking WhatsApp or SMS number</label><input class="f" id="gT" inputmode="tel" value="${esc(g.to)}"><h4>Kirana shop</h4><label>Shop WhatsApp number (for grocery orders)</label><input class="f" id="kS" inputmode="tel" value="${esc(S.shopNo)}"><div class="row"><button class="btn p big" data-a="billSave">Save</button></div><p class="note">No passwords, PINs or card numbers are ever saved. Saving a remind day also adds a monthly bill reminder.</p>`]},
+sos:()=>['Emergency',`<div class="grid">${[['112','All emergencies','అన్ని అత్యవసరాలు'],['108','Ambulance','అంబులెన్స్'],['100','Police','పోలీస్'],['101','Fire','అగ్నిమాపక'],['181','Women helpline','మహిళా హెల్ప్‌లైన్'],['1098','Child helpline','పిల్లల హెల్ప్‌లైన్'],['1930','Cyber fraud','సైబర్ మోసం']].map(x=>`<a class="tile" href="tel:${x[0]}" style="text-decoration:none"><b style="font-size:28px;color:var(--clay)">${x[0]}</b><b>${x[1]}</b><small>${x[2]}</small></a>`).join('')}</div><p class="note">If a button does not open the dialer, dial the number yourself.</p><div class="row"><button class="btn p big" data-a="help">Message family for help</button></div>`],
+robot:()=>{const h=S.hw;const parts=[['Wheels and motors','Chitti moves around the house','Motor driver + 2 DC motors'],['Head turn','Looks left and right at people','1 servo motor'],['Obstacle sensors','Stops before hitting things','Ultrasonic or IR sensors'],['Charging dock','Goes back to charge','Dock + battery pack'],['Lights and fan','“లైట్ ఆన్ చెయ్” works','ESP32 + relay board'],['TV and AC','Change channel, AC on','IR blaster on ESP32'],['Home Assistant','Control smart plugs','Home Assistant on a small PC'],['Security watch','Photo alert when someone enters while home is empty','Camera always on (robot app stage)']];return['Robot parts',`<p class="note">These need hardware that is not connected yet. The app already understands the voice commands and will send them here once the parts are added.</p>${parts.map(p=>`<div class="li"><div><b>${p[0]}</b><br><small>${p[1]} · ${p[2]}</small></div><span class="bad">Needs parts</span></div>`).join('')}<label>ESP32 address (later)</label><input class="f" id="hE" placeholder="e.g. 192.168.1.50" value="${esc(h.esp)}"><label>Home Assistant address (later)</label><input class="f" id="hH" value="${esc(h.ha)}"><div class="row"><button class="btn p" data-a="hwSave">Save</button></div>`]},
+settings:()=>['Settings',`<label>What should Chitti call you?</label><input class="f" id="sN" value="${esc(S.name)}"><label>Your place (for panchangam and weather)</label><select class="f" id="sP">${plOpts(S.place)}</select><label>Voice speed: <span id="rv">${S.rate}</span></label><input class="f" id="sR" type="range" min="0.7" max="1.3" step="0.05" value="${S.rate}"><label>Microphone</label><select class="f" id="sM"><option value="auto"${S.mic==='auto'?' selected':''}>Automatic</option><option value="claude"${S.mic==='claude'?' selected':''}>Claude dictation</option><option value="chrome"${S.mic==='chrome'?' selected':''}>Chrome speech (Telugu)</option></select><label class="sw"><input type="checkbox" id="sA" ${S.always?'checked':''}> Always listen for “హాయ్ చిట్టి” after one tap on the mic</label><div class="row"><button class="btn p" data-a="setSave">Save</button><button class="btn" data-a="sayT" data-t="నమస్కారం, నేను చిట్టి. నా గొంతు ఇలా ఉంటుంది.">Test voice</button><button class="btn" data-a="keepOn">Keep screen on</button></div><p class="note">Telugu voice on this phone: ${teV()?'<span class="stat">found</span>':'<span class="bad">not found</span> — Chitti uses the Claude voice. To add one: phone Settings › Language › Text-to-speech › Google › install Telugu.'}<br>Claude brain: ${SAMP?'<span class="stat">connected</span>':'<span class="bad">not connected</span>'} · Mic: ${DICT?'Claude dictation':SR?'Chrome speech':'keyboard mic only'}</p><h4>Your data</h4><p class="note">Everything is saved only on this phone in this browser.</p><div class="row"><button class="btn" data-a="clearAll">Delete all Chitti data</button></div>`]
+};
+function openS(n,keep){if(n==='home'){closeSheet();setMode('home');return}if(!SC[n])return;if(!keep)STACK.push(n);const [t,h]=SC[n]();$('#shT').textContent=t;$('#shBody').innerHTML=h;$('#sheet').classList.add('open');$('#shBack').style.visibility=STACK.length>1?'visible':'hidden';if(n==='kids')setMode('kids');if(n==='shop')setMode('shop');if(n==='elders')setMode('elder')}
+function closeSheet(){$('#sheet').classList.remove('open');STACK=[]}
+const reS=()=>openS(STACK[STACK.length-1],true);
+function setMode(m){MODE=m;const c=$('#modeChip');c.textContent={home:'Home mode',kids:'Kids mode',shop:'Shop mode',elder:'Elders mode'}[m];c.dataset.m=m}
+const listMsg=()=>'నమస్కారం, ఈ సరుకులు కావాలి:\n'+S.list.map((x,i)=>(i+1)+'. '+x).join('\n')+'\n- '+S.name;
+const val=id=>($('#'+id)||{}).value||'';
+
+/* ---------- Clicks ---------- */
+const A={
+mic:()=>micClick(),
+typeNow:()=>{const q=$('#q');q.scrollIntoView({block:'center'});q.focus()},
+open:b=>openS(b.dataset.s),
+close:()=>closeSheet(),
+back:()=>{STACK.pop();STACK.length?reS():closeSheet()},
+mode:()=>{setMode('home');toast('Home mode')},
+robot:()=>{document.body.classList.add('robot');try{document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}},
+robotOff:(b,e)=>{e.stopPropagation();document.body.classList.remove('robot');try{document.exitFullscreen().catch(()=>{})}catch(e2){}},
+copy:b=>{navigator.clipboard.writeText(b.dataset.t).then(()=>toast('Copied')).catch(()=>toast('Copy is not allowed here; press and hold the text to copy'))},
+sayT:b=>speak(b.dataset.t),
+askT:b=>{closeSheet();handle(b.dataset.t)},
+yt:b=>{$('#acts').innerHTML=act({type:'youtube',q:b.dataset.q});closeSheet()},
+svc:b=>{SVC=b.dataset.id;openS('svc')},
+svcVoice:()=>{const sv=SV.find(s=>s.id===SVC);CTX=`The user is filling the "${sv.e}" service. Return a service action with id "${sv.id}" and every field you can take from what they say (dates as YYYY-MM-DD). If something is missing, ask for it in "say".`;closeSheet();micClick();setTimeout(()=>{CTX=''},60000)},
+pDay:b=>{const n=+b.dataset.n;panDay=n?new Date(+panDay+n*864e5):new Date();reS()},
+pRead:()=>speak(pLine(panch(panDay))),
+rasi:b=>handle(`ఈరోజు ${RA[+b.dataset.i]} రాశి వారికి రాశి ఫలాలు చెప్పు (ఉద్యోగం, ఆరోగ్యం, కుటుంబం, శుభ సమయం).`,'\nGive the reading in "show" with short lines.'),
+muhurtham:()=>{const L=[];for(let i=1;i<=30;i++){const d=new Date(Date.now()+i*864e5),p=panch(d);L.push(`${ymd(d)} ${WD[p.w]}: ${p.paksha} ${p.ti}, ${p.nk}, ${p.yo}`)}handle('రాబోయే 30 రోజుల్లో పెళ్ళి, గృహప్రవేశం, కొత్త పని మొదలుపెట్టడానికి మంచి రోజులు చెప్పు','\nPanchangam for the next 30 days (computed on the phone, at sunrise):\n'+L.join('\n')+'\nPick good days by common Telugu tradition (avoid amavasya, rikta tithis 4/9/14, and so on), list them in "show" with the reason, and suggest confirming with the family priest.')},
+festivals:()=>handle('రాబోయే 3 నెలల్లో వచ్చే తెలుగు పండుగలు, తేదీలతో చెప్పు','\nList in "show", one per line. Say dates may differ by a day and to check a printed panchangam.'),
+jatak:()=>{const b=S.birth={name:val('bName'),date:val('bDate'),time:val('bTime'),place:val('bPlace')||'vij'};save();if(!b.date||!b.time){toast('Enter birth date and time');return}const [,la,lo]=PL[b.place],d=new Date(`${b.date}T${b.time}:00+05:30`),a=at(d),lg=lagna(d,la,lo);const txt=`${b.name||'—'}: రాశి ${RA[a.ra]}, నక్షత్రం ${NK[a.nk]} (పాదం ${Math.floor(((nm(moonL(jdOf(d))-ayan(jdOf(d))))%(40/3))/(10/3))+1}), లగ్నం ${RA[lg]}, తిథి ${tiName(a.ti)}, యోగం ${YO[a.yo]}, జన్మ వారం ${WD[d.getDay()]}.`;$('#jOut').innerHTML=`<div class="card"><h3>Birth chart basics</h3><p>${esc(txt)}</p><div class="row"><button class="btn p big" data-a="jRead" data-t="${esc(txt)}">Get jatakam reading</button></div><p class="note">Worked out on this phone (Lahiri ayanamsa). Small differences from an astrologer's chart are possible near borders.</p></div>`},
+jRead:b=>handle('ఈ జాతకం గురించి చెప్పు: స్వభావం, చదువు/ఉద్యోగం, ఆరోగ్యం, కుటుంబం, మంచి రంగు, మంచి రోజు, పరిహారాలు.','\nBirth details computed on the phone: '+b.dataset.t+'\nWrite a kind, traditional reading in "show" with short headings; never frightening; say it is traditional guidance.'),
+lesson:b=>{const k=S.kids;k.name=val('kName');k.cls=val('kCls');save();setMode('kids');handle(`${b.dataset.t} పాఠం మొదలుపెట్టు. చిన్నగా నేర్పించి ఒక ప్రశ్న అడుగు.`)},
+revise:()=>{setMode('kids');handle(S.kids.weak.length?`ఈ బలహీన అంశాల మీద మళ్ళీ ప్రాక్టీస్ చేయిద్దాం: ${S.kids.weak.join(', ')}. ఒక ప్రశ్న అడుగు.`:'ఒక చిన్న రివిజన్ ప్రశ్న అడుగు.')},
+rmWeak:b=>{S.kids.weak.splice(+b.dataset.i,1);save();reS()},
+homework:async()=>{setMode('kids');const f=await pick(true);if(!f)return;const {blob}=await shrink(f,1400);closeSheet();imgAsk(`You are Chitti, a kind Telugu tutor for ${S.kids.name||'a child'} (class ${S.kids.cls||'?'}). Check this homework photo: sums, spellings or handwriting. Praise what is right, gently explain each mistake with the right answer, in simple Telugu. Add {"type":"weak","topic":"..."} for each mistake topic and {"type":"star"} if mostly right.`,[blob],'హోంవర్క్ ఫోటో')},
+readLetter:async()=>{const f=await pick(true);if(!f)return;const {blob}=await shrink(f,1600);closeSheet();imgAsk(`You are Chitti. Read this letter, bill or paper for ${S.name}. In "say" give a short Telugu summary of what it is and what they need to do (as the sender's claim). In "show" give the full text in Telugu (translate if it is in English). If it looks like a scam or asks for a PIN or OTP, warn plainly.`,[blob],'ఉత్తరం ఫోటో')},
+help:()=>{$('#acts').innerHTML=act({type:'help'});closeSheet();speak('108 కి ఫోన్ చేయాలంటే పెద్ద బటన్ నొక్కండి. కుటుంబానికి మెసేజ్ కూడా సిద్ధంగా ఉంది.')},
+addMed:()=>{const n=val('mN'),t=val('mT');if(!n||!t){toast('Enter medicine and time');return}addRem({text:n,time:t,repeat:'daily',kind:'med'});reS()},
+shopSave:()=>{S.shop.name=val('sName');S.shop.upi=val('sUpi');save();toast('Saved')},
+addPrice:()=>{const n=val('pN'),p=parseFloat(val('pP'));if(!n||!(p>=0)){toast('Enter item and price');return}S.shop.items.push({n,p,u:val('pU')||'piece'});save();reS()},
+rmPrice:b=>{S.shop.items.splice(+b.dataset.i,1);save();reS()},
+takeOrder:()=>{setMode('shop');closeSheet();micClick()},
+famPhoto:async()=>{const f=await pick(false);if(!f)return;const {url}=await shrink(f,260);A.famPhoto.url=url;$('#fPh').textContent='Photo ready. Now tap Save person.'},
+addFam:()=>{const n=val('fN');if(!n){toast('Enter a name');return}S.family.push({name:n,rel:val('fR'),phone:val('fP'),photo:A.famPhoto.url||''});A.famPhoto.url='';save();reS()},
+rmFam:b=>{S.family.splice(+b.dataset.i,1);save();reS()},
+whoIs:async()=>{const ok=$('#faceOK');if(ok&&ok.checked!==S.faceOK){S.faceOK=ok.checked;save()}if(!S.faceOK){toast('Tick “Allow Chitti to check faces” first');return}const ref=S.family.filter(f=>f.photo);if(!ref.length){toast('Add family photos first');return}const f=await pick(true);if(!f)return;const {blob}=await shrink(f,800);closeSheet();imgAsk(`The first ${ref.length} photos are saved family members, in this order: ${ref.map((r,i)=>(i+1)+'. '+r.name).join(', ')}. The last photo is the person in front of Chitti now. If the last photo clearly matches one of them, greet that person warmly by name in Telugu ("నమస్కారం <name> గారు!"). If unsure, say you don't know them yet and ask their name. Do not guess.`,[...ref.map(r=>d2b(r.photo)),blob],'ముఖం గుర్తుపట్టు')},
+rmRem:b=>{S.rem.splice(+b.dataset.i,1);save();reS()},
+addRemF:()=>{const r=addRem({text:val('rT')||'Reminder',time:val('rH'),repeat:val('rRep'),kind:val('rK')});if(!r){toast('Pick a time');return}reS()},
+keepOn:async()=>{try{await navigator.wakeLock.request('screen');toast('Screen will stay on while Chitti is open')}catch(e){toast('Not allowed here. Set screen timeout to long in phone settings.')}},
+addList:()=>{const v=val('lI');if(v){S.list.push(v);save();reS()}},
+rmList:b=>{S.list.splice(+b.dataset.i,1);save();reS()},
+clrList:()=>{S.list=[];save();reS()},
+addNote:()=>{const v=val('nT');if(v){S.notes.unshift({t:v,d:Date.now()});save();reS()}},
+rmNote:b=>{S.notes.splice(+b.dataset.i,1);save();reS()},
+billSave:()=>{const day=parseInt(val('eDay'))||'';S.bill={disc:val('eD'),sc:val('eS'),amt:val('eA'),day,upi:val('eU')};S.gas={cons:val('gC'),to:val('gT')};S.shopNo=val('kS');if(day&&!S.rem.some(r=>r.kind==='bill')){addRem({text:'కరెంటు బిల్లు కట్టే రోజు',time:'09:00',repeat:'monthly',day,kind:'bill'})}save();toast('Saved')},
+hwSave:()=>{S.hw={esp:val('hE'),ha:val('hH')};save();toast('Saved for later')},
+setSave:()=>{S.name=val('sN')||'దినేష్';S.place=val('sP');S.rate=+val('sR')||1;S.mic=val('sM');S.always=$('#sA').checked;save();toast('Saved');reS()},
+clearAll:()=>{if(A.clearAll.armed){try{localStorage.removeItem(KEY)}catch(e){}S=JSON.parse(JSON.stringify(D));A.clearAll.armed=false;toast('All Chitti data deleted');reS();return}A.clearAll.armed=true;toast('Tap again to delete everything')}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.id==='face'&&e.target.closest('#robotExit'))return;const f=A[b.dataset.a];if(f){e.preventDefault&&b.tagName!=='A'&&e.preventDefault();f(b,e)}});
+document.addEventListener('input',e=>{const c=e.target.closest('[data-sv]');if(c&&e.target.classList.contains('svf'))svcUpd(c);if(e.target.id==='billTo'){const a=$('#billWA');if(a)a.href=wa(e.target.value,billTxt())}if(e.target.id==='sR')$('#rv').textContent=e.target.value});
+$('#ask').addEventListener('submit',e=>{e.preventDefault();const v=$('#q').value;$('#q').value='';stopTalk();handle(v)});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+const Q=[['ఇప్పుడు టైం ఎంత?','Time'],['ఈరోజు పంచాంగం','Panchangam'],['మా అమ్మకి ఆరోగ్యం జాగ్రత్త అని ఉత్తరం రాసి WhatsApp లో పెట్టు','Write a letter'],['చాగంటి గారి ప్రవచనం పెట్టు','Chaganti talk'],['రేపు ఉదయం 5 గంటలకి సుప్రభాతం అలారం పెట్టు','Wake-up alarm'],['ఈరోజు రాగి ధర ఎంత?','Ragi price'],['గ్యాస్ బుక్ చేయి','Book gas']];
+$('#quick').innerHTML=Q.map(q=>`<button class="btn" data-a="askT" data-t="${esc(q[0])}">${esc(q[1])}</button>`).join('');
+if(S.name&&new Date().getHours()<12)$('#said').textContent=`శుభోదయం ${S.name} గారు! మైక్ నొక్కి మాట్లాడండి.`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,807 @@
+package com.praavicandles.chitti;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.database.Cursor;
+import android.graphics.Color;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.AlarmClock;
+import android.provider.ContactsContract;
+import android.provider.MediaStore;
+import android.provider.Settings;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.util.Log;
+import android.view.View;
+import android.view.WindowManager;
+import android.webkit.ConsoleMessage;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+public class MainActivity extends Activity {
+  static final String TAG = "Chitti";
+  static volatile MainActivity live;
+
+  WebView web;
+  final Handler ui = new Handler(Looper.getMainLooper());
+  final ExecutorService net = Executors.newFixedThreadPool(3);
+
+  // Voice in
+  SpeechRecognizer sr;
+  boolean loopOn = false, listening = false, resumed = false, pageReady = false;
+  int errRun = 0;
+  final Runnable restart = this::startListen;
+
+  // Voice out
+  TextToSpeech tts;
+  boolean ttsReady = false, speaking = false;
+  String ttsState = "loading";
+  float rate = 1f;
+
+  // Photos
+  ValueCallback<Uri[]> fileCb;
+  Uri camUri;
+  static final int REQ_FILE = 41, REQ_PERM = 42;
+
+  String pendingSay, pendingKind;
+
+  @Override
+  protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    live = this;
+    getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    Rem.channel(this);
+    web = new WebView(this);
+    web.setBackgroundColor(Color.rgb(20, 17, 16));
+    setContentView(web);
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true);
+    s.setDomStorageEnabled(true);
+    s.setDatabaseEnabled(true);
+    s.setMediaPlaybackRequiresUserGesture(false);
+    s.setAllowFileAccess(true);
+    s.setSupportMultipleWindows(false);
+    s.setTextZoom(100);
+    web.addJavascriptInterface(new Bridge(), "Android");
+    web.setWebViewClient(new WebViewClient() {
+      @Override
+      public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        return route(r.getUrl().toString());
+      }
+
+      @SuppressWarnings("deprecation")
+      @Override
+      public boolean shouldOverrideUrlLoading(WebView v, String url) {
+        return route(url);
+      }
+
+      @Override
+      public void onPageFinished(WebView v, String url) {
+        pageReady = true;
+        sendTts();
+        sendPerms();
+        if (pendingSay != null) {
+          js("chittiRemind(" + q(pendingSay) + "," + q(pendingKind) + ")");
+          pendingSay = null;
+        }
+      }
+    });
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override
+      public boolean onConsoleMessage(ConsoleMessage m) {
+        Log.i(TAG, "js: " + m.message() + " @" + m.lineNumber());
+        return true;
+      }
+
+      @Override
+      public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+        return chooseFile(cb, p != null && p.isCaptureEnabled());
+      }
+    });
+    initTts();
+    takeIntent(getIntent());
+    web.loadUrl("file:///android_asset/index.html");
+  }
+
+  boolean route(String url) {
+    if (url.startsWith("file:///android_asset/")) return false;
+    openUrl(url);
+    return true;
+  }
+
+  @Override
+  protected void onNewIntent(Intent i) {
+    super.onNewIntent(i);
+    takeIntent(i);
+    if (pageReady && pendingSay != null) {
+      js("chittiRemind(" + q(pendingSay) + "," + q(pendingKind) + ")");
+      pendingSay = null;
+    }
+  }
+
+  void takeIntent(Intent i) {
+    if (i == null) return;
+    String say = i.getStringExtra("say");
+    if (say != null) {
+      pendingSay = say;
+      pendingKind = i.getStringExtra("kind");
+      i.removeExtra("say");
+    }
+  }
+
+  @Override
+  protected void onResume() {
+    super.onResume();
+    resumed = true;
+    live = this;
+    sendPerms();
+    if (loopOn) ui.postDelayed(restart, 600);
+  }
+
+  @Override
+  protected void onPause() {
+    super.onPause();
+    resumed = false;
+    stopListen();
+  }
+
+  @Override
+  protected void onDestroy() {
+    if (live == this) live = null;
+    try { if (sr != null) sr.destroy(); } catch (Exception ignored) {}
+    try { if (tts != null) tts.shutdown(); } catch (Exception ignored) {}
+    net.shutdownNow();
+    super.onDestroy();
+  }
+
+  @SuppressWarnings("deprecation")
+  @Override
+  public void onBackPressed() {
+    web.evaluateJavascript("window.chittiBack?chittiBack():false", v -> {
+      if (!"true".equals(v)) moveTaskToBack(true);
+    });
+  }
+
+  // ---------- JS helpers ----------
+  static String q(String s) { return JSONObject.quote(s == null ? "" : s); }
+
+  void js(String code) {
+    ui.post(() -> { if (web != null) web.evaluateJavascript("try{" + code + "}catch(e){console.log('cb '+e)}", null); });
+  }
+
+  boolean has(String p) {
+    return Build.VERSION.SDK_INT < 23 || checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
+  }
+
+  void sendPerms() {
+    if (!pageReady) return;
+    try {
+      JSONObject o = new JSONObject();
+      o.put("mic", has(Manifest.permission.RECORD_AUDIO));
+      o.put("contacts", has(Manifest.permission.READ_CONTACTS));
+      o.put("call", has(Manifest.permission.CALL_PHONE));
+      o.put("notify", Build.VERSION.SDK_INT < 33 || has(Manifest.permission.POST_NOTIFICATIONS));
+      o.put("speech", SpeechRecognizer.isRecognitionAvailable(this));
+      js("window.chittiPerms&&chittiPerms(" + o + ")");
+    } catch (Exception ignored) {}
+  }
+
+  void sendTts() { if (pageReady) js("window.chittiTts&&chittiTts(" + q(ttsState) + ")"); }
+
+  // ---------- Voice out ----------
+  void initTts() {
+    TextToSpeech.OnInitListener l = st -> {
+      if (st != TextToSpeech.SUCCESS) { ttsState = "none"; ttsFailed = true; sendTts(); if (pendingText != null) { pendingText = null; js("chittiSpoke()"); resumeLoop(); } return; }
+      ttsReady = true;
+      int r = tts.setLanguage(new Locale("te", "IN"));
+      ttsState = (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) ? "missing" : "ok";
+      tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
+          .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+      tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+        @Override public void onStart(String id) {}
+        @Override public void onDone(String id) { ui.post(() -> spokeDone(id)); }
+        @Override public void onError(String id) { ui.post(() -> spokeDone(id)); }
+        @Override public void onStop(String id, boolean interrupted) { ui.post(() -> spokeDone(id)); }
+      });
+      sendTts();
+      if (pendingText != null) { String t = pendingText; pendingText = null; speakNow(t, pendingRate); }
+    };
+    boolean google = false;
+    try { getPackageManager().getPackageInfo("com.google.android.tts", 0); google = true; } catch (Exception ignored) {}
+    tts = google ? new TextToSpeech(this, l, "com.google.android.tts") : new TextToSpeech(this, l);
+  }
+
+  int uttN = 0;
+  String lastUtt = "";
+
+  String pendingText = null; float pendingRate = 1f; boolean ttsFailed = false;
+
+  void speakNow(String text, float r) {
+    stopListen();
+    if (!ttsReady && !ttsFailed && text != null && !text.trim().isEmpty()) { pendingText = text; pendingRate = r; speaking = true; return; }
+    if (!ttsReady || text == null || text.trim().isEmpty()) { speaking = false; js("chittiSpoke()"); resumeLoop(); return; }
+    speaking = true;
+    rate = r;
+    tts.setSpeechRate(Math.max(0.6f, Math.min(1.6f, r)));
+    lastUtt = "u" + (++uttN);
+    Bundle p = new Bundle();
+    p.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f);
+    int res = tts.speak(text, TextToSpeech.QUEUE_FLUSH, p, lastUtt);
+    if (res != TextToSpeech.SUCCESS) spokeDone(lastUtt);
+  }
+
+  void spokeDone(String id) {
+    if (!lastUtt.equals(id) || !speaking) return;
+    speaking = false;
+    js("chittiSpoke()");
+    resumeLoop();
+  }
+
+  void resumeLoop() { if (loopOn) { ui.removeCallbacks(restart); ui.postDelayed(restart, 250); } }
+
+  // ---------- Voice in ----------
+  final RecognitionListener rl = new RecognitionListener() {
+    @Override public void onReadyForSpeech(Bundle p) { errRun = 0; js("chittiMic('listening')"); }
+    @Override public void onBeginningOfSpeech() { js("chittiMic('hearing')"); }
+    @Override public void onRmsChanged(float v) {}
+    @Override public void onBufferReceived(byte[] b) {}
+    @Override public void onEndOfSpeech() { js("chittiMic('thinking')"); }
+
+    @Override public void onError(int e) {
+      listening = false;
+      long wait;
+      String tell = null;
+      switch (e) {
+        case SpeechRecognizer.ERROR_NO_MATCH:
+        case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: wait = 120; break;
+        case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
+          try { sr.destroy(); } catch (Exception ignored) {}
+          sr = null; wait = 700; break;
+        case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: tell = "perm"; wait = -1; break;
+        case SpeechRecognizer.ERROR_NETWORK:
+        case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
+        case SpeechRecognizer.ERROR_SERVER: tell = "net"; wait = 3000; break;
+        case 12: case 13: tell = "lang"; wait = 6000; break;
+        default: wait = 500;
+      }
+      errRun++;
+      if (errRun > 6 && wait >= 0) wait = Math.max(wait, 4000);
+      if (tell != null) js("chittiMic('error:" + tell + "')");
+      else js("chittiMic('idle')");
+      if (wait >= 0 && loopOn) { ui.removeCallbacks(restart); ui.postDelayed(restart, wait); }
+    }
+
+    @Override public void onResults(Bundle r) {
+      listening = false;
+      ArrayList<String> t = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+      String best = t != null && !t.isEmpty() ? t.get(0) : "";
+      if (!best.isEmpty()) js("chittiHeard(" + q(best) + ",true)");
+      else js("chittiMic('idle')");
+      if (loopOn && !speaking) { ui.removeCallbacks(restart); ui.postDelayed(restart, 150); }
+    }
+
+    @Override public void onPartialResults(Bundle r) {
+      ArrayList<String> t = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+      if (t != null && !t.isEmpty() && !t.get(0).isEmpty()) js("chittiHeard(" + q(t.get(0)) + ",false)");
+    }
+
+    @Override public void onEvent(int type, Bundle p) {}
+  };
+
+  void startListen() {
+    ui.removeCallbacks(restart);
+    if (!resumed || speaking || listening) return;
+    if (!has(Manifest.permission.RECORD_AUDIO)) { js("chittiMic('error:perm')"); return; }
+    if (!SpeechRecognizer.isRecognitionAvailable(this)) { js("chittiMic('error:none')"); return; }
+    try {
+      if (sr == null) {
+        sr = SpeechRecognizer.createSpeechRecognizer(this);
+        sr.setRecognitionListener(rl);
+      }
+      Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+      i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+      i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "te-IN");
+      i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "te-IN");
+      i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+      i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+      i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1400);
+      i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200);
+      quietBeeps(true);
+      sr.startListening(i);
+      listening = true;
+    } catch (Exception e) {
+      Log.w(TAG, "listen", e);
+      listening = false;
+      try { if (sr != null) sr.destroy(); } catch (Exception ignored) {}
+      sr = null;
+      if (loopOn) ui.postDelayed(restart, 1500);
+    }
+  }
+
+  void stopListen() {
+    ui.removeCallbacks(restart);
+    if (sr != null && listening) { try { sr.cancel(); } catch (Exception ignored) {} }
+    listening = false;
+    quietBeeps(false);
+  }
+
+  boolean muted = false;
+
+  /** The phone plays a short beep each time listening starts; while Chitti listens in a loop we keep those quiet. */
+  void quietBeeps(boolean on) {
+    if (on == muted) return;
+    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+    if (am == null) return;
+    int dir = on ? AudioManager.ADJUST_MUTE : AudioManager.ADJUST_UNMUTE;
+    for (int st : new int[]{AudioManager.STREAM_SYSTEM, AudioManager.STREAM_NOTIFICATION}) {
+      try { am.adjustStreamVolume(st, dir, 0); } catch (Exception ignored) {}
+    }
+    muted = on;
+  }
+
+  // ---------- Links and apps ----------
+  boolean openUrl(String url) {
+    try {
+      Uri u = Uri.parse(url);
+      String sc = u.getScheme() == null ? "" : u.getScheme().toLowerCase(Locale.ROOT);
+      Intent i;
+      if (sc.equals("tel")) {
+        i = new Intent(has(Manifest.permission.CALL_PHONE) ? Intent.ACTION_CALL : Intent.ACTION_DIAL, u);
+      } else if (sc.equals("upi")) {
+        i = Intent.createChooser(new Intent(Intent.ACTION_VIEW, u), "Pay with");
+      } else if (sc.equals("sms") || sc.equals("smsto")) {
+        i = new Intent(Intent.ACTION_SENDTO, u);
+      } else {
+        i = new Intent(Intent.ACTION_VIEW, u);
+      }
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      startActivity(i);
+      return true;
+    } catch (ActivityNotFoundException | SecurityException e) {
+      if (url.startsWith("tel:")) {
+        try { startActivity(new Intent(Intent.ACTION_DIAL, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; } catch (Exception ignored) {}
+      }
+      return false;
+    } catch (Exception e) {
+      return false;
+    }
+  }
+
+  boolean youtube(String query) {
+    try {
+      Intent i = new Intent(Intent.ACTION_SEARCH);
+      i.setPackage("com.google.android.youtube");
+      i.putExtra("query", query);
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      startActivity(i);
+      return true;
+    } catch (Exception e) {
+      return openUrl("https://www.youtube.com/results?search_query=" + Uri.encode(query));
+    }
+  }
+
+  String appsJson() {
+    JSONArray a = new JSONArray();
+    try {
+      PackageManager pm = getPackageManager();
+      Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+      List<ResolveInfo> l = pm.queryIntentActivities(i, 0);
+      Set<String> seen = new HashSet<>();
+      for (ResolveInfo r : l) {
+        String p = r.activityInfo.packageName;
+        if (!seen.add(p)) continue;
+        JSONObject o = new JSONObject();
+        o.put("l", String.valueOf(r.loadLabel(pm)));
+        o.put("p", p);
+        a.put(o);
+      }
+    } catch (Exception ignored) {}
+    return a.toString();
+  }
+
+  String contactsJson() {
+    JSONArray a = new JSONArray();
+    if (!has(Manifest.permission.READ_CONTACTS)) return "null";
+    try (Cursor c = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+        new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER},
+        null, null, null)) {
+      Set<String> seen = new HashSet<>();
+      while (c != null && c.moveToNext()) {
+        String n = c.getString(0), p = c.getString(1);
+        if (n == null || p == null) continue;
+        String d = p.replaceAll("\\D", "");
+        if (d.length() > 10) d = d.substring(d.length() - 10);
+        if (!seen.add(n + "|" + d)) continue;
+        JSONObject o = new JSONObject();
+        o.put("n", n);
+        o.put("p", p);
+        a.put(o);
+      }
+    } catch (Exception e) {
+      Log.w(TAG, "contacts", e);
+    }
+    return a.toString();
+  }
+
+  // ---------- Photos ----------
+  boolean chooseFile(ValueCallback<Uri[]> cb, boolean cameraFirst) {
+    if (fileCb != null) fileCb.onReceiveValue(null);
+    fileCb = cb;
+    camUri = null;
+    Intent cam = null;
+    if (Build.VERSION.SDK_INT >= 29) {
+      try {
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.Images.Media.DISPLAY_NAME, "chitti_" + System.currentTimeMillis() + ".jpg");
+        v.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
+        v.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Chitti");
+        camUri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+        if (camUri != null) {
+          cam = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+          cam.putExtra(MediaStore.EXTRA_OUTPUT, camUri);
+          cam.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        }
+      } catch (Exception e) { camUri = null; }
+    }
+    Intent gal = new Intent(Intent.ACTION_GET_CONTENT);
+    gal.addCategory(Intent.CATEGORY_OPENABLE);
+    gal.setType("image/*");
+    Intent pick;
+    if (cameraFirst && cam != null) {
+      pick = Intent.createChooser(cam, "Photo");
+      pick.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{gal});
+    } else {
+      pick = Intent.createChooser(gal, "Photo");
+      if (cam != null) pick.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{cam});
+    }
+    try {
+      startActivityForResult(pick, REQ_FILE);
+      return true;
+    } catch (Exception e) {
+      fileCb = null;
+      return false;
+    }
+  }
+
+  @Override
+  protected void onActivityResult(int req, int res, Intent data) {
+    super.onActivityResult(req, res, data);
+    if (req != REQ_FILE || fileCb == null) return;
+    Uri[] out = null;
+    if (res == RESULT_OK) {
+      if (data != null && data.getData() != null) out = new Uri[]{data.getData()};
+      else if (camUri != null) out = new Uri[]{camUri};
+    } else if (camUri != null) {
+      try { getContentResolver().delete(camUri, null, null); } catch (Exception ignored) {}
+    }
+    fileCb.onReceiveValue(out);
+    fileCb = null;
+  }
+
+  // ---------- Permissions ----------
+  void askPerms() {
+    if (Build.VERSION.SDK_INT < 23) { sendPerms(); return; }
+    List<String> want = new ArrayList<>();
+    want.add(Manifest.permission.RECORD_AUDIO);
+    want.add(Manifest.permission.READ_CONTACTS);
+    want.add(Manifest.permission.CALL_PHONE);
+    if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS);
+    List<String> need = new ArrayList<>();
+    for (String p : want) if (!has(p)) need.add(p);
+    if (need.isEmpty()) { sendPerms(); if (loopOn) startListen(); return; }
+    requestPermissions(need.toArray(new String[0]), REQ_PERM);
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int req, String[] p, int[] g) {
+    super.onRequestPermissionsResult(req, p, g);
+    sendPerms();
+    if (loopOn) ui.postDelayed(restart, 400);
+  }
+
+  // ---------- Network ----------
+  static String readAll(InputStream in) throws Exception {
+    if (in == null) return "";
+    ByteArrayOutputStream b = new ByteArrayOutputStream();
+    byte[] buf = new byte[8192];
+    int n;
+    while ((n = in.read(buf)) > 0 && b.size() < 2_000_000) b.write(buf, 0, n);
+    return b.toString("UTF-8");
+  }
+
+  /** Returns {code, body}. */
+  static Object[] http(String method, String url, String body, String key) throws Exception {
+    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+    c.setConnectTimeout(15000);
+    c.setReadTimeout(60000);
+    c.setRequestMethod(method);
+    c.setRequestProperty("User-Agent", "HiChitti/1.0 (Android)");
+    if (key != null) c.setRequestProperty("x-goog-api-key", key);
+    if (body != null) {
+      c.setDoOutput(true);
+      c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+      try (OutputStream o = c.getOutputStream()) { o.write(body.getBytes(StandardCharsets.UTF_8)); }
+    }
+    int code = c.getResponseCode();
+    String text = readAll(code >= 400 ? c.getErrorStream() : c.getInputStream());
+    c.disconnect();
+    return new Object[]{code, text};
+  }
+
+  static final String[] MODELS = {"gemini-2.5-flash", "gemini-flash-latest", "gemini-2.0-flash"};
+
+  void gemini(int id, String key, String prompt, String imagesJson) {
+    net.execute(() -> {
+      String err = "net";
+      try {
+        JSONArray parts = new JSONArray();
+        parts.put(new JSONObject().put("text", prompt));
+        JSONArray imgs = new JSONArray(imagesJson == null || imagesJson.isEmpty() ? "[]" : imagesJson);
+        for (int i = 0; i < imgs.length(); i++) {
+          parts.put(new JSONObject().put("inline_data",
+              new JSONObject().put("mime_type", "image/jpeg").put("data", imgs.getString(i))));
+        }
+        for (String model : MODELS) {
+          JSONObject gc = new JSONObject().put("responseMimeType", "application/json").put("temperature", 0.7);
+          if (model.equals("gemini-2.5-flash")) gc.put("thinkingConfig", new JSONObject().put("thinkingBudget", 0));
+          JSONObject req = new JSONObject()
+              .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", parts)))
+              .put("generationConfig", gc);
+          Object[] r = http("POST", "https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent",
+              req.toString(), key.trim());
+          int code = (Integer) r[0];
+          String body = (String) r[1];
+          if (code == 200) {
+            JSONObject o = new JSONObject(body);
+            JSONArray cands = o.optJSONArray("candidates");
+            StringBuilder sb = new StringBuilder();
+            if (cands != null && cands.length() > 0) {
+              JSONArray ps = cands.getJSONObject(0).optJSONObject("content") == null ? null
+                  : cands.getJSONObject(0).getJSONObject("content").optJSONArray("parts");
+              if (ps != null) for (int i = 0; i < ps.length(); i++) sb.append(ps.getJSONObject(i).optString("text", ""));
+            }
+            if (sb.length() == 0) { err = "empty"; break; }
+            js("chittiGem(" + id + ",true," + q(sb.toString()) + ")");
+            return;
+          }
+          String low = body.toLowerCase(Locale.ROOT);
+          if (code == 400 && (low.contains("api key") || low.contains("api_key"))) { err = "bad_key"; break; }
+          if (code == 401 || code == 403) { err = low.contains("location") || low.contains("region") ? "region" : "bad_key"; break; }
+          if (code == 429) { err = "quota"; continue; }
+          if (code == 404 || code == 400 || code >= 500) { err = code >= 500 ? "busy" : "model"; continue; }
+          err = "http" + code;
+          break;
+        }
+      } catch (Exception e) {
+        Log.w(TAG, "gemini", e);
+        err = "net";
+      }
+      js("chittiGem(" + id + ",false," + q(err) + ")");
+    });
+  }
+
+  void httpGet(int id, String url) {
+    net.execute(() -> {
+      try {
+        if (!url.startsWith("https://")) throw new IllegalArgumentException("https only");
+        Object[] r = http("GET", url, null, null);
+        int code = (Integer) r[0];
+        js("chittiHttp(" + id + "," + (code == 200) + "," + q((String) r[1]) + ")");
+      } catch (Exception e) {
+        js("chittiHttp(" + id + ",false,\"net\")");
+      }
+    });
+  }
+
+  /** Called by ReminderReceiver while Chitti is open, so Chitti also says it aloud. */
+  void reminderNow(String msg, String kind) {
+    ui.post(() -> { if (resumed && pageReady) js("chittiRemind(" + q(msg) + "," + q(kind) + ")"); });
+  }
+
+  // ---------- Bridge for the page ----------
+  class Bridge {
+    @JavascriptInterface public void speak(String t, float r) { ui.post(() -> speakNow(t, r)); }
+
+    @JavascriptInterface public void stopSpeak() {
+      ui.post(() -> {
+        try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
+        if (speaking) { speaking = false; js("chittiSpoke()"); }
+        resumeLoop();
+      });
+    }
+
+    @JavascriptInterface public void listenLoop(boolean on) {
+      ui.post(() -> { loopOn = on; if (on) { if (!speaking) startListen(); } else stopListen(); });
+    }
+
+    @JavascriptInterface public void listenNow() {
+      ui.post(() -> {
+        try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
+        speaking = false;
+        if (listening) { try { sr.cancel(); } catch (Exception ignored) {} listening = false; }
+        startListen();
+      });
+    }
+
+    @JavascriptInterface public void stopListening() { ui.post(MainActivity.this::stopListen); }
+
+    @JavascriptInterface public void gemini(int id, String key, String prompt, String imgs) { MainActivity.this.gemini(id, key, prompt, imgs); }
+
+    @JavascriptInterface public void httpGet(int id, String url) { MainActivity.this.httpGet(id, url); }
+
+    @JavascriptInterface public void openUrl(String u) { ui.post(() -> MainActivity.this.openUrl(u)); }
+
+    @JavascriptInterface public void youtube(String qy) { ui.post(() -> MainActivity.this.youtube(qy)); }
+
+    @JavascriptInterface public void call(String num) {
+      String d = num == null ? "" : num.replaceAll("[^0-9+]", "");
+      if (!d.isEmpty()) ui.post(() -> MainActivity.this.openUrl("tel:" + d));
+    }
+
+    @JavascriptInterface public String contacts() { return contactsJson(); }
+
+    @JavascriptInterface public String apps() { return appsJson(); }
+
+    @JavascriptInterface public boolean openPkg(String pkg) {
+      try {
+        Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) return false;
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ui.post(() -> { try { startActivity(i); } catch (Exception ignored) {} });
+        return true;
+      } catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface public boolean setAlarm(int h, int m, String label, boolean daily) {
+      try {
+        Intent i = new Intent(AlarmClock.ACTION_SET_ALARM);
+        i.putExtra(AlarmClock.EXTRA_HOUR, h);
+        i.putExtra(AlarmClock.EXTRA_MINUTES, m);
+        i.putExtra(AlarmClock.EXTRA_MESSAGE, label == null ? "Chitti" : label);
+        i.putExtra(AlarmClock.EXTRA_SKIP_UI, true);
+        i.putExtra(AlarmClock.EXTRA_VIBRATE, true);
+        if (daily) {
+          ArrayList<Integer> days = new ArrayList<>();
+          for (int d = Calendar.SUNDAY; d <= Calendar.SATURDAY; d++) days.add(d);
+          i.putExtra(AlarmClock.EXTRA_DAYS, days);
+        }
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(i);
+        return true;
+      } catch (Exception e) { Log.w(TAG, "alarm", e); return false; }
+    }
+
+    @JavascriptInterface public boolean setTimer(int sec, String label) {
+      try {
+        Intent i = new Intent(AlarmClock.ACTION_SET_TIMER);
+        i.putExtra(AlarmClock.EXTRA_LENGTH, Math.max(1, sec));
+        i.putExtra(AlarmClock.EXTRA_MESSAGE, label == null ? "Chitti" : label);
+        i.putExtra(AlarmClock.EXTRA_SKIP_UI, true);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        startActivity(i);
+        return true;
+      } catch (Exception e) { Log.w(TAG, "timer", e); return false; }
+    }
+
+    @JavascriptInterface public boolean showAlarms() {
+      try { startActivity(new Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return true; }
+      catch (Exception e) { return false; }
+    }
+
+    @JavascriptInterface public void syncRem(String json) { Rem.save(MainActivity.this, json); }
+
+    @JavascriptInterface public void copy(String t) {
+      ui.post(() -> {
+        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("Chitti", t));
+      });
+    }
+
+    @JavascriptInterface public void keepOn(boolean on) {
+      ui.post(() -> {
+        if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      });
+    }
+
+    @SuppressWarnings("deprecation")
+    @JavascriptInterface public void fullscreen(boolean on) {
+      ui.post(() -> {
+        int f = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        getWindow().getDecorView().setSystemUiVisibility(on ? f : 0);
+      });
+    }
+
+    @JavascriptInterface public void askPerms() { ui.post(MainActivity.this::askPerms); }
+
+    @JavascriptInterface public void installTts() {
+      ui.post(() -> {
+        try { startActivity(new Intent(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (Exception e) {
+          try { startActivity(new Intent("com.android.settings.TTS_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) {}
+        }
+      });
+    }
+
+    @JavascriptInterface public void appSettings() {
+      ui.post(() -> {
+        try {
+          startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName()))
+              .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (Exception ignored) {}
+      });
+    }
+
+    @JavascriptInterface public String version() { return "1.0"; }
+
+    @JavascriptInterface public boolean torch(boolean on) {
+      try {
+        android.hardware.camera2.CameraManager cm = (android.hardware.camera2.CameraManager) getSystemService(Context.CAMERA_SERVICE);
+        for (String id : cm.getCameraIdList()) {
+          Boolean f = cm.getCameraCharacteristics(id).get(android.hardware.camera2.CameraCharacteristics.FLASH_INFO_AVAILABLE);
+          if (f != null && f) { cm.setTorchMode(id, on); return true; }
+        }
+      } catch (Exception e) { Log.w("Chitti", "torch", e); }
+      return false;
+    }
+
+    @JavascriptInterface public void volume(String dir) {
+      ui.post(() -> {
+        try {
+          AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+          int st = AudioManager.STREAM_MUSIC, max = am.getStreamMaxVolume(st), cur = am.getStreamVolume(st);
+          int v = "down".equals(dir) ? Math.max(0, cur - Math.max(1, max / 5)) : "mute".equals(dir) ? 0 : "max".equals(dir) ? max : Math.min(max, cur + Math.max(1, max / 5));
+          am.setStreamVolume(st, v, AudioManager.FLAG_SHOW_UI);
+        } catch (Exception e) { Log.w("Chitti", "volume", e); }
+      });
+    }
+
+    @JavascriptInterface public int battery() {
+      try {
+        android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(Context.BATTERY_SERVICE);
+        return bm.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY);
+      } catch (Exception e) { return -1; }
+    }
+  }
+}
