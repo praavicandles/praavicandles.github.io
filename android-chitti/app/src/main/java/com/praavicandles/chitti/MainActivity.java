@@ -124,6 +124,7 @@ public class MainActivity extends Activity {
       public void onPageFinished(WebView v, String url) {
         pageReady = true;
         sendTts();
+        if (pendingJs != null) { final String c = pendingJs; pendingJs = null; ui.postDelayed(() -> js(c), 2500); }
         sendPerms();
         if (pendingSay != null) {
           js("chittiRemind(" + q(pendingSay) + "," + q(pendingKind) + ")");
@@ -157,6 +158,7 @@ public class MainActivity extends Activity {
   @Override
   protected void onNewIntent(Intent i) {
     super.onNewIntent(i);
+    setIntent(i);
     takeIntent(i);
     if (pageReady && pendingSay != null) {
       js("chittiRemind(" + q(pendingSay) + "," + q(pendingKind) + ")");
@@ -164,8 +166,26 @@ public class MainActivity extends Activity {
     }
   }
 
+  String pendingJs = null;
+
+  /** Only for automatic tests on a computer: needs USB debugging and a setting that only adb can make. */
+  boolean testMode() {
+    try {
+      return "1".equals(Settings.Global.getString(getContentResolver(), "chitti_test"))
+          && Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+    } catch (Exception e) { return false; }
+  }
+
   void takeIntent(Intent i) {
     if (i == null) return;
+    String b = i.getStringExtra("chitti_js_b64");
+    if (b != null) {
+      i.removeExtra("chitti_js_b64");
+      if (testMode()) {
+        try { String code = new String(android.util.Base64.decode(b, android.util.Base64.DEFAULT), StandardCharsets.UTF_8);
+          if (pageReady) js(code); else pendingJs = code; } catch (Exception e) { Log.w(TAG, "test js", e); }
+      }
+    }
     String say = i.getStringExtra("say");
     if (say != null) {
       pendingSay = say;
@@ -240,7 +260,13 @@ public class MainActivity extends Activity {
       ttsReady = true;
       int r = tts.setLanguage(new Locale("te", "IN"));
       ttsState = (r == TextToSpeech.LANG_MISSING_DATA || r == TextToSpeech.LANG_NOT_SUPPORTED) ? "missing" : "ok";
-      tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANT)
+      if (!ttsState.equals("ok")) {
+        // No Telugu voice on this phone yet: use the Indian English voice so Chitti still talks (text is also on screen).
+        int r2 = tts.setLanguage(new Locale("en", "IN"));
+        if (r2 == TextToSpeech.LANG_MISSING_DATA || r2 == TextToSpeech.LANG_NOT_SUPPORTED) tts.setLanguage(Locale.getDefault());
+      }
+      Log.i(TAG, "TTS ready: " + ttsState + " engine " + tts.getDefaultEngine());
+      tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
           .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
       tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
         @Override public void onStart(String id) {}
@@ -254,6 +280,14 @@ public class MainActivity extends Activity {
     boolean google = false;
     try { getPackageManager().getPackageInfo("com.google.android.tts", 0); google = true; } catch (Exception ignored) {}
     tts = google ? new TextToSpeech(this, l, "com.google.android.tts") : new TextToSpeech(this, l);
+    // If the voice engine never starts (battery saver, no engine), do not leave Chitti waiting forever.
+    ui.postDelayed(() -> {
+      if (!ttsReady && !ttsFailed) {
+        Log.w(TAG, "TTS did not start in 8s");
+        ttsFailed = true; ttsState = "none"; sendTts();
+        if (pendingText != null) { pendingText = null; speaking = false; js("chittiSpoke()"); resumeLoop(); }
+      }
+    }, 8000);
   }
 
   int uttN = 0;
@@ -262,6 +296,7 @@ public class MainActivity extends Activity {
   String pendingText = null; float pendingRate = 1f; boolean ttsFailed = false;
 
   void speakNow(String text, float r) {
+    Log.i(TAG, "SPEAK: " + text);
     stopListen();
     if (!ttsReady && !ttsFailed && text != null && !text.trim().isEmpty()) { pendingText = text; pendingRate = r; speaking = true; return; }
     if (!ttsReady || text == null || text.trim().isEmpty()) { speaking = false; js("chittiSpoke()"); resumeLoop(); return; }
@@ -272,11 +307,13 @@ public class MainActivity extends Activity {
     Bundle p = new Bundle();
     p.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1f);
     int res = tts.speak(text, TextToSpeech.QUEUE_FLUSH, p, lastUtt);
+    Log.i(TAG, "TTS speak result " + res + " id " + lastUtt);
     if (res != TextToSpeech.SUCCESS) spokeDone(lastUtt);
   }
 
   void spokeDone(String id) {
     if (!lastUtt.equals(id) || !speaking) return;
+    Log.i(TAG, "SPOKE " + id);
     speaking = false;
     js("chittiSpoke()");
     resumeLoop();
@@ -340,7 +377,7 @@ public class MainActivity extends Activity {
       String best = t != null && !t.isEmpty() ? t.get(0) : "";
       if (!best.isEmpty()) js("chittiHeard(" + q(best) + ",true)");
       else js("chittiMic('idle')");
-      if (loopOn && !speaking) { ui.removeCallbacks(restart); ui.postDelayed(restart, 150); }
+      if (loopOn && !speaking) { ui.removeCallbacks(restart); ui.postDelayed(restart, 1500); }
     }
 
     @Override public void onPartialResults(Bundle r) {
@@ -789,6 +826,7 @@ public class MainActivity extends Activity {
         }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
+        Log.i(TAG, "ALARM set " + h + ":" + m + " daily=" + daily);
         return true;
       } catch (Exception e) { Log.w(TAG, "alarm", e); return false; }
     }
@@ -801,6 +839,7 @@ public class MainActivity extends Activity {
         i.putExtra(AlarmClock.EXTRA_SKIP_UI, true);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         startActivity(i);
+        Log.i(TAG, "TIMER set " + sec);
         return true;
       } catch (Exception e) { Log.w(TAG, "timer", e); return false; }
     }
@@ -854,7 +893,7 @@ public class MainActivity extends Activity {
       });
     }
 
-    @JavascriptInterface public String version() { return "1.2"; }
+    @JavascriptInterface public String version() { return "1.3"; }
 
     @JavascriptInterface public boolean pickContact() {
       ui.post(() -> {

@@ -11,12 +11,12 @@ rep("birth:{name:'',date:'',time:'',place:'vij'}};","birth:{name:'',date:'',time
 rep("function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this phone')}}",
 "function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save on this phone')}if(NAT)try{Android.syncRem(JSON.stringify(S.rem.filter(r=>!r.clock).map(r=>Object.assign({},r,{msg:remMsg(r)}))))}catch(e){}}")
 rep("function speak(t,after){t=String(t||'').slice(0,1800);if(!t){after&&after();return}",
-"function speak(t,after){t=String(t||'').slice(0,1800);if(!t){after&&after();return}\nif(NAT){SPEAK=true;face('talk');NSPK=()=>{SPEAK=false;if($('#face').dataset.s==='talk')face('idle');after&&after()};Android.speak(t.replace(/[*_#>`•]/g,' '),+S.rate||1);return}")
+"function speak(t,after){t=String(t||'').slice(0,1800);if(!t){after&&after();return}\nif(NAT){natSpeak(t,after);return}")
 rep("function stopTalk(){","function stopTalk(){if(NAT){NSPK=null;try{Android.stopSpeak()}catch(e){}}")
 rep("const wake=/(హాయ్\\s*|హై\\s*|hi\\s*|hey\\s*)?(చిట్టి|చిట్టీ|చిట్టి\\b|chitti)/i;",
 "const wake=/(హాయ్\\s*|హై\\s*|హేయ్\\s*|హే\\s*|hi\\s*|hey\\s*|hai\\s*)?(చిట్టి|చిట్టీ|చిట్టి|సిట్టి|చిట్టి|chitti|chitty|chiti|city)/i;")
 rep("function onFinal(text){text=String(text||'').trim();if(!text||SPEAK)return;",
-"function onFinal(text){text=String(text||'').trim();if(!text||SPEAK)return;\nif(NAT){natHeard(text);return}")
+"function onFinal(text){text=String(text||'').trim();if(NAT){if(!text)return;if(SPEAK)stopTalk();natHeard(text);return}\nif(!text||SPEAK)return;")
 rep("function setHint(){","function setHint(){if(NAT){$('#micHint').textContent=S.listen?'“హాయ్ చిట్టి” అని పిలిచి మాట్లాడండి. మొహం మీద తాకినా వింటాను.':'చిట్టి మొహం మీద నొక్కి మాట్లాడండి. Google మైక్ తెరుచుకుంటుంది.';$('#q').placeholder='Or type here…';return}")
 rep("function micClick(){","function micClick(){if(NAT){natMic();return}")
 rep("#heard:empty{display:none}","#heard:empty{display:none}\n#micState{margin:6px 0 0;font-size:15px;font-weight:600}#micState.on{color:#1f8a4c}#micState.off{color:#7a7a7a}#micState.err{color:#c0392b;font-weight:500}\n#heard{font-size:17px;color:inherit}")

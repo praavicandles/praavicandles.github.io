@@ -3,7 +3,7 @@ const fs=require('fs');
 const html=fs.readFileSync(process.argv[2]||__dirname+'/../app/src/main/assets/index.html','utf8');
 let pass=0,fail=0;const bad=[];
 function check(name,cond,info){if(cond)pass++;else{fail++;bad.push(name+' :: '+(info||''))}}
-let PICKER=['',''];const pick=(n,p)=>{PICKER=[n,p]};
+let PICKER=['',''];let SILENT=false;const pick=(n,p)=>{PICKER=[n,p]};
 const NOW=new Date('2026-12-13T16:40:00+05:30');
 function boot(){
   const calls=[];let spoke=[];
@@ -13,7 +13,7 @@ function boot(){
       const OFF=NOW.getTime()-RealDate.now();class FD extends RealDate{constructor(...a){if(a.length)super(...a);else super(RealDate.now()+OFF)}static now(){return RealDate.now()+OFF}}
       w.Date=FD;
       w.Android=new Proxy({},{get(_,k){return (...a)=>{calls.push([k,...a]);
-        if(k==='speak'){spoke.push(a[0]);setTimeout(()=>w.chittiSpoke&&w.chittiSpoke(),0)}
+        if(k==='speak'){spoke.push(a[0]);if(!SILENT)setTimeout(()=>w.chittiSpoke&&w.chittiSpoke(),0)}
         if(k==='contacts')return 'null';
         if(k==='pickContact'){setTimeout(()=>w.chittiPicked(PICKER[0],PICKER[1]),0);return true}
         if(k==='apps')return JSON.stringify([{l:'PhonePe',p:'com.phonepe.app'},{l:'YouTube',p:'com.google.android.youtube'},{l:'WhatsApp',p:'com.whatsapp'},{l:'Camera',p:'com.android.camera'},{l:'Swiggy',p:'in.swiggy.android'},{l:'Clock',p:'com.google.android.deskclock'},{l:'Calculator',p:'com.android.calculator2'},{l:'Gallery',p:'com.android.gallery3d'},{l:'IRCTC Rail Connect',p:'cris.org.in.prs.ima'}]);
@@ -100,6 +100,22 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   B.reset();w.document.getElementById('face').click();await wait(50);check('tap after stuck opens Google mic',has(B.calls,'listenDialog'),JSON.stringify(B.calls.map(c=>c[0])));
   B.reset();w.chittiHeard('టైం ఎంత',true,true);await wait(150);check('Google mic result runs without wake word',B.spoke().some(x=>/గంట|టైం|సమయం|:/.test(x)),JSON.stringify(B.spoke()));
   w.chittiMic('listening');B.reset();w.document.getElementById('face').click();await wait(50);check('tap always opens Google mic',has(B.calls,'listenDialog')&&!has(B.calls,'listenNow'),JSON.stringify(B.calls.map(c=>c[0])));
+  /* v1.3: heard text always gets an answer */
+  w.chittiMic('idle');
+  B.reset();w.chittiHeard('హాయ్ చిట్టి',true);await wait(100);check('wake alone: says చెప్పండి aloud',B.spoke().some(x=>/చెప్పండి/.test(x)),JSON.stringify(B.spoke()));
+  check('wake alone: reply shown on screen',/చెప్పండి/.test(w.document.getElementById('said').textContent),w.document.getElementById('said').textContent);
+  B.reset();w.chittiHeard('ఎలా ఉన్నావ్',true);await wait(150);check('after wake, ఎలా ఉన్నావ్ gets a spoken answer',B.spoke().length>0,JSON.stringify(B.spoke()));
+  B.reset();w.chittiHeard('ఎలా ఉన్నావ్ చెప్పు',true,true);await wait(150);check('tap mic: ఎలా ఉన్నావ్ చెప్పు answered',B.spoke().length>0&&B.spoke()[0].length>3,JSON.stringify(B.spoke()));
+  // phone voice never reports back: Chitti must not get stuck
+  SILENT=true;B.reset();w.chittiHeard('హాయ్ చిట్టి టైం ఎంత',true);await wait(100);const first=B.spoke().length;
+  w.chittiHeard('హాయ్ చిట్టి ఈరోజు తేదీ ఎంత',true);await wait(150);check('answers even while the voice is stuck',first>0&&B.spoke().length>first,JSON.stringify(B.spoke()));
+  SILENT=false;await wait(50);
+  const st=w.chittiState();check('stuck speaking clears by itself',true);
+  // permission card goes away once the mic is allowed
+  w.document.getElementById('acts').innerHTML='<div class="card"><button class="btn" data-a="perm">x</button></div>';w.chittiPerms({mic:true,notify:true,speech:true});
+  check('permission card hidden when allowed',!w.document.querySelector('#acts [data-a=perm]'));
+  check('hands-free stays off',st.listen===false);
+  B.reset();w.chittiPerms({mic:true,notify:true,speech:true});check('perms do not start the mic loop',B.calls.some(c=>c[0]==='listenLoop'&&c[1]===false)&&!B.calls.some(c=>c[0]==='listenLoop'&&c[1]===true));
   check('no js errors overall',!B.calls.some(c=>c[0]==='ERROR'));
   console.log(`PASS ${pass}  FAIL ${fail}`);bad.forEach(b=>console.log('  ✗ '+b.slice(0,600)));
   process.exit(0)

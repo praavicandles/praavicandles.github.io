@@ -33,47 +33,35 @@ jobs:
         run: cp android-chitti/app/build/outputs/apk/release/app-release.apk hi-chitti.apk
       - uses: actions/upload-artifact@v4
         with: { name: hi-chitti-apk, path: hi-chitti.apk }
-      - name: Publish release
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          gh release delete chitti-app --yes --cleanup-tag 2>/dev/null || true
-          gh release create chitti-app hi-chitti.apk --target "${{ github.sha }}" --title "Hi Chitti app" --notes "Hi Chitti Telugu voice assistant for Android. Install hi-chitti.apk on your phone."
   emulator-test:
     needs: apk
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: hi-chitti-apk }
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Install and open on an Android 11 phone emulator
+      - name: Full test on an Android 11 phone emulator (two rounds)
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 30
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: |
-            adb install -r hi-chitti.apk
-            adb shell pm grant com.praavicandles.chitti android.permission.RECORD_AUDIO || true
-            adb shell pm grant com.praavicandles.chitti android.permission.READ_CONTACTS || true
-            adb shell pm grant com.praavicandles.chitti android.permission.CALL_PHONE || true
-            adb logcat -c
-            adb shell am start -n com.praavicandles.chitti/.MainActivity
-            sleep 25
-            adb exec-out screencap -p > screen-start.png
-            adb shell input tap 540 700 || true
-            sleep 8
-            adb exec-out screencap -p > screen-tap.png
-            adb logcat -d > logcat.txt
-            adb shell pidof com.praavicandles.chitti && echo APP_RUNNING
-            grep -iE "Uncaught|FATAL EXCEPTION" logcat.txt && exit 1 || echo NO_CRASH
-      - uses: actions/upload-artifact@v4
+          script: bash android-chitti/tests/emulator-test.sh hi-chitti.apk
+      - name: Keep test pictures and logs
         if: always()
-        with:
-          name: emulator-test
-          path: |
-            *.png
-            logcat.txt
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          cd emu && tar czf ../emu-test.tgz . && cd ..
+          gh release delete chitti-test --yes --cleanup-tag -R "${{ github.repository }}" 2>/dev/null || true
+          gh release create chitti-test emu-test.tgz emu/results.txt hi-chitti.apk --prerelease --target "${{ github.sha }}" --title "Hi Chitti test run" --notes "Automatic emulator test results." -R "${{ github.repository }}"
+      - name: Publish the app only after every check passed
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete chitti-app --yes --cleanup-tag -R "${{ github.repository }}" 2>/dev/null || true
+          gh release create chitti-app hi-chitti.apk --target "${{ github.sha }}" --title "Hi Chitti app" --notes "Hi Chitti Telugu voice assistant for Android. Install hi-chitti.apk on your phone." -R "${{ github.repository }}"
