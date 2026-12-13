@@ -1,6 +1,6 @@
-const {JSDOM}=require('/home/user/chitti/build/node_modules/jsdom');
+const {JSDOM}=require('jsdom');
 const fs=require('fs');
-const html=fs.readFileSync(process.argv[2]||'/home/user/chitti/build/app.html','utf8');
+const html=fs.readFileSync(process.argv[2]||__dirname+'/../app/src/main/assets/index.html','utf8');
 let pass=0,fail=0;const bad=[];
 function check(name,cond,info){if(cond)pass++;else{fail++;bad.push(name+' :: '+(info||''))}}
 let PICKER=['',''];const pick=(n,p)=>{PICKER=[n,p]};
