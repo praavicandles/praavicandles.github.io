@@ -1,6 +1,6 @@
 import re,sys
-src=open('chitti-web.html').read()
-nat=open('native-layer.js').read()
+src=open('/home/user/chitti/index.html').read()
+nat=open('/home/user/chitti/native.js').read()
 nat=nat.replace("if(t==='news'){REPLYRUN='news';return''}\n",'')
 def rep(old,new,count=1):
     global src
@@ -19,6 +19,7 @@ rep("function onFinal(text){text=String(text||'').trim();if(!text||SPEAK)return;
 "function onFinal(text){text=String(text||'').trim();if(!text||SPEAK)return;\nif(NAT){natHeard(text);return}")
 rep("function setHint(){","function setHint(){if(NAT){$('#micHint').textContent='“హాయ్ చిట్టి” అని పిలిచి మాట్లాడండి. మొహం మీద తాకినా వింటాను.';$('#q').placeholder='Or type here…';return}")
 rep("function micClick(){","function micClick(){if(NAT){natMic();return}")
+rep("#heard:empty{display:none}","#heard:empty{display:none}\n#micState{margin:6px 0 0;font-size:15px;font-weight:600}#micState.on{color:#1f8a4c}#micState.off{color:#7a7a7a}#micState.err{color:#c0392b;font-weight:500}\n#heard{font-size:17px;color:inherit}")
 rep("caps(0);setTimeout(setHint,4000);","if(!NAT){caps(0);setTimeout(setHint,4000)}else setHint();")
 rep("async function ask(input,opts){const r=await SAMP(input,","async function ask(input,opts){const r=await (NAT?gemini:SAMP)(input,")
 # handle

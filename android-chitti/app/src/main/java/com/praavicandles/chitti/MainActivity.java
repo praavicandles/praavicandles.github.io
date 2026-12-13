@@ -9,7 +9,9 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.ComponentName;
 import android.content.pm.ResolveInfo;
+import android.speech.RecognitionService;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.media.AudioAttributes;
@@ -69,7 +71,9 @@ public class MainActivity extends Activity {
   // Voice in
   SpeechRecognizer sr;
   boolean loopOn = false, listening = false, resumed = false, pageReady = false;
-  int errRun = 0;
+  int errRun = 0, hardRun = 0;
+  long listenAt = 0;
+  boolean gotReady = false;
   final Runnable restart = this::startListen;
 
   // Voice out
@@ -81,7 +85,7 @@ public class MainActivity extends Activity {
   // Photos
   ValueCallback<Uri[]> fileCb;
   Uri camUri;
-  static final int REQ_FILE = 41, REQ_PERM = 42, REQ_CONTACT = 43;
+  static final int REQ_FILE = 41, REQ_PERM = 42, REQ_CONTACT = 43, REQ_SPEECH = 44;
 
   String pendingSay, pendingKind;
 
@@ -282,34 +286,50 @@ public class MainActivity extends Activity {
 
   // ---------- Voice in ----------
   final RecognitionListener rl = new RecognitionListener() {
-    @Override public void onReadyForSpeech(Bundle p) { errRun = 0; js("chittiMic('listening')"); }
-    @Override public void onBeginningOfSpeech() { js("chittiMic('hearing')"); }
+    @Override public void onReadyForSpeech(Bundle p) { gotReady = true; js("chittiMic('listening')"); }
+    @Override public void onBeginningOfSpeech() { errRun = 0; hardRun = 0; js("chittiMic('hearing')"); }
     @Override public void onRmsChanged(float v) {}
     @Override public void onBufferReceived(byte[] b) {}
     @Override public void onEndOfSpeech() { js("chittiMic('thinking')"); }
 
     @Override public void onError(int e) {
       listening = false;
-      long wait;
-      String tell = null;
+      long sinceStart = System.currentTimeMillis() - listenAt;
+      boolean quiet = (e == SpeechRecognizer.ERROR_NO_MATCH || e == SpeechRecognizer.ERROR_SPEECH_TIMEOUT);
+      // A "no match" that comes back at once (under a second) means the recognizer is not really listening.
+      if (quiet && (sinceStart > 1500 || gotReady && sinceStart > 900)) {
+        hardRun = 0;
+        js("chittiMic('idle')");
+        if (loopOn) { ui.removeCallbacks(restart); ui.postDelayed(restart, 200); }
+        return;
+      }
+      String tell;
+      boolean fresh = true;
       switch (e) {
-        case SpeechRecognizer.ERROR_NO_MATCH:
-        case SpeechRecognizer.ERROR_SPEECH_TIMEOUT: wait = 120; break;
-        case SpeechRecognizer.ERROR_RECOGNIZER_BUSY:
-          try { sr.destroy(); } catch (Exception ignored) {}
-          sr = null; wait = 700; break;
-        case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: tell = "perm"; wait = -1; break;
+        case SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS: tell = "perm"; break;
         case SpeechRecognizer.ERROR_NETWORK:
         case SpeechRecognizer.ERROR_NETWORK_TIMEOUT:
-        case SpeechRecognizer.ERROR_SERVER: tell = "net"; wait = 3000; break;
-        case 12: case 13: tell = "lang"; wait = 6000; break;
-        default: wait = 500;
+        case SpeechRecognizer.ERROR_SERVER: tell = "net"; fresh = false; break;
+        case SpeechRecognizer.ERROR_AUDIO: tell = "audio"; break;
+        case SpeechRecognizer.ERROR_RECOGNIZER_BUSY: tell = "busy"; break;
+        case 12: case 13: tell = "lang"; break;
+        default: tell = "code" + e;
       }
+      hardRun++;
       errRun++;
-      if (errRun > 6 && wait >= 0) wait = Math.max(wait, 4000);
-      if (tell != null) js("chittiMic('error:" + tell + "')");
-      else js("chittiMic('idle')");
-      if (wait >= 0 && loopOn) { ui.removeCallbacks(restart); ui.postDelayed(restart, wait); }
+      Log.w(TAG, "speech error " + e + " after " + sinceStart + "ms, run " + hardRun);
+      if (fresh) { try { if (sr != null) sr.destroy(); } catch (Exception ignored) {} sr = null; }
+      if (e == 12 || e == 13) useGoogle = !useGoogle; // try the other recognizer once
+      if (tell.equals("perm") || hardRun >= 6) {
+        // Stop looping: the face tap still works (it uses Google's own voice screen).
+        loopOn = false;
+        quietBeeps(false);
+        js("chittiMic('error:" + (tell.equals("perm") ? "perm" : "stuck:" + tell) + "')");
+        return;
+      }
+      js("chittiMic('error:" + tell + "')");
+      long wait = Math.min(15000, 600L << Math.min(hardRun, 5)); // 1.2s, 2.4s, 4.8s, 9.6s, 15s
+      if (loopOn) { ui.removeCallbacks(restart); ui.postDelayed(restart, wait); }
     }
 
     @Override public void onResults(Bundle r) {
@@ -335,8 +355,10 @@ public class MainActivity extends Activity {
     if (!has(Manifest.permission.RECORD_AUDIO)) { js("chittiMic('error:perm')"); return; }
     if (!SpeechRecognizer.isRecognitionAvailable(this)) { js("chittiMic('error:none')"); return; }
     try {
+      if (sr != null && listening) { try { sr.cancel(); } catch (Exception ignored) {} }
       if (sr == null) {
-        sr = SpeechRecognizer.createSpeechRecognizer(this);
+        ComponentName g = useGoogle ? googleRecognizer() : null;
+        sr = g != null ? SpeechRecognizer.createSpeechRecognizer(this, g) : SpeechRecognizer.createSpeechRecognizer(this);
         sr.setRecognitionListener(rl);
       }
       Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
@@ -349,6 +371,8 @@ public class MainActivity extends Activity {
       i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1400);
       i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1200);
       quietBeeps(true);
+      gotReady = false;
+      listenAt = System.currentTimeMillis();
       sr.startListening(i);
       listening = true;
     } catch (Exception e) {
@@ -356,7 +380,39 @@ public class MainActivity extends Activity {
       listening = false;
       try { if (sr != null) sr.destroy(); } catch (Exception ignored) {}
       sr = null;
-      if (loopOn) ui.postDelayed(restart, 1500);
+      hardRun++;
+      js("chittiMic('error:code0')");
+      if (loopOn && hardRun < 6) ui.postDelayed(restart, 2000);
+    }
+  }
+
+  boolean useGoogle = true;
+
+  /** Google's recognizer understands Telugu best; some phones (Xiaomi, Vivo) set their own as default. */
+  ComponentName googleRecognizer() {
+    try {
+      List<ResolveInfo> l = getPackageManager().queryIntentServices(new Intent(RecognitionService.SERVICE_INTERFACE), 0);
+      for (ResolveInfo r : l) {
+        if (r.serviceInfo != null && "com.google.android.googlequicksearchbox".equals(r.serviceInfo.packageName))
+          return new ComponentName(r.serviceInfo.packageName, r.serviceInfo.name);
+      }
+    } catch (Exception ignored) {}
+    return null;
+  }
+
+  /** Google's own voice screen: works even where the background recognizer does not. */
+  void listenDialog() {
+    stopListen();
+    try {
+      Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+      i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+      i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "te-IN");
+      i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "te-IN");
+      i.putExtra(RecognizerIntent.EXTRA_PROMPT, "చిట్టి వింటోంది… చెప్పండి");
+      startActivityForResult(i, REQ_SPEECH);
+      js("chittiMic('dialog')");
+    } catch (Exception e) {
+      js("chittiMic('error:none')");
     }
   }
 
@@ -508,6 +564,16 @@ public class MainActivity extends Activity {
   @Override
   protected void onActivityResult(int req, int res, Intent data) {
     super.onActivityResult(req, res, data);
+    if (req == REQ_SPEECH) {
+      String best = "";
+      if (res == RESULT_OK && data != null) {
+        ArrayList<String> t = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (t != null && !t.isEmpty() && t.get(0) != null) best = t.get(0);
+      }
+      final String fb = best;
+      ui.postDelayed(() -> js(fb.isEmpty() ? "chittiMic('idle')" : "chittiHeard(" + q(fb) + ",true,true)"), 300);
+      return;
+    }
     if (req == REQ_CONTACT) {
       String n = "", p = "";
       if (res == RESULT_OK && data != null && data.getData() != null) {
@@ -662,7 +728,7 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface public void listenLoop(boolean on) {
-      ui.post(() -> { loopOn = on; if (on) { if (!speaking) startListen(); } else stopListen(); });
+      ui.post(() -> { loopOn = on; if (on) { hardRun = 0; if (!speaking) startListen(); } else stopListen(); });
     }
 
     @JavascriptInterface public void listenNow() {
@@ -670,9 +736,12 @@ public class MainActivity extends Activity {
         try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
         speaking = false;
         if (listening) { try { sr.cancel(); } catch (Exception ignored) {} listening = false; }
+        hardRun = 0;
         startListen();
       });
     }
+
+    @JavascriptInterface public void listenDialog() { ui.post(MainActivity.this::listenDialog); }
 
     @JavascriptInterface public void stopListening() { ui.post(MainActivity.this::stopListen); }
 
@@ -783,7 +852,7 @@ public class MainActivity extends Activity {
       });
     }
 
-    @JavascriptInterface public String version() { return "1.1"; }
+    @JavascriptInterface public String version() { return "1.2"; }
 
     @JavascriptInterface public boolean pickContact() {
       ui.post(() -> {
