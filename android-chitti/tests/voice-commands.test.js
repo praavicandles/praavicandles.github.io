@@ -3,6 +3,7 @@ const fs=require('fs');
 const html=fs.readFileSync(process.argv[2]||__dirname+'/../app/src/main/assets/index.html','utf8');
 let pass=0,fail=0;const bad=[];
 function check(name,cond,info){if(cond)pass++;else{fail++;bad.push(name+' :: '+(info||''))}}
+let PICKER=['',''];const pick=(n,p)=>{PICKER=[n,p]};
 const NOW=new Date('2026-12-13T16:40:00+05:30');
 function boot(){
   const calls=[];let spoke=[];
@@ -13,7 +14,8 @@ function boot(){
       w.Date=FD;
       w.Android=new Proxy({},{get(_,k){return (...a)=>{calls.push([k,...a]);
         if(k==='speak'){spoke.push(a[0]);setTimeout(()=>w.chittiSpoke&&w.chittiSpoke(),0)}
-        if(k==='contacts')return JSON.stringify([{n:'Amma',p:'9876543210'},{n:'Ravi Kumar',p:'9000000001'},{n:'Ravi Teja',p:'9000000002'},{n:'Suresh Anna',p:'9111111111'},{n:'Lakshmi',p:'9222222222'},{n:'Nanna',p:'9333333333'},{n:'Dr Prasad',p:'9444444444'}]);
+        if(k==='contacts')return 'null';
+        if(k==='pickContact'){setTimeout(()=>w.chittiPicked(PICKER[0],PICKER[1]),0);return true}
         if(k==='apps')return JSON.stringify([{l:'PhonePe',p:'com.phonepe.app'},{l:'YouTube',p:'com.google.android.youtube'},{l:'WhatsApp',p:'com.whatsapp'},{l:'Camera',p:'com.android.camera'},{l:'Swiggy',p:'in.swiggy.android'},{l:'Clock',p:'com.google.android.deskclock'},{l:'Calculator',p:'com.android.calculator2'},{l:'Gallery',p:'com.android.gallery3d'},{l:'IRCTC Rail Connect',p:'cris.org.in.prs.ima'}]);
         if(k==='setAlarm'||k==='setTimer'||k==='openPkg'||k==='torch')return true;
         if(k==='battery')return 64;
@@ -42,12 +44,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   c=await say('రోజూ ఉదయం ఐదున్నరకి సుప్రభాతం అలారం పెట్టు');check('daily 5:30 suprabhatam alarm',has(c,'setAlarm',x=>x[1]===5&&x[2]===30&&x[4]===true),JSON.stringify(c.filter(x=>x[0]!=='console')));
   c=await say('పది నిమిషాల టైమర్ పెట్టు');check('timer 10m',has(c,'setTimer',x=>x[1]===600),JSON.stringify(c));
   c=await say('అర గంట టైమర్');check('timer 30m',has(c,'setTimer',x=>x[1]===1800));
-  c=await say('రోజూ రాత్రి 9 గంటలకి షుగర్ మాత్ర వేసుకోమని గుర్తు చేయి');check('daily med reminder 21:00',has(c,'syncRem',x=>/"time":"21:00"/.test(x[1])&&/"repeat":"daily"/.test(x[1])&&/"kind":"med"/.test(x[1])),JSON.stringify(c.filter(x=>x[0]==='syncRem')).slice(0,400)+' '+spoken());
-  c=await say('అమ్మకి ఫోన్ చెయ్');check('call amma',has(c,'call',x=>x[1]==='9876543210'),JSON.stringify(c)+spoken());
-  c=await say('లక్ష్మి కి కాల్ చెయ్');check('call lakshmi (telugu->latin)',has(c,'call',x=>x[1]==='9222222222'),spoken());
-  c=await say('రవికి ఫోన్ చెయ్');check('ravi ambiguous asks',/ఎవరికి/.test(spoken())&&!has(c,'call'),spoken());
-  c=await say('రెండో',{wake:false});check('choose second ravi',has(c,'call',x=>x[1]==='9000000002'),JSON.stringify(c)+spoken());
-  c=await say('సురేష్ అన్నకి వాట్సాప్ లో రేపు వస్తాను అని పంపు');check('whatsapp suresh',has(c,'openUrl',x=>/wa\.me\/919111111111\?text=.*/.test(x[1])&&decodeURIComponent(x[1]).includes('రేపు వస్తాను')),JSON.stringify(c.filter(x=>x[0]==='openUrl'))+spoken());
+  c=await say('రోజూ రాత్రి 9 గంటలకి షుగర్ మాత్ర వేసుకోమని గుర్తు చేయి');check('daily med reminder -> clock alarm 21:00',has(c,'setAlarm',x=>x[1]===21&&x[2]===0&&x[4]===true&&/మాత్ర/.test(x[3])),JSON.stringify(c.filter(x=>x[0]==='setAlarm'))+' '+spoken());
+  check('daily clock reminder not double-scheduled',(()=>{const l=c.filter(x=>x[0]==='syncRem').pop();return l&&!/మాత్ర/.test(l[1])})());
+  pick('Amma','9876543210');c=await say('అమ్మకి ఫోన్ చెయ్');check('call amma first time via picker',has(c,'pickContact')&&has(c,'call',x=>x[1]==='9876543210')&&/గుర్తుపెట్టుకున్నాను/.test(spoken()),JSON.stringify(c.filter(x=>x[0]!=='console'))+spoken());
+  pick('X','000');c=await say('అమ్మకి ఫోన్ చెయ్');check('call amma second time direct',!has(c,'pickContact')&&has(c,'call',x=>x[1]==='9876543210'),spoken());
+  pick('Lakshmi','9222222222');c=await say('లక్ష్మి కి కాల్ చెయ్');check('call lakshmi',has(c,'call',x=>x[1]==='9222222222'),spoken());
+  pick('Suresh Anna','9111111111');c=await say('సురేష్ అన్నకి వాట్సాప్ లో రేపు వస్తాను అని పంపు');check('whatsapp suresh',has(c,'openUrl',x=>/wa\.me\/919111111111\?text=.*/.test(x[1])&&decodeURIComponent(x[1]).includes('రేపు వస్తాను')),JSON.stringify(c.filter(x=>x[0]==='openUrl'))+spoken());
   c=await say('ఘంటసాల పాటలు పెట్టు');check('youtube ghantasala',has(c,'youtube',x=>/ఘంటసాల/.test(x[1])),JSON.stringify(c)+spoken());
   c=await say('చాగంటి గారి ప్రవచనం పెట్టు');check('youtube chaganti',has(c,'youtube',x=>/చాగంటి/.test(x[1])));
   c=await say('ఫోన్ పే ఓపెన్ చెయ్');check('open phonepe',has(c,'openPkg',x=>x[1]==='com.phonepe.app'),JSON.stringify(c)+spoken());
@@ -77,9 +79,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   c=await say('అమ్మకు కాల్ చేయండి');check('call polite',has(c,'call',x=>x[1]==='9876543210'),spoken());
   c=await say('YouTube లో పిల్లల రైమ్స్ పెట్టు');check('yt rhymes',has(c,'youtube',x=>/రైమ్స్/.test(x[1])),JSON.stringify(c.filter(x=>x[0]==='youtube')));
   c=await say('వాట్సాప్ ఓపెన్ చెయ్');check('open whatsapp app',has(c,'openPkg',x=>x[1]==='com.whatsapp')||has(c,'openUrl'),spoken()+JSON.stringify(c.filter(x=>x[0]!=='console')));
-  c=await say('నాన్నకి ఫోన్ కలుపు');check('call nanna',has(c,'call',x=>x[1]==='9333333333'),spoken());
-  c=await say('డాక్టర్ ప్రసాద్ కి ఫోన్ చెయ్');check('call dr prasad',has(c,'call',x=>x[1]==='9444444444'),spoken());
-  c=await say('రాము కి ఫోన్ చెయ్');check('unknown contact said',/దొరకలేదు/.test(spoken())&&!has(c,'call'),spoken());
+  pick('Nanna','9333333333');c=await say('నాన్నకి ఫోన్ కలుపు');check('call nanna',has(c,'call',x=>x[1]==='9333333333'),spoken());
+  pick('Dr Prasad','9444444444');c=await say('డాక్టర్ ప్రసాద్ కి ఫోన్ చెయ్');check('call dr prasad',has(c,'call',x=>x[1]==='9444444444'),spoken());
+  pick('','');c=await say('రాము కి ఫోన్ చెయ్');check('picker cancelled said',/ఎవరూ ఎంచుకోలేదు/.test(spoken())&&!has(c,'call'),spoken());
   c=await say('15 నిమిషాల తర్వాత గ్యాస్ ఆపమని గుర్తు చేయి');check('relative reminder',has(c,'syncRem',x=>/"time":"16:5[5-6]"/.test(x[1])),spoken());
   c=await say('ప్రతి నెల 5వ తేదీ కరెంటు బిల్లు కట్టాలని గుర్తు చేయి');check('monthly bill',has(c,'syncRem',x=>/"repeat":"monthly"/.test(x[1])&&/"day":5/.test(x[1])),spoken());
   await wait(9000);

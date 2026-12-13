@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
   // Photos
   ValueCallback<Uri[]> fileCb;
   Uri camUri;
-  static final int REQ_FILE = 41, REQ_PERM = 42;
+  static final int REQ_FILE = 41, REQ_PERM = 42, REQ_CONTACT = 43;
 
   String pendingSay, pendingKind;
 
@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
     live = this;
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     Rem.channel(this);
+    try { Rem.scheduleAll(this); } catch (Exception ignored) {}
     web = new WebView(this);
     web.setBackgroundColor(Color.rgb(20, 17, 16));
     setContentView(web);
@@ -507,6 +508,17 @@ public class MainActivity extends Activity {
   @Override
   protected void onActivityResult(int req, int res, Intent data) {
     super.onActivityResult(req, res, data);
+    if (req == REQ_CONTACT) {
+      String n = "", p = "";
+      if (res == RESULT_OK && data != null && data.getData() != null) {
+        try (Cursor c = getContentResolver().query(data.getData(), new String[]{ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME, ContactsContract.CommonDataKinds.Phone.NUMBER}, null, null, null)) {
+          if (c != null && c.moveToFirst()) { n = c.getString(0); p = c.getString(1); }
+        } catch (Exception e) { Log.w(TAG, "pick", e); }
+      }
+      final String fn = n == null ? "" : n, fp = p == null ? "" : p;
+      ui.postDelayed(() -> js("window.chittiPicked&&chittiPicked(" + q(fn) + "," + q(fp) + ")"), 400);
+      return;
+    }
     if (req != REQ_FILE || fileCb == null) return;
     Uri[] out = null;
     if (res == RESULT_OK) {
@@ -524,8 +536,6 @@ public class MainActivity extends Activity {
     if (Build.VERSION.SDK_INT < 23) { sendPerms(); return; }
     List<String> want = new ArrayList<>();
     want.add(Manifest.permission.RECORD_AUDIO);
-    want.add(Manifest.permission.READ_CONTACTS);
-    want.add(Manifest.permission.CALL_PHONE);
     if (Build.VERSION.SDK_INT >= 33) want.add(Manifest.permission.POST_NOTIFICATIONS);
     List<String> need = new ArrayList<>();
     for (String p : want) if (!has(p)) need.add(p);
@@ -773,7 +783,15 @@ public class MainActivity extends Activity {
       });
     }
 
-    @JavascriptInterface public String version() { return "1.0"; }
+    @JavascriptInterface public String version() { return "1.1"; }
+
+    @JavascriptInterface public boolean pickContact() {
+      ui.post(() -> {
+        try { startActivityForResult(new Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI), REQ_CONTACT); }
+        catch (Exception e) { js("window.chittiPicked&&chittiPicked('','')"); }
+      });
+      return true;
+    }
 
     @JavascriptInterface public boolean torch(boolean on) {
       try {

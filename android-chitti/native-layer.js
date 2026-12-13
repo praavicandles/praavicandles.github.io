@@ -190,12 +190,15 @@ async function gemini(input,opts){if(!S.gkey)throw{code:'no_key'};const imgs=[];
 return new Promise((res,rej)=>{const id=++GID;GQ[id]={res,rej};Android.gemini(id,S.gkey,String(input),JSON.stringify(imgs))})}
 gemini.limits=async()=>({images:true});
 window.chittiPerms=p=>{PERMS=p;if(p.mic&&S.listen)Android.listenLoop(true)};
-let PERMS={};
+let PERMS={},PICK=null;
+window.chittiPicked=(name,num)=>{const p=PICK;PICK=null;if(!p)return;if(!dig(num)){speak('సరే, ఎవరూ ఎంచుకోలేదు.');return}
+const spoken=stripName(p.q)||name;S.family=S.family.filter(f=>dig(f.phone).slice(-10)!==dig(num).slice(-10));S.family.push({name:spoken,rel:'',phone:num,alias:name,photo:''});save();
+INREPLY=true;LAUNCH=[];RSAY=null;p.go({n:spoken,p:num});INREPLY=false;const L=LAUNCH;LAUNCH=[];const say=(RSAY||'సరే.')+` ${plain(spoken)} గారిని గుర్తుపెట్టుకున్నాను.`;$('#said').textContent=say;speak(say,()=>L.forEach(f=>f()))};
 window.chittiTts=st=>{TTSST=st;if(st==='missing'&&!micWarn.t){micWarn.t=1;$('#acts').innerHTML=`<div class="card"><h3>తెలుగు గొంతు డౌన్‌లోడ్ కావాలి</h3><p>చిట్టి తెలుగులో మాట్లాడాలంటే ఫోన్ లో తెలుగు గొంతు ఉండాలి. కింద బటన్ నొక్కి “Telugu (India)” డౌన్‌లోడ్ చేయండి. ఒక్కసారే.</p><div class="row"><button class="btn p" data-a="ttsGet">Download Telugu voice</button></div></div>`}};
 let TTSST='';
 window.chittiRemind=(msg,kind)=>{if(Date.now()-(LF[msg]||0)<120000)return;LF[msg]=Date.now();beep();face('alert');reply({say:msg,actions:kind==='alarm'?[{type:'youtube',q:'శ్రీ వెంకటేశ్వర సుప్రభాతం'}]:kind==='bill'?[{type:'powerbill'}]:[]},'')};
 window.chittiBack=()=>{if(document.body.classList.contains('robot')){document.body.classList.remove('robot');Android.fullscreen(false);return true}if($('#sheet').classList.contains('open')){A.back();return true}return false};
-const permCard=()=>`<div class="card"><h3>చిట్టికి అనుమతులు కావాలి</h3><p><b>మైక్:</b> మీ మాట వినడానికి. <b>కాంటాక్ట్స్:</b> పేరు చెప్తే ఫోన్, వాట్సాప్ చేయడానికి. <b>ఫోన్ కాల్స్:</b> నేరుగా కాల్ కలపడానికి. <b>నోటిఫికేషన్లు:</b> మందులు, బిల్లుల గుర్తులకి.</p><p class="note">ఇవి ఈ ఫోన్ లోనే ఉంటాయి. ఎవరికీ పంపను.</p><div class="row"><button class="btn p big" data-a="perm">అనుమతులు ఇవ్వండి</button><button class="btn" data-a="appSet">Phone settings</button></div></div>`;
+const permCard=()=>`<div class="card"><h3>చిట్టికి అనుమతులు కావాలి</h3><p><b>మైక్:</b> మీ మాట వినడానికి. <b>నోటిఫికేషన్లు:</b> మందులు, బిల్లుల గుర్తులకి. ఇంకేమీ అడగను.</p><p class="note">ఇవి ఈ ఫోన్ లోనే ఉంటాయి. ఎవరికీ పంపను.</p><div class="row"><button class="btn p big" data-a="perm">అనుమతులు ఇవ్వండి</button><button class="btn" data-a="appSet">Phone settings</button></div></div>`;
 
 /* ---------- Doing things on the phone ---------- */
 function later(f){if(INREPLY)LAUNCH.push(f);else f()}
@@ -205,11 +208,11 @@ function payApp(){for(const p of PAYAPPS)if(apps().some(a=>a.p===p))return p;ret
 function openApp(pkg){return Android.openPkg(pkg)}
 /** Find people by spoken name: family saved in Chitti first, then phone contacts. */
 function findPeople(q){q=String(q||'').trim();if(!q)return{list:[],need:false};if(dig(q).length>=3&&dig(q).length===q.replace(/\s/g,'').length)return{list:[{n:q,p:q}],need:false};
-const fam=S.family.filter(f=>f.phone).map(f=>({n:f.name,p:f.phone,r:f.rel||''}));const fm=fam.filter(f=>nameScore(q,f.n)>=.8||(f.r&&nameScore(q,f.r)>=.9)||(f.r&&stripName(q)===f.r));if(fm.length)return{list:fm,need:false};
+const fam=S.family.filter(f=>f.phone).map(f=>({n:f.name,p:f.phone,r:f.rel||'',a:f.alias||''}));const fm=fam.filter(f=>nameScore(q,f.n)>=.8||(f.a&&nameScore(q,f.a)>=.85)||(f.r&&nameScore(q,f.r)>=.9)||(f.r&&stripName(q)===f.r));if(fm.length)return{list:fm,need:false};
 const c=contacts();if(!c)return{list:[],need:true};return{list:bestMatches(q,c,x=>x.n).slice(0,4),need:false}}
 const plain=s=>String(s||'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
 function pickOne(q,verb,go){const r=findPeople(q);
-if(r.need){RSAY='కాంటాక్ట్స్ చూడటానికి అనుమతి కావాలి. Allow నొక్కండి.';later(()=>Android.askPerms());return permCard()}
+if(r.need){PICK={q,go,verb};RSAY=`${plain(q)} ఎవరో కాంటాక్ట్స్ లో ఒక్కసారి నొక్కి చూపించండి. తర్వాత నుండి పేరు చెబితే చాలు.`;later(()=>Android.pickContact());return''}
 if(!r.list.length){RSAY=`కాంటాక్ట్స్ లో ${q} దొరకలేదు. పూర్తి పేరు చెప్పండి.`;return''}
 const uniq=[];for(const x of r.list)if(!uniq.some(u=>dig(u.p).slice(-10)===dig(x.p).slice(-10)))uniq.push(x);
 if(uniq.length===1){go(uniq[0]);return`<div class="card"><h3>${esc(verb)}: ${esc(uniq[0].n)}</h3><p class="note">${esc(uniq[0].p)}</p></div>`}
@@ -217,8 +220,8 @@ CHOICE={list:uniq,go};RSAY=`${uniq.map(x=>plain(x.n)).join(', లేదా ')}. 
 return`<div class="card"><h3>${esc(verb)}: ఎవరు?</h3><div class="row">${uniq.map((x,i)=>`<button class="btn" data-a="choose" data-i="${i}">${esc(x.n)}</button>`).join('')}</div></div>`}
 function natAct(a){const t=a.type;
 if(t==='stop'){later(()=>{});return''}
-if(t==='call'){const to=String(a.to||'');if(/^(108|100|101|112|181|1098|1930)$/.test(dig(to))&&dig(to).length<=4){later(()=>Android.call(dig(to)));return`<div class="card"><h3>Calling ${esc(dig(to))}</h3></div>`}
-return pickOne(to,'Call',x=>{if(!RSAY)RSAY=`${plain(x.n)} గారికి ఫోన్ చేస్తున్నాను.`;later(()=>Android.call(x.p))})}
+if(t==='call'){const to=String(a.to||'');if(/^(108|100|101|112|181|1098|1930)$/.test(dig(to))&&dig(to).length<=4){RSAY=`${dig(to)} డయల్ చేశాను. పచ్చ కాల్ బటన్ నొక్కండి.`;later(()=>Android.call(dig(to)));return`<div class="card"><h3>Calling ${esc(dig(to))}</h3></div>`}
+return pickOne(to,'Call',x=>{if(!RSAY)RSAY=`${plain(x.n)} గారి నెంబర్ డయల్ చేశాను. పచ్చ కాల్ బటన్ నొక్కండి.`;later(()=>Android.call(x.p))})}
 if(t==='whatsapp'){const txt=String(a.text||'');const go=x=>{if(!RSAY)RSAY=txt?`${plain(x.n)} గారికి వాట్సాప్ మెసేజ్ సిద్ధం చేశాను. పంపు బటన్ మీరే నొక్కండి.`:`${plain(x.n)} గారి వాట్సాప్ తెరుస్తున్నాను.`;later(()=>Android.openUrl(wa(x.p,txt)))};
 if(!a.to){RSAY='వాట్సాప్ తెరుస్తున్నాను. ఎవరికి పంపాలో ఎంచుకోండి.';later(()=>Android.openUrl(wa('',txt)));return txt?`<div class="card"><h3>WhatsApp message</h3><pre>${esc(txt)}</pre></div>`:''}
 const h=pickOne(a.to,'WhatsApp',go);return h+(txt?`<div class="card"><pre>${esc(txt)}</pre><div class="row"><button class="btn" data-a="copy" data-t="${esc(txt)}">Copy</button></div></div>`:'')}
@@ -236,7 +239,7 @@ if(t==='alarm'){const ok=Android.setAlarm(+a.h,+a.m,String(a.label||'Chitti'),!!
 addRem({text:a.label==='సుప్రభాతం'?'సుప్రభాతం':'అలారం',time:String(a.h).padStart(2,'0')+':'+String(a.m).padStart(2,'0'),repeat:a.daily?'daily':'once',date:a.date,kind:'alarm',noNotify:true});
 if(!ok)later(()=>Android.showAlarms());return`<div class="card"><h3>Alarm ${esc(hm(new Date(2000,0,1,+a.h,+a.m)))}${a.daily?' every day':''}</h3><p class="note">Set in your phone’s Clock app. It rings even when Chitti is closed.</p><div class="row"><button class="btn" data-a="alarms">See alarms</button></div></div>`}
 if(t==='timer'){const ok=Android.setTimer(+a.seconds||60,String(a.label||'Chitti'));if(!ok){startTimer(+a.seconds||60,a.label||'టైమర్')}return`<div class="card"><h3>Timer: ${Math.round((+a.seconds||60)/60)} min</h3><p class="note">${ok?'Running in your phone’s Clock app.':'Runs while Chitti is open.'}</p></div>`}
-if(t==='reminder'){const r=addRem(a);if(!r){RSAY='టైం అర్థం కాలేదు. మళ్ళీ చెప్పండి.';return''}if(PERMS&&PERMS.notify===false)later(()=>Android.askPerms());return`<div class="card"><h3>Reminder: ${esc(r.text)}</h3><p class="note">${esc(remWhen(r))}. The phone rings a notification even when Chitti is closed.</p><div class="row"><button class="btn" data-a="open" data-s="reminders">All reminders</button></div></div>`}
+if(t==='reminder'){const r=addRem(a);if(!r){RSAY='టైం అర్థం కాలేదు. మళ్ళీ చెప్పండి.';return''}if(r.repeat==='daily'){const [hh,mm]=r.time.split(':').map(Number);if(Android.setAlarm(hh,mm,String(r.text).slice(0,40),true)){r.clock=true;save();return`<div class="card"><h3>Every day ${esc(hm(new Date(2000,0,1,hh,mm)))}: ${esc(r.text)}</h3><p class="note">Set as a daily alarm in your phone’s Clock app, so it rings even when Chitti is closed.</p></div>`}}if(PERMS&&PERMS.notify===false)later(()=>Android.askPerms());return`<div class="card"><h3>Reminder: ${esc(r.text)}</h3><p class="note">${esc(remWhen(r))}. The phone rings a notification even when Chitti is closed.</p><div class="row"><button class="btn" data-a="open" data-s="reminders">All reminders</button></div></div>`}
 if(t==='torch'){Android.torch(!!a.on);return''}
 if(t==='volume'){Android.volume(String(a.dir||'up'));return''}
 if(t==='battery'){const b=Android.battery();RSAY=b>=0?`బ్యాటరీ ${b} శాతం ఉంది.${b<20?' ఛార్జింగ్ పెట్టండి.':''}`:'బ్యాటరీ తెలియలేదు.';return''}
