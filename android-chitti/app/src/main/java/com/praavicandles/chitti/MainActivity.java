@@ -71,7 +71,7 @@ public class MainActivity extends Activity {
   // Voice in
   SpeechRecognizer sr;
   boolean loopOn = false, listening = false, resumed = false, pageReady = false;
-  int errRun = 0, hardRun = 0;
+  int errRun = 0, hardRun = 0, quietRun = 0;
   long listenAt = 0;
   boolean gotReady = false;
   final Runnable restart = this::startListen;
@@ -287,7 +287,7 @@ public class MainActivity extends Activity {
   // ---------- Voice in ----------
   final RecognitionListener rl = new RecognitionListener() {
     @Override public void onReadyForSpeech(Bundle p) { gotReady = true; js("chittiMic('listening')"); }
-    @Override public void onBeginningOfSpeech() { errRun = 0; hardRun = 0; js("chittiMic('hearing')"); }
+    @Override public void onBeginningOfSpeech() { errRun = 0; hardRun = 0; quietRun = 0; js("chittiMic('hearing')"); }
     @Override public void onRmsChanged(float v) {}
     @Override public void onBufferReceived(byte[] b) {}
     @Override public void onEndOfSpeech() { js("chittiMic('thinking')"); }
@@ -299,8 +299,10 @@ public class MainActivity extends Activity {
       // A "no match" that comes back at once (under a second) means the recognizer is not really listening.
       if (quiet && (sinceStart > 1500 || gotReady && sinceStart > 900)) {
         hardRun = 0;
+        quietRun++;
         js("chittiMic('idle')");
-        if (loopOn) { ui.removeCallbacks(restart); ui.postDelayed(restart, 200); }
+        // Quiet room: wait a little longer between rounds so the mic does not flicker on and off.
+        if (loopOn) { ui.removeCallbacks(restart); ui.postDelayed(restart, quietRun > 3 ? 1200 : 300); }
         return;
       }
       String tell;

@@ -31,11 +31,11 @@ function boot(){
 }
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
-  const B=boot();const w=B.w;await wait(500);
+  const B=boot();const w=B.w;await wait(1200);
   check('boot no errors',!B.calls.some(c=>c[0]==='ERROR'),JSON.stringify(B.calls.filter(c=>c[0]==='ERROR')));
   check('asks perms at start',B.calls.some(c=>c[0]==='askPerms'));
   w.chittiTts('ok');w.chittiPerms({mic:true,contacts:true,call:true,notify:true,speech:true});
-  check('loop on',B.calls.some(c=>c[0]==='listenLoop'&&c[1]===true));
+  check('hands-free loop off by default, tap to talk',!B.calls.some(c=>c[0]==='listenLoop'&&c[1]===true));check('says to tap the face',B.spoke().some(x=>/మొహం మీద/.test(x)),JSON.stringify(B.spoke()));
   async function say(t,{wake=true}={}){B.reset();w.chittiHeard(wake?'హాయ్ చిట్టి '+t:t,true);await wait(120);return B.calls}
   const has=(cs,k,pred)=>cs.some(c=>c[0]===k&&(!pred||pred(c)));
   const spoken=()=>B.spoke().join(' | ');
@@ -95,10 +95,11 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   w.chittiMic('listening');check('state shows listening',/వింటోంది/.test(w.document.getElementById('micState').textContent));
   w.chittiMic('error:audio');check('audio error in Telugu',/వేరే యాప్/.test(w.document.getElementById('micState').textContent));
   w.chittiMic('error:code5');check('error code shown',/కోడ్ 5/.test(w.document.getElementById('micHint').textContent));
+  B.reset();w.chittiMic('idle');check('idle says tap face',/మొహం నొక్కండి/.test(w.document.getElementById('micState').textContent));
   w.chittiMic('error:stuck:audio');check('stuck tells to tap face',/మొహం నొక్కితే/.test(w.document.getElementById('micHint').textContent));
   B.reset();w.document.getElementById('face').click();await wait(50);check('tap after stuck opens Google mic',has(B.calls,'listenDialog'),JSON.stringify(B.calls.map(c=>c[0])));
   B.reset();w.chittiHeard('టైం ఎంత',true,true);await wait(150);check('Google mic result runs without wake word',B.spoke().some(x=>/గంట|టైం|సమయం|:/.test(x)),JSON.stringify(B.spoke()));
-  w.chittiMic('listening');B.reset();w.document.getElementById('face').click();await wait(50);check('tap when healthy uses live mic',has(B.calls,'listenNow'),JSON.stringify(B.calls.map(c=>c[0])));
+  w.chittiMic('listening');B.reset();w.document.getElementById('face').click();await wait(50);check('tap always opens Google mic',has(B.calls,'listenDialog')&&!has(B.calls,'listenNow'),JSON.stringify(B.calls.map(c=>c[0])));
   check('no js errors overall',!B.calls.some(c=>c[0]==='ERROR'));
   console.log(`PASS ${pass}  FAIL ${fail}`);bad.forEach(b=>console.log('  ✗ '+b.slice(0,600)));
   process.exit(0)

@@ -185,7 +185,7 @@ if(e==='perm'){micState('err','○ మైక్ అనుమతి లేదు'
 if(e.startsWith('stuck:')){MICBAD=true;e=e.slice(6);micState('err','○ వినడం ఆగింది');h.textContent=micReason(e).replace(/ మళ్ళీ ప్రయత్నిస్తున్నాను\.| మళ్ళీ వింటాను\.| అది ఆపితే మళ్ళీ వింటాను\./,'')+' చిట్టి మొహం నొక్కితే Google మైక్ తో వింటాను.';if($('#face').dataset.s==='listen')face('idle');return}
 micState('err','○ '+micReason(e));h.textContent=micReason(e);
 if(e==='lang'&&!micWarn.l){micWarn.l=1;$('#acts').innerHTML=`<div class="card"><h3>తెలుగు వినడానికి Google యాప్ కావాలి</h3><p>Play Store లో “Google” యాప్ అప్‌డేట్ చేయండి. తర్వాత ఫోన్ Settings › Languages › Voice input లో తెలుగు ఎంచుకోండి.</p><div class="row"><a class="btn p" href="market://details?id=com.google.android.googlequicksearchbox">Update Google app</a></div></div>`}}
-else{$('#mic').classList.remove('on');micState('off',S.listen?'○ ఒక్క క్షణం… మళ్ళీ వింటుంది':'○ వినడం ఆపి ఉంది. మొహం నొక్కండి.');if($('#face').dataset.s==='listen'&&!AWAIT)face('idle')}};
+else{$('#mic').classList.remove('on');micState('off',S.listen?'○ ఒక్క క్షణం… మళ్ళీ వింటుంది':'○ మాట్లాడాలంటే మొహం నొక్కండి');if($('#face').dataset.s==='listen'&&!AWAIT)face('idle')}};
 const micWarn={};
 window.chittiHeard=(text,fin,direct)=>{$('#heard').textContent='విన్నది: '+text;if(fin){TAPMISS=0;if(direct){AWAIT=true;AWT=Date.now()+5000}onFinal(text)}};
 const GQ={};let GID=0;
@@ -196,7 +196,7 @@ const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>re
 async function gemini(input,opts){if(!S.gkey)throw{code:'no_key'};const imgs=[];for(const b of (opts&&opts.images)||[])imgs.push(await b64(b));
 return new Promise((res,rej)=>{const id=++GID;GQ[id]={res,rej};Android.gemini(id,S.gkey,String(input),JSON.stringify(imgs))})}
 gemini.limits=async()=>({images:true});
-window.chittiPerms=p=>{PERMS=p;if(p.mic&&S.listen)Android.listenLoop(true)};
+window.chittiPerms=p=>{PERMS=p;if(p.mic&&S.listen)Android.listenLoop(true);else if(!S.listen)micState('off','○ మాట్లాడాలంటే మొహం నొక్కండి')};
 let PERMS={},PICK=null;
 window.chittiPicked=(name,num)=>{const p=PICK;PICK=null;if(!p)return;if(!dig(num)){speak('సరే, ఎవరూ ఎంచుకోలేదు.');return}
 const spoken=stripName(p.q)||name;S.family=S.family.filter(f=>dig(f.phone).slice(-10)!==dig(num).slice(-10));S.family.push({name:spoken,rel:'',phone:num,alias:name,photo:''});save();
@@ -281,9 +281,9 @@ if(r.run==='tithi'){const nmT={29:'అమావాస్య',14:'పౌర్ణ
 return{say:'సరే.'}}
 let REPLYRUN=null;
 function natMic(){stopTalk();if(PERMS&&PERMS.mic===false){Android.askPerms();return}AWAIT=true;AWT=Date.now()+12000;face('listen');$('#micHint').textContent='వింటున్నాను… చెప్పండి';
-if(MICBAD||TAPMISS>=1||String(MICST).startsWith('error')){TAPMISS=0;Android.listenDialog();return}
-TAPMISS++;Android.listenNow()}
+Android.listenDialog()}
 function natStart(){if(S.first){S.first=false;save();$('#acts').innerHTML=permCard();speak(`నమస్తే ${S.name} గారు! నేను చిట్టి. మీ మాట వినడానికి, ఫోన్లు చేయడానికి అనుమతులు అడుగుతాను. Allow నొక్కండి. తర్వాత హాయ్ చిట్టి అని పిలిస్తే చాలు.`,()=>Android.askPerms());return}
+if(!S.v12){S.v12=1;S.listen=false;save();setTimeout(()=>speak('నమస్తే '+S.name+' గారు! నాతో మాట్లాడాలంటే నా మొహం మీద ఒక్కసారి నొక్కండి.'),800)}
 Android.askPerms();if(S.listen)Android.listenLoop(true)}
 const ORD=[/(మొదటి|ఒకటో|ఫస్ట్|first|1)/i,/(రెండో|రెండవ|సెకండ్|second|2)/i,/(మూడో|మూడవ|థర్డ్|third|3)/i,/(నాలుగో|నాలుగవ|4)/i];
 function natHeard(text){const m=text.match(wake);

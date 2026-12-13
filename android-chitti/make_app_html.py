@@ -17,7 +17,7 @@ rep("const wake=/(హాయ్\\s*|హై\\s*|hi\\s*|hey\\s*)?(చిట్ట�
 "const wake=/(హాయ్\\s*|హై\\s*|హేయ్\\s*|హే\\s*|hi\\s*|hey\\s*|hai\\s*)?(చిట్టి|చిట్టీ|చిట్టి|సిట్టి|చిట్టి|chitti|chitty|chiti|city)/i;")
 rep("function onFinal(text){text=String(text||'').trim();if(!text||SPEAK)return;",
 "function onFinal(text){text=String(text||'').trim();if(!text||SPEAK)return;\nif(NAT){natHeard(text);return}")
-rep("function setHint(){","function setHint(){if(NAT){$('#micHint').textContent='“హాయ్ చిట్టి” అని పిలిచి మాట్లాడండి. మొహం మీద తాకినా వింటాను.';$('#q').placeholder='Or type here…';return}")
+rep("function setHint(){","function setHint(){if(NAT){$('#micHint').textContent=S.listen?'“హాయ్ చిట్టి” అని పిలిచి మాట్లాడండి. మొహం మీద తాకినా వింటాను.':'చిట్టి మొహం మీద నొక్కి మాట్లాడండి. Google మైక్ తెరుచుకుంటుంది.';$('#q').placeholder='Or type here…';return}")
 rep("function micClick(){","function micClick(){if(NAT){natMic();return}")
 rep("#heard:empty{display:none}","#heard:empty{display:none}\n#micState{margin:6px 0 0;font-size:15px;font-weight:600}#micState.on{color:#1f8a4c}#micState.off{color:#7a7a7a}#micState.err{color:#c0392b;font-weight:500}\n#heard{font-size:17px;color:inherit}")
 rep("caps(0);setTimeout(setHint,4000);","if(!NAT){caps(0);setTimeout(setHint,4000)}else setHint();")
