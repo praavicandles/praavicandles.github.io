@@ -65,6 +65,25 @@ window.chittiState=()=>S;
 Object.assign(A,{perm:()=>Android.askPerms(),appSet:()=>Android.appSettings(),ttsGet:()=>Android.installTts(),alarms:()=>Android.showAlarms(),
 choose:b=>{const c=CHOICE;CHOICE=null;if(!c)return;const x=c.list[+b.dataset.i];INREPLY=true;LAUNCH=[];RSAY=null;c.go(x);INREPLY=false;const L=LAUNCH;LAUNCH=[];speak(RSAY||'సరే.',()=>L.forEach(f=>f()))}});
 """
+# Older Android WebViews (before Chrome 123) do not understand light-dark() or inset: write them out plainly.
+def _compat(src):
+    src=src.replace("background:light-dark(#f6efe6,#18130f)","background:var(--pre)")
+    root=re.search(r":root\{color-scheme:light dark;([^}]*)\}",src)
+    light=[];dark=[]
+    for name,val in re.findall(r"(--[\w-]+):([^;]+)",root.group(1)):
+        m=re.match(r"light-dark\(([^,]+),([^)]+)\)",val)
+        if m: light.append(f"{name}:{m.group(1)}");dark.append(f"{name}:{m.group(2)}")
+        else: light.append(f"{name}:{val}")
+    light.append("--pre:#f6efe6");dark.append("--pre:#18130f")
+    D=";".join(dark)
+    new=(":root{color-scheme:light dark;"+";".join(light)+"}"
+         "@media (prefers-color-scheme:dark){:root:not([data-theme=light]){"+D+"}}"
+         ":root[data-theme=dark]{"+D+"}")
+    src=src[:root.start()]+new+src[root.end():]
+    src=src.replace("inset:0","top:0;right:0;bottom:0;left:0").replace("inset:10px","top:10px;right:10px;bottom:10px;left:10px")
+    assert "light-dark(" not in src and "inset:" not in src
+    return src
+src=_compat(src)
 # insert native layer right before the closing brace of the script block
 idx=src.rfind('}\n</script>')
 if idx<0: sys.exit('no script end')
