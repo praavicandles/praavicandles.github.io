@@ -35,7 +35,7 @@ class Ear implements Runnable {
 
   final Host host;
   final boolean allowNoMic;
-  volatile Recognizer g; final Recognizer f; // g: only the wake words, f: any Telugu speech
+  volatile Recognizer g; volatile Recognizer f; // g: only the wake words, f: any Telugu speech
   volatile int mode = 0;  // 0 paused, 1 waiting for the wake word, 2 hearing a command
   volatile boolean running = false, resetNow = false;
   volatile int gen = 0;
@@ -59,9 +59,39 @@ class Ear implements Runnable {
     model = m;
     this.allowNoMic = allowNoMic;
     g = new Recognizer(m, RATE, WAKE_WORDS);
-    f = new Recognizer(m, RATE);
+    f = makeF();
     g.setWords(true); // word times tell exactly where "హాయ్ చిట్టి" ends and the command starts
-    f.setWords(true);
+    spareLater();
+  }
+
+  // The speech listener gets worse each time it is only reset (it keeps tuning itself to earlier sound),
+  // so every sentence gets a brand-new one. A spare is made ahead in the background, so there is no lag.
+  Recognizer spare = null;
+  final Object spareLock = new Object();
+  Recognizer makeF() throws IOException { Recognizer r = new Recognizer(model, RATE); r.setWords(true); return r; }
+  void spareLater() {
+    Thread t = new Thread(() -> {
+      try {
+        Recognizer r = makeF();
+        synchronized (spareLock) { if (spare == null && !closed) { spare = r; r = null; } }
+        if (r != null) r.close();
+      } catch (Exception e) { Log.w(TAG, "EAR spare", e); }
+    }, "chitti-spare");
+    t.setPriority(Thread.MIN_PRIORITY);
+    t.start();
+  }
+  Recognizer takeFresh() throws IOException {
+    Recognizer r;
+    synchronized (spareLock) { r = spare; spare = null; }
+    if (r == null) r = makeF();
+    spareLater();
+    return r;
+  }
+  /** A clean speech listener for the next sentence (only if the current one has heard anything). */
+  void freshF() {
+    if (fFed == 0) return;
+    try { Recognizer old = f; f = takeFresh(); fFed = 0; fOrigin = 0; old.close(); }
+    catch (Exception e) { try { f.reset(); } catch (Exception ignored) {} }
   }
 
   synchronized void start() {
@@ -152,7 +182,7 @@ class Ear implements Runnable {
         if (my != gen) break;
         synchronized (lock) {
           if (closed || my != gen) break;
-          if (resetNow) { freshWake(); f.reset(); ring.clear(); pos = 0; resetNow = false; }
+          if (resetNow) { freshWake(); freshF(); ring.clear(); pos = 0; lastSound = 0; resetNow = false; }
           if (mode == 0 || host.earMuted()) { if (mode != 0) resetNow = true; continue; }
           pos += n;
           if (mode == 1) wakeStep(d, n); else if (mode == 2) cmdStep(d, n);
@@ -201,8 +231,9 @@ class Ear implements Runnable {
 
   /** Listen again to only the sound after the wake word. */
   String secondPass(double cut) {
+    Recognizer f;
+    try { f = takeFresh(); } catch (Exception e) { return ""; }
     try {
-      f.reset();
       long at = ringStart; long from = (long) (cut * RATE) - RATE / 10;
       StringBuilder t = new StringBuilder();
       for (short[] c : cap) {
@@ -210,7 +241,6 @@ class Ear implements Runnable {
         at += c.length;
         if (st >= c.length) continue;
         short[] part = st == 0 ? c : java.util.Arrays.copyOfRange(c, st, c.length);
-        fFed += part.length;
         if (f.acceptWaveForm(part, part.length)) t.append(' ').append(text(f.getResult(), "text"));
       }
       t.append(' ').append(text(f.getFinalResult(), "text"));
@@ -218,6 +248,7 @@ class Ear implements Runnable {
       while (!ws.isEmpty() && (ws.get(0).isEmpty() || isWake(ws.get(0)) || ws.get(0).startsWith("చిట్") || ws.get(0).equals("హాయ్") || ws.get(0).equals("హలో"))) ws.remove(0);
       return android.text.TextUtils.join(" ", ws).trim();
     } catch (Exception e) { return ""; }
+    finally { try { f.close(); } catch (Exception ignored) {} }
   }
   static int level(short[] d, int n) { long sum = 0; for (int i = 0; i < n; i++) sum += Math.abs(d[i]); return n > 0 ? (int) (sum / n) : 0; }
 
@@ -251,7 +282,7 @@ class Ear implements Runnable {
       wakePos = pos; lastSpeech = pos;
       long rs = pos; for (short[] c : ring) rs -= c.length;
       ringStart = rs;
-      f.reset(); fWords.clear(); fStarts.clear(); fLast = "";
+      freshF(); fWords.clear(); fStarts.clear(); fLast = "";
       cap.clear(); cap.addAll(ring);
       fOrigin = fFed;
       for (short[] c : ring) { fFed += c.length; if (f.acceptWaveForm(c, c.length)) takeWords(f.getResult(), true, ringStart - fOrigin); }
@@ -306,7 +337,9 @@ class Ear implements Runnable {
     }
   }
 
+  long lastSound = 0;
   void cmdStep(short[] d, int n) {
+    if (level(d, n) > 500) lastSound = pos;
     fFed += n;
     boolean end = f.acceptWaveForm(d, n);
     if (end) {
@@ -316,7 +349,7 @@ class Ear implements Runnable {
       String p = text(f.getPartialResult(), "partial");
       if (!p.equals(lastPartial)) { lastPartial = p; if (!p.isEmpty()) { lastWordAt = pos; host.earPartial(p); } }
     }
-    if (lastWordAt == 0 && ms(pos) > 7000) { mode = 0; resetNow = true; Log.i(TAG, "EAR quiet"); host.earQuiet(); return; }
+    if (lastWordAt == 0 && ms(pos) > 7000 && ms(pos - lastSound) > 1500) { mode = 0; resetNow = true; Log.i(TAG, "EAR quiet"); host.earQuiet(); return; }
     if (ms(pos) > 15000) {
       String t = text(f.getFinalResult(), "text");
       mode = 0; resetNow = true;
@@ -369,6 +402,7 @@ class Ear implements Runnable {
       closed = true;
       try { g.close(); } catch (Exception ignored) {}
       try { f.close(); } catch (Exception ignored) {}
+      synchronized (spareLock) { if (spare != null) { try { spare.close(); } catch (Exception ignored) {} spare = null; } }
     }
   }
 

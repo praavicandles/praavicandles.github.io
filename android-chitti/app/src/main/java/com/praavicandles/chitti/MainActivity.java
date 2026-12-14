@@ -347,6 +347,7 @@ public class MainActivity extends Activity implements Ear.Host {
     ui.post(() -> {
       awaitCmd = false;
       follow = false;
+      if (!resumed && Robot.on(this)) Robot.front(this, "command"); // wake the screen and come to the front, as for హాయ్ చిట్టి
       js("chittiHeard(" + q(text) + ",true,true)");
       ui.removeCallbacks(earSafety);
       ui.postDelayed(earSafety, 4000); // if nothing is said back, go back to waiting for హాయ్ చిట్టి
