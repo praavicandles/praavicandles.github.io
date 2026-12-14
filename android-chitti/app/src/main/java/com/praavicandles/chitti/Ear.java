@@ -67,7 +67,7 @@ class Ear implements Runnable {
   synchronized void start() {
     if (running) return;
     // Never let two listeners hold the mic at once: wait for the old one to let go.
-    if (th != null && th.isAlive()) { gen++; try { th.join(3000); } catch (InterruptedException ignored) {} }
+    if (th != null && th.isAlive()) { gen++; letGo(); try { th.join(3000); } catch (InterruptedException ignored) {} }
     running = true;
     gen++;
     th = new Thread(this, "chitti-ear");
@@ -78,10 +78,16 @@ class Ear implements Runnable {
     running = false;
     gen++;
     mode = 0;
+    letGo();
     if (th != null) { try { th.join(800); } catch (InterruptedException ignored) {} if (!th.isAlive()) th = null; }
   }
 
   boolean on() { return running; }
+
+  // The mic the listener thread holds. Stopping it from here wakes a read that is waiting,
+  // so the old listener lets go before a new one opens the mic (two open mics crash some phones' sound service).
+  volatile AudioRecord curAr = null;
+  void letGo() { AudioRecord a = curAr; if (a != null) try { a.stop(); } catch (Exception ignored) {} }
 
   void waitWake() { lastPartial = ""; wakeAt = 0; wakeEnd = -1; resetNow = true; mode = 1; Log.i(TAG, "EAR wait for wake word"); }
 
@@ -110,6 +116,7 @@ class Ear implements Runnable {
     final int my = gen;
     short[] buf = new short[CHUNK];
     AudioRecord ar = openMic();
+    curAr = ar;
     if (ar == null && !allowNoMic) { if (my == gen) { running = false; host.earMicFailed(); } return; }
     int errs = 0;
     try {
@@ -131,8 +138,10 @@ class Ear implements Runnable {
               Log.w(TAG, "EAR mic lost (" + n + "), opening again");
               try { ar.stop(); ar.release(); } catch (Exception ignored) {}
               ar = null; sleep(500);
+              curAr = null;
               while (ar == null && running && my == gen) { ar = openMic(); if (ar == null) sleep(2000); }
-              errs = 0; resetNow = true;
+              curAr = ar;
+              errs = 0; // keep what was heard so far; a short gap in sound is fine
             } else sleep(20);
             continue;
           }
@@ -152,6 +161,7 @@ class Ear implements Runnable {
     } catch (Exception e) {
       Log.w(TAG, "EAR stopped", e);
     } finally {
+      if (curAr == ar) curAr = null;
       try { if (ar != null) { ar.stop(); ar.release(); } } catch (Exception ignored) {}
       Log.i(TAG, "EAR mic closed");
     }

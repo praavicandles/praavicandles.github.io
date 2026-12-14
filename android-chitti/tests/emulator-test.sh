@@ -31,6 +31,9 @@ tap(){ inj "document.getElementById('face').click()" "${1:-2}"; }
 bhear(){ adb shell am broadcast -f 32 -n $P/.BootReceiver -a com.praavicandles.chitti.TEST_HEAR --es clip "$1.wav" >/dev/null; sleep "${2:-9}"; }
 focus(){ adb shell dumpsys window | grep -E "mCurrentFocus" | head -1 | tr -s ' '; }
 awake(){ adb shell dumpsys power | grep -oE "mWakefulness=[A-Za-z]+" | head -1; }
+since(){ adb logcat -d -s Chitti:* | awk '/MARK /{b=""} {b=b"\n"$0} END{print b}'; }
+# Wait (up to N s) until Chitti logs a line since the last mark, like a person waiting for "చెప్పండి".
+waitfor(){ for i in $(seq 1 ${2:-15}); do since | grep -q "$1" && { sleep 0.5; return 0; }; sleep 1; done; return 1; }
 part(){ awk -v a="MARK $1" 'index($0,a){on=1;next} on&&/MARK /{exit} on' "$L"; }
 CL=/sdcard/Android/data/$P/files/clips
 openS(){ inj "(function(){const g=s=>document.querySelector('[data-a=open][data-s='+s+']');let b=g('$1');if(!b){g('more')&&g('more').click()}setTimeout(()=>{b=g('$1');b&&b.click();setTimeout(()=>{const t=document.getElementById('shBody');console.log('SCREEN $1: '+(b?'':'NO BUTTON ')+(t?t.innerText:'').slice(0,240).replace(/\\s+/g,' '))},1200)},700)})()" 6; shot "screen-$1"; inj "document.querySelector('[data-a=close]')&&document.querySelector('[data-a=close]').click()" 2; }
@@ -62,22 +65,22 @@ for R in 1 2; do
   # Location and camera allowed up front, so no permission window covers Chitti in the middle of the voice tests.
   adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.CAMERA
   # After a wake clip, the next clip is the command, said within the 7 s Chitti waits for it.
-  mark wake1; hear 01-wake 4; shot ear-wake
+  mark wake1; hear 01-wake 0; waitfor 'EAR command mode' 15; shot ear-wake
   mark cmd-time; hear 04-time 9
-  mark wake2; hear 02-wake2 4
+  mark wake2; hear 02-wake2 0; waitfor 'EAR command mode' 15
   mark cmd-howru; hear 03-howru 9
   mark wakecmd; hear 16-wake-cmd 11
-  mark hello; hear 24-hello 4
+  mark hello; hear 24-hello 0; waitfor 'EAR command mode' 15
   mark cmd-alarm; hear 06-alarm 10; front
   mark notwake; hear 13-other 7; hear 14-other2 7
-  mark tap; tap 2; adb shell dumpsys window | grep -E "mCurrentFocus" > "$OUT/r$R-face-focus.txt"; shot face-tap; hear 07-timer 10; front
-  for c in 05-date 09-weather 10-battery 11-tithi 28-joke 08-story 23-reminder; do mark "tap-$c"; tap 2; hear $c 12; front; done
+  mark tap; tap 1; waitfor 'EAR tap' 8; adb shell dumpsys window | grep -E "mCurrentFocus" > "$OUT/r$R-face-focus.txt"; shot face-tap; hear 07-timer 10; front
+  for c in 05-date 09-weather 10-battery 11-tithi 28-joke 08-story 23-reminder; do mark "tap-$c"; tap 1; waitfor 'EAR tap' 8; hear $c 12; front; done
   mark quiet; tap 10
   # ---- Other voices: child (high) and deep ----
   mark kid; hear 29-kid-wake 10
   mark kidcmd; hear 30-kid-wakecmd 11
   mark kidchitti; hear 33-kid-chitti 10
-  mark kidhello; hear 34-kid-hello 4
+  mark kidhello; hear 34-kid-hello 0; waitfor 'EAR command mode' 15
   mark kidhow; hear 31-kid-howru 9
   mark deep; hear 32-deep-wake 10
   mark kidhigh; hear 41-kid-high 7
