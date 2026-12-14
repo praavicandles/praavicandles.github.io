@@ -112,7 +112,9 @@ class Ear implements Runnable {
         short[] fk = fake.poll();
         if (fk != null) {
           d = fk; n = fk.length;
-          if (ar != null) ar.read(buf, 0, CHUNK); else sleep(100); // keep real-time pace
+          // Test clip: throw away live mic sound without waiting for it, and keep about real-time pace.
+          if (ar != null) ar.read(buf, 0, CHUNK, AudioRecord.READ_NON_BLOCKING);
+          sleep(80);
         } else if (ar != null) {
           n = ar.read(buf, 0, CHUNK);
           d = buf;
@@ -211,6 +213,7 @@ class Ear implements Runnable {
       fake.add(c);
       chunks++;
     }
+    for (int i = 0; i < 15; i++) fake.add(new short[CHUNK]); // 1.5 s of quiet after the clip, like a pause after speaking
     return chunks;
   }
 
