@@ -458,6 +458,26 @@ footer .cp{border-top:1px solid #ffffff1a;margin-top:20px;padding-top:14px;text-
 .toast a{color:var(--gold);font-weight:700;pointer-events:auto}
 #lb{position:fixed;inset:0;background:#000e;z-index:130;display:none;align-items:center;justify-content:center;padding:14px;cursor:zoom-out}
 #lb img{max-height:94vh;max-width:100%;border-radius:8px}
+
+/* ===== phone polish (Manashops mobile pass) ===== */
+@media(max-width:820px){
+  input,select,textarea,.f textarea{font-size:16px}
+  .add{min-height:40px;font-size:13.5px;padding:9px 8px}
+  .sheet{max-height:85vh;max-height:85dvh;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  .sheet.bq{max-height:92vh;max-height:92dvh}
+  .sticky-buy{padding-bottom:env(safe-area-inset-bottom)}
+}
+@media(max-width:899px){
+  .bnav{height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+  .waf{bottom:calc(78px + env(safe-area-inset-bottom))}
+}
+@media(max-width:600px){
+  /* Bulk Orders: a small round button stacked above WhatsApp instead of a tall tab over the product cards */
+  .bulk{right:16px;bottom:calc(142px + env(safe-area-inset-bottom));width:54px;height:54px;padding:0;gap:0;border-radius:50%;border:1.5px solid #E8B64A;justify-content:center}
+  .bulk::before{inset:3px;border:1px dashed #E8B64A99;border-radius:50%}
+  .bulk i,.bulk small{display:none}
+  .bulk span{writing-mode:horizontal-tb;transform:none;white-space:normal;text-align:center;font-size:10.5px;line-height:1.05;letter-spacing:.2px;padding:0 4px}
+}
 </style>
 <style>
 /* Christmas: a cute Santa sleigh drifts across the top while the site is open, December only.
