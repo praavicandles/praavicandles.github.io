@@ -60,7 +60,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements Ear.Host {
   static final String TAG = "Chitti";
   static volatile MainActivity live;
 
@@ -145,6 +145,7 @@ public class MainActivity extends Activity {
       }
     });
     initTts();
+    loadEar();
     takeIntent(getIntent());
     web.loadUrl("file:///android_asset/index.html");
   }
@@ -200,7 +201,8 @@ public class MainActivity extends Activity {
     resumed = true;
     live = this;
     sendPerms();
-    if (loopOn) ui.postDelayed(restart, 600);
+    if (earWanted) earOn();
+    else if (loopOn) ui.postDelayed(restart, 600);
   }
 
   @Override
@@ -208,6 +210,100 @@ public class MainActivity extends Activity {
     super.onPause();
     resumed = false;
     stopListen();
+    earOff();
+  }
+
+  // ---------- Chitti's own ears (offline Telugu, no Google screen) ----------
+  volatile long muteUntil = 0;
+  org.vosk.Model earModel = null;
+  Ear ear = null;
+  boolean earWanted = false, earFailed = false, awaitCmd = false;
+  final Runnable earSafety = () -> {
+    if (ear == null || !ear.on() || speaking) return;
+    if (awaitCmd) { awaitCmd = false; ear.hearCommand(); js("chittiMic('listening')"); }
+    else if (ear.mode == 0) { ear.waitWake(); js("chittiMic('wake')"); }
+  };
+
+  void loadEar() {
+    js("chittiMic('loading')");
+    long t0 = System.currentTimeMillis();
+    try {
+      org.vosk.android.StorageService.unpack(this, "model-te", "model", m -> {
+        earModel = m;
+        try {
+          ear = new Ear(m, this, testMode());
+          Log.i(TAG, "EAR ready in " + (System.currentTimeMillis() - t0) + " ms");
+          js("window.chittiEar&&chittiEar('ready')");
+          if (earWanted && resumed) earOn(); else js("chittiMic('idle')");
+        } catch (Exception e) { earBroken("recognizer: " + e); }
+      }, e -> earBroken("unpack: " + e));
+    } catch (Throwable e) { earBroken("load: " + e); }
+  }
+
+  void earBroken(String why) {
+    Log.w(TAG, "EAR failed " + why);
+    earFailed = true;
+    ear = null;
+    js("window.chittiEar&&chittiEar('fail')");
+    if (earWanted) { loopOn = true; startListen(); } // last resort: the phone's Google listener inside the app
+  }
+
+  void earOn() {
+    if (ear == null) { if (earFailed && earWanted) { loopOn = true; startListen(); } return; }
+    if (!has(Manifest.permission.RECORD_AUDIO)) { js("chittiMic('error:perm')"); return; }
+    loopOn = false;
+    stopListen();
+    ear.start();
+    if (ear.mode == 0 && !awaitCmd) ear.waitWake();
+    if (!speaking) js("chittiMic('wake')");
+  }
+
+  void earOff() { awaitCmd = false; if (ear != null) ear.stop(); }
+
+  void earAfterSpeech() {
+    if (ear == null || !ear.on()) return;
+    if (awaitCmd) { awaitCmd = false; ear.hearCommand(); js("chittiMic('listening')"); }
+    else if (ear.mode == 0) { ear.waitWake(); js("chittiMic('wake')"); }
+  }
+
+  @Override public boolean earMuted() { return System.currentTimeMillis() < muteUntil; }
+
+  @Override public void earWake() {
+    ui.post(() -> {
+      Log.i(TAG, "WOKE");
+      awaitCmd = true;
+      js("chittiWoke()");
+      ui.removeCallbacks(earSafety);
+      ui.postDelayed(earSafety, 2500); // if the voice does not start, listen anyway
+    });
+  }
+
+  @Override public void earCommand(String text) {
+    ui.post(() -> {
+      awaitCmd = false;
+      js("chittiHeard(" + q(text) + ",true,true)");
+      ui.removeCallbacks(earSafety);
+      ui.postDelayed(earSafety, 4000); // if nothing is said back, go back to waiting for హాయ్ చిట్టి
+    });
+  }
+
+  @Override public void earPartial(String text) { ui.post(() -> js("chittiHeard(" + q(text) + ",false)")); }
+
+  @Override public void earQuiet() { ui.post(() -> { js("chittiMic('nomatch')"); if (ear != null && ear.on()) ear.waitWake(); }); }
+
+  @Override public void earMicFailed() { ui.post(() -> js("chittiMic('error:audio')")); }
+
+  /** Face tap: listen for a command right now, inside the app. */
+  void earTap() {
+    if (ear == null) { listenTap(); return; }
+    try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
+    speaking = false;
+    muteUntil = 0;
+    awaitCmd = false;
+    if (!ear.on()) { if (!has(Manifest.permission.RECORD_AUDIO)) { js("chittiMic('error:perm')"); return; } loopOn = false; stopListen(); ear.start(); }
+    ear.hearCommand();
+    Log.i(TAG, "EAR tap");
+    js("chittiMic('listening')");
   }
 
   @Override
@@ -215,6 +311,7 @@ public class MainActivity extends Activity {
     if (live == this) live = null;
     try { if (sr != null) sr.destroy(); } catch (Exception ignored) {}
     try { if (tts != null) tts.shutdown(); } catch (Exception ignored) {}
+    try { if (ear != null) ear.close(); } catch (Exception ignored) {}
     net.shutdownNow();
     super.onDestroy();
   }
@@ -301,6 +398,7 @@ public class MainActivity extends Activity {
     if (!ttsReady && !ttsFailed && text != null && !text.trim().isEmpty()) { pendingText = text; pendingRate = r; speaking = true; return; }
     if (!ttsReady || text == null || text.trim().isEmpty()) { speaking = false; js("chittiSpoke()"); resumeLoop(); return; }
     speaking = true;
+    muteUntil = Long.MAX_VALUE;
     rate = r;
     tts.setSpeechRate(Math.max(0.6f, Math.min(1.6f, r)));
     lastUtt = "u" + (++uttN);
@@ -315,6 +413,8 @@ public class MainActivity extends Activity {
     if (!lastUtt.equals(id) || !speaking) return;
     Log.i(TAG, "SPOKE " + id);
     speaking = false;
+    muteUntil = System.currentTimeMillis() + 350; // let the last sound fade before the ears open again
+    earAfterSpeech();
     js("chittiSpoke()");
     resumeLoop();
   }
@@ -323,7 +423,7 @@ public class MainActivity extends Activity {
 
   // ---------- Voice in ----------
   final RecognitionListener rl = new RecognitionListener() {
-    @Override public void onReadyForSpeech(Bundle p) { gotReady = true; js("chittiMic('listening')"); }
+    @Override public void onReadyForSpeech(Bundle p) { gotReady = true; Log.i(TAG, "LISTEN ready tap=" + tapMode); js("chittiMic('listening')"); }
     @Override public void onBeginningOfSpeech() { errRun = 0; hardRun = 0; quietRun = 0; js("chittiMic('hearing')"); }
     @Override public void onRmsChanged(float v) {}
     @Override public void onBufferReceived(byte[] b) {}
@@ -336,6 +436,14 @@ public class MainActivity extends Activity {
       // A "no match" that comes back at once (under a second) means the recognizer is not really listening.
       if (quiet && (sinceStart > 1500 || gotReady && sinceStart > 900)) {
         hardRun = 0;
+        if (tapMode && !loopOn) {
+          // One tap, one listen: nothing was said, so just say so and wait for the next tap.
+          tapMode = false;
+          quietBeeps(false);
+          Log.i(TAG, "LISTEN tap quiet");
+          js("chittiMic('nomatch')");
+          return;
+        }
         quietRun++;
         js("chittiMic('idle')");
         // Quiet room: wait a little longer between rounds so the mic does not flicker on and off.
@@ -359,6 +467,15 @@ public class MainActivity extends Activity {
       Log.w(TAG, "speech error " + e + " after " + sinceStart + "ms, run " + hardRun);
       if (fresh) { try { if (sr != null) sr.destroy(); } catch (Exception ignored) {} sr = null; }
       if (e == 12 || e == 13) useGoogle = !useGoogle; // try the other recognizer once
+      if (tapMode && !tell.equals("perm")) {
+        // The listener inside the app did not work on this tap: use Google's own voice screen once.
+        tapMode = false;
+        quietBeeps(false);
+        Log.i(TAG, "LISTEN tap failed " + tell + ", trying Google voice screen");
+        listenDialog();
+        return;
+      }
+      tapMode = false;
       if (tell.equals("perm") || hardRun >= 6) {
         // Stop looping: the face tap still works (it uses Google's own voice screen).
         loopOn = false;
@@ -373,6 +490,7 @@ public class MainActivity extends Activity {
 
     @Override public void onResults(Bundle r) {
       listening = false;
+      tapMode = false;
       ArrayList<String> t = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
       String best = t != null && !t.isEmpty() ? t.get(0) : "";
       if (!best.isEmpty()) js("chittiHeard(" + q(best) + ",true)");
@@ -414,18 +532,51 @@ public class MainActivity extends Activity {
       listenAt = System.currentTimeMillis();
       sr.startListening(i);
       listening = true;
+      Log.i(TAG, "LISTEN start tap=" + tapMode + " google=" + (useGoogle && googleRecognizer() != null));
     } catch (Exception e) {
       Log.w(TAG, "listen", e);
       listening = false;
       try { if (sr != null) sr.destroy(); } catch (Exception ignored) {}
       sr = null;
       hardRun++;
+      if (tapMode) { tapMode = false; listenDialog(); return; }
       js("chittiMic('error:code0')");
       if (loopOn && hardRun < 6) ui.postDelayed(restart, 2000);
     }
   }
 
   boolean useGoogle = true;
+  boolean tapMode = false;
+
+  /** Face tap: listen once inside the app. No other app opens. */
+  void listenTap() {
+    try { if (tts != null) tts.stop(); } catch (Exception ignored) {}
+    speaking = false;
+    if (sr != null && listening) { try { sr.cancel(); } catch (Exception ignored) {} }
+    listening = false;
+    hardRun = 0;
+    if (!has(Manifest.permission.RECORD_AUDIO)) { js("chittiMic('error:perm')"); return; }
+    if (!SpeechRecognizer.isRecognitionAvailable(this)) { Log.i(TAG, "LISTEN tap: no recognizer in phone"); listenDialog(); return; }
+    tapMode = true;
+    startListen();
+  }
+
+  /** The app that shows Google's voice screen. Never Google Translate or any other app that only borrows the mic. */
+  String voiceScreenApp() {
+    try {
+      Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+      List<ResolveInfo> l = getPackageManager().queryIntentActivities(i, 0);
+      String other = null;
+      for (ResolveInfo r : l) {
+        if (r.activityInfo == null) continue;
+        String pk = r.activityInfo.packageName;
+        if ("com.google.android.googlequicksearchbox".equals(pk)) return pk;
+        if (pk.contains("translate") || pk.equals(getPackageName())) continue;
+        if (other == null) other = pk;
+      }
+      return other;
+    } catch (Exception e) { return null; }
+  }
 
   /** Google's recognizer understands Telugu best; some phones (Xiaomi, Vivo) set their own as default. */
   ComponentName googleRecognizer() {
@@ -448,6 +599,10 @@ public class MainActivity extends Activity {
       i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "te-IN");
       i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "te-IN");
       i.putExtra(RecognizerIntent.EXTRA_PROMPT, "చిట్టి వింటోంది… చెప్పండి");
+      String app = voiceScreenApp();
+      Log.i(TAG, "VOICE SCREEN app=" + app);
+      if (app == null) { js("chittiMic('error:none')"); return; }
+      i.setPackage(app);
       startActivityForResult(i, REQ_SPEECH);
       js("chittiMic('dialog')");
     } catch (Exception e) {
@@ -767,7 +922,25 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface public void listenLoop(boolean on) {
-      ui.post(() -> { loopOn = on; if (on) { hardRun = 0; if (!speaking) startListen(); } else stopListen(); });
+      ui.post(() -> {
+        earWanted = on;
+        if (ear != null || !earFailed) { loopOn = false; stopListen(); if (on) earOn(); else earOff(); return; }
+        loopOn = on; if (on) { hardRun = 0; if (!speaking) startListen(); } else stopListen();
+      });
+    }
+
+    @JavascriptInterface public boolean earReady() { return ear != null; }
+
+    @JavascriptInterface public void testHear(String name) {
+      if (!testMode()) return;
+      ui.post(() -> {
+        try {
+          if (ear == null) { Log.w(TAG, "TEST no ear yet"); return; }
+          if (!ear.on()) ear.start();
+          int c = ear.feedWav(new java.io.File(getExternalFilesDir(null), "clips/" + name));
+          Log.i(TAG, "TEST clip " + name + " chunks " + c + " mode " + ear.mode);
+        } catch (Exception e) { Log.w(TAG, "TEST clip " + name + " failed: " + e); }
+      });
     }
 
     @JavascriptInterface public void listenNow() {
@@ -781,6 +954,8 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface public void listenDialog() { ui.post(MainActivity.this::listenDialog); }
+
+    @JavascriptInterface public void listenTap() { ui.post(MainActivity.this::earTap); }
 
     @JavascriptInterface public void stopListening() { ui.post(MainActivity.this::stopListen); }
 
@@ -893,7 +1068,7 @@ public class MainActivity extends Activity {
       });
     }
 
-    @JavascriptInterface public String version() { return "1.3"; }
+    @JavascriptInterface public String version() { return "1.4"; }
 
     @JavascriptInterface public boolean pickContact() {
       ui.post(() -> {

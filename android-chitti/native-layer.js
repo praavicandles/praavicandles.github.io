@@ -83,12 +83,16 @@ const YTW=/(యూట్యూబ్|యూ\s*ట్యూబ్|youtube)\s*(ల
 const OPENW=/(ఓపెన్|open|తెరువు|తెరవు|తెరిచి|తెరవండి|తెరుచు|స్టార్ట్)\s*(చెయ్యి|చేయి|చెయ్|చేయండి|చెయ్యండి|చేయ్|చెయ్యు)?/i;
 const WAW=/(వాట్సాప్|వాట్సప్|వాట్స్\s*యాప్|వాట్సాప్‌|whatsapp|వాట్సప్‌)/i;
 const MSGW=/(మెసేజ్|మెస్సేజ్|మెసేజి|msg|message|సందేశం)/i;
+/** The phone's own Telugu listener sometimes drops or bends a word; put the common ones back. */
+function offFix(t){return String(t||'').trim().replace(/^(ఇప్పుడు\s*)?(ఎంత|ఎంతో)(\s*(అయ్యింది|అయింది|ఐంది))?$/,'ఇప్పుడు టైం ఎంత').replace(/^(సమయం|టైం|టైమ్)\s*(ఎంతో|ఎంత)/,'టైం ఎంత')
+.replace(/(^|\s)న్యూ(\s|$)/,'$1న్యూస్$2').replace(/^ఎలా ఉన్నా$/,'ఎలా ఉన్నావ్')}
 /** Understand a spoken command. Returns a reply object, or null to ask the brain. */
-function intent(raw,X){const now=X.now||new Date();let t=String(raw||'').replace(/[‌‍]/g,'').replace(/[?!।]+/g,' ').replace(/\s+/g,' ').trim();const l=t.toLowerCase();const n=numFix(t);const nl=n.toLowerCase();
+function intent(raw,X){const now=X.now||new Date();let t=offFix(String(raw||'').replace(/[‌‍]/g,'').replace(/[?!।]+/g,' ').replace(/\s+/g,' ').trim());const l=t.toLowerCase();const n=numFix(t);const nl=n.toLowerCase();
 if(!t)return null;
 if(/^(ఆపు|ఆగు|ఆపేయ్|ఆపెయ్|stop|చాలు|సైలెంట్|ఊరుకో|ఆపండి|స్టాప్)/i.test(l))return{say:'సరే.',actions:[{type:'stop'}],nofollow:true};
 if(/(థాంక్స్|థ్యాంక్స్|థాంక్యూ|థ్యాంక్యూ|ధన్యవాదాలు|thank)/i.test(l)&&t.length<30)return{say:`మీకు స్వాగతం ${X.name} గారు!`,mood:'happy',nofollow:true};
 if(/(నీ పేరు|నీపేరు|your name|ఎవరు నువ్వు|నువ్వు ఎవరు)/i.test(l))return{say:`నా పేరు చిట్టి. మీ ఇంటి రోబోని. ${X.name} గారికి సహాయం చేస్తాను.`,mood:'happy'};
+if(/(జోక్|జోకు|నవ్వించు|కామెడీ|joke)/i.test(l)){const J=['టీచర్: నీ ఇంటి పని ఎక్కడ? విద్యార్థి: మా ఇంట్లోనే ఉంది సార్, మీరే రమ్మన్నారు కదా ఇంటి పని అని!','పేషెంట్: డాక్టర్ గారూ, నాకు మతిమరుపు ఎక్కువ. డాక్టర్: ఎప్పటి నుంచి? పేషెంట్: ఏంటి ఎప్పటి నుంచి?','భార్య: ఈ రోజు ఏం వండమంటారు? భర్త: నువ్వు ఏది వండినా నేను తింటాను. భార్య: అయితే రోజూ లాగే బయట నుంచి తెప్పిస్తాను!','అబ్బాయి: నాన్నా, నేను పరీక్షలో పాస్ అయ్యాను దాదాపుగా. నాన్న: దాదాపుగా అంటే? అబ్బాయి: పక్కోడు పాస్ అయ్యాడు, నేను వాడి పక్కనే కూర్చున్నాను!','కస్టమర్: ఈ చేప తాజాదేనా? షాపు అతను: అవును సార్, నిన్నటి నుంచి ఈదుతూనే ఉంది ఐస్ లో!'];return{say:J[Math.floor(Math.random()*J.length)]+' హహహ!'}}
 if(/(ఎలా ఉన్నావు|ఎలా ఉన్నావ్|బాగున్నావా|how are you)/i.test(l))return{say:`నేను బాగున్నాను ${X.name} గారు! మీరు ఎలా ఉన్నారు?`,mood:'happy'};
 if(/(ఏం చేయగలవు|ఏమి చేయగలవు|ఏం చేస్తావు|what can you do|help me|సహాయం ఏంటి)/i.test(l))return{say:'అలారం, టైమర్, గుర్తులు పెడతాను. ఫోన్ చేస్తాను, వాట్సాప్ మెసేజ్ సిద్ధం చేస్తాను, యూట్యూబ్ లో పాటలు పెడతాను, యాప్స్ తెరుస్తాను, పంచాంగం, వాతావరణం, వార్తలు చెబుతాను. ఏది కావాలన్నా అడగండి.',show:'“హాయ్ చిట్టి” అని పిలిచి ఇలా అడగండి:\n• రేపు ఉదయం 5 గంటలకి అలారం పెట్టు\n• 10 నిమిషాల టైమర్ పెట్టు\n• రోజూ రాత్రి 9 గంటలకి మాత్ర వేసుకోమని గుర్తు చేయి\n• అమ్మకి ఫోన్ చెయ్\n• రవికి వాట్సాప్ లో రేపు వస్తాను అని పంపు\n• ఘంటసాల పాటలు పెట్టు\n• ఫోన్ పే ఓపెన్ చెయ్\n• ఈరోజు పంచాంగం / రాహుకాలం ఎప్పుడు\n• వాతావరణం ఎలా ఉంది\n• వార్తలు చెప్పు\n• కరెంటు బిల్లు కట్టాలి / గ్యాస్ బుక్ చెయ్\n• బ్యాటరీ ఎంత / టార్చ్ ఆన్ చెయ్ / సౌండ్ పెంచు'};
 /* Phone controls */
@@ -186,6 +190,7 @@ NSPK=()=>{if(my!==SPKN)return;SPEAK=false;if($('#face').dataset.s==='talk')face(
 clearTimeout(SPKT);SPKT=setTimeout(()=>{if(my===SPKN&&SPEAK){console.log('speak watchdog');window.chittiSpoke()}},Math.min(30000,3000+t.length*120));
 try{Android.speak(t.replace(/[*_#>`•]/g,' '),+S.rate||1)}catch(e){window.chittiSpoke()}}
 if(window.Android&&!S.v12){S.v12=1;S.listen=false;S.hello12=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+if(window.Android&&!S.v14){S.v14=1;S.listen=true;delete S.hello12;S.hello14=1;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const MICR={audio:'మైక్ ని వేరే యాప్ వాడుతోంది (ఫోన్ కాల్ లేదా వాయిస్ కాల్). అది ఆపితే మళ్ళీ వింటాను.',busy:'మైక్ బిజీగా ఉంది. కొంచెం ఆగి మళ్ళీ వింటాను.',net:'ఇంటర్నెట్ లేదు. తెలుగు వినడానికి ఇంటర్నెట్ కావాలి.',lang:'ఈ ఫోన్ వాయిస్ సర్వీస్ కి తెలుగు రాదు.',none:'ఈ ఫోన్ లో వాయిస్ వినే సర్వీస్ లేదు. Google యాప్ వేయండి.'};
 const micReason=e=>MICR[e]||('మైక్ సరిగా తెరుచుకోలేదు (కోడ్ '+e.replace(/\D/g,'')+'). మళ్ళీ ప్రయత్నిస్తున్నాను.');
 let MICBAD=false,TAPMISS=0;
@@ -194,6 +199,9 @@ el.className='ms '+kind;el.textContent=text}
 window.chittiMic=st=>{MICST=st;const h=$('#micHint');if(!h)return;
 if(st==='listening'||st==='hearing'){MICBAD=false;$('#mic').classList.add('on');micState('on',st==='hearing'?'● మాట వినపడుతోంది…':'● వింటోంది');if(!SPEAK&&!BUSY&&(AWAIT||Date.now()<FOLLOW||PEND||CONFIRM||CHOICE))face('listen');h.textContent=AWAIT||Date.now()<FOLLOW?'వింటున్నాను… చెప్పండి':'“హాయ్ చిట్టి” అని పిలవండి. వింటూనే ఉన్నాను.'}
 else if(st==='thinking'){micState('on','● విన్నది అర్థం చేసుకుంటోంది…')}
+else if(st==='wake'){MICBAD=false;$('#mic').classList.add('on');micState('on','● “హాయ్ చిట్టి” అనండి, వింటున్నాను');if(!SPEAK&&!BUSY&&$('#face').dataset.s==='listen'&&!AWAIT)face('idle');if(!AWAIT)h.textContent='“హాయ్ చిట్టి” అని పిలవండి. మొహం మీద నొక్కినా వింటాను.'}
+else if(st==='nomatch'){AWAIT=false;micState('on','● మాట వినిపించలేదు');h.textContent='మాట వినిపించలేదు. మళ్ళీ “హాయ్ చిట్టి” అనండి.';if($('#face').dataset.s==='listen')face('idle')}
+else if(st==='loading'){micState('off','○ చిట్టి చెవులు సిద్ధం అవుతున్నాయి… (మొదటిసారి కొన్ని సెకన్లు)')}
 else if(st==='dialog'){micState('on','● Google మైక్ లో చెప్పండి…');h.textContent='తెరపై వచ్చిన Google మైక్ లో చెప్పండి.'}
 else if(st.startsWith('error:')){$('#mic').classList.remove('on');let e=st.slice(6);
 if(e==='perm'){micState('err','○ మైక్ అనుమతి లేదు');h.textContent='మైక్ అనుమతి లేదు. మైక్ బటన్ నొక్కి Allow నొక్కండి.';if(!micWarn.p){micWarn.p=1;$('#acts').innerHTML=permCard()}return}
@@ -202,7 +210,9 @@ micState('err','○ '+micReason(e));h.textContent=micReason(e);
 if(e==='lang'&&!micWarn.l){micWarn.l=1;$('#acts').innerHTML=`<div class="card"><h3>తెలుగు వినడానికి Google యాప్ కావాలి</h3><p>Play Store లో “Google” యాప్ అప్‌డేట్ చేయండి. తర్వాత ఫోన్ Settings › Languages › Voice input లో తెలుగు ఎంచుకోండి.</p><div class="row"><a class="btn p" href="market://details?id=com.google.android.googlequicksearchbox">Update Google app</a></div></div>`}}
 else{$('#mic').classList.remove('on');micState('off',S.listen?'○ ఒక్క క్షణం… మళ్ళీ వింటుంది':'○ మాట్లాడాలంటే మొహం నొక్కండి');if($('#face').dataset.s==='listen'&&!AWAIT)face('idle')}};
 const micWarn={};
-window.chittiHeard=(text,fin,direct)=>{$('#heard').textContent='విన్నది: '+text;if(fin)console.log('HEARD: '+text);if(fin){TAPMISS=0;if(direct){AWAIT=true;AWT=Date.now()+5000}onFinal(text)}};
+window.chittiWoke=()=>{console.log('WOKE');stopTalk();AWAIT=true;AWT=Date.now()+12000;face('listen');$('#heard').textContent='విన్నది: హాయ్ చిట్టి';$('#micHint').textContent='చెప్పండి… వింటున్నాను';speak('చెప్పండి')};
+window.chittiEar=st=>{console.log('EAR '+st);if(st==='fail'&&S.listen)$('#micHint').textContent='ఫోన్ లోపలి వినే ఇంజిన్ తెరుచుకోలేదు. Google తో వింటాను.'};
+window.chittiHeard=(text,fin,direct)=>{if(fin)text=offFix(text);$('#heard').textContent='విన్నది: '+text;if(fin)console.log('HEARD: '+text);if(fin){TAPMISS=0;if(direct){AWAIT=true;AWT=Date.now()+5000}onFinal(text)}};
 const GQ={};let GID=0;
 window.chittiGem=(id,ok,text)=>{const p=GQ[id];if(!p)return;delete GQ[id];ok?p.res({text}):p.rej({code:text})};
 window.chittiHttp=(id,ok,text)=>{const p=GQ[id];if(!p)return;delete GQ[id];ok?p.res(text):p.rej({code:'net'})};
@@ -233,7 +243,7 @@ function openApp(pkg){return Android.openPkg(pkg)}
 function findPeople(q){q=String(q||'').trim();if(!q)return{list:[],need:false};if(dig(q).length>=3&&dig(q).length===q.replace(/\s/g,'').length)return{list:[{n:q,p:q}],need:false};
 const fam=S.family.filter(f=>f.phone).map(f=>({n:f.name,p:f.phone,r:f.rel||'',a:f.alias||''}));const fm=fam.filter(f=>nameScore(q,f.n)>=.8||(f.a&&nameScore(q,f.a)>=.85)||(f.r&&nameScore(q,f.r)>=.9)||(f.r&&stripName(q)===f.r));if(fm.length)return{list:fm,need:false};
 const c=contacts();if(!c)return{list:[],need:true};return{list:bestMatches(q,c,x=>x.n).slice(0,4),need:false}}
-const plain=s=>String(s||'').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+const plain=s=>String(s||'').replace(/[^\p{L}\p{M}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
 function pickOne(q,verb,go){const r=findPeople(q);
 if(r.need){PICK={q,go,verb};RSAY=`${plain(q)} ఎవరో కాంటాక్ట్స్ లో ఒక్కసారి నొక్కి చూపించండి. తర్వాత నుండి పేరు చెబితే చాలు.`;later(()=>Android.pickContact());return''}
 if(!r.list.length){RSAY=`కాంటాక్ట్స్ లో ${q} దొరకలేదు. పూర్తి పేరు చెప్పండి.`;return''}
@@ -297,9 +307,9 @@ if(r.run==='tithi'){const nmT={29:'అమావాస్య',14:'పౌర్ణ
 return{say:'సరే.'}}
 let REPLYRUN=null;
 function natMic(){stopTalk();if(PERMS&&PERMS.mic===false){Android.askPerms();return}AWAIT=true;AWT=Date.now()+12000;face('listen');$('#micHint').textContent='వింటున్నాను… చెప్పండి';
-Android.listenDialog()}
+Android.listenTap()}
 function natStart(){if(S.first){S.first=false;save();$('#acts').innerHTML=permCard();speak(`నమస్తే ${S.name} గారు! నేను చిట్టి. మీ మాట వినడానికి, ఫోన్లు చేయడానికి అనుమతులు అడుగుతాను. Allow నొక్కండి. తర్వాత హాయ్ చిట్టి అని పిలిస్తే చాలు.`,()=>Android.askPerms());return}
-if(S.hello12){delete S.hello12;save();setTimeout(()=>speak('నమస్తే '+S.name+' గారు! నాతో మాట్లాడాలంటే నా మొహం మీద ఒక్కసారి నొక్కండి.'),800)}
+if(S.hello14){delete S.hello14;save();setTimeout(()=>speak('నమస్తే '+S.name+' గారు! ఇప్పుడు హాయ్ చిట్టి అని పిలిస్తే చాలు, వెంటనే వింటాను. ఇంటర్నెట్ లేకపోయినా వింటాను.'),800)}
 Android.askPerms();Android.listenLoop(!!S.listen)}
 const ORD=[/(మొదటి|ఒకటో|ఫస్ట్|first|1)/i,/(రెండో|రెండవ|సెకండ్|second|2)/i,/(మూడో|మూడవ|థర్డ్|third|3)/i,/(నాలుగో|నాలుగవ|4)/i];
 function natHeard(text){const m=text.match(wake);

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Full check of Hi Chitti on an Android emulator: every section, voice flow, alarm, timer, reminder, call.
-# Recognised speech is injected as text (an emulator has no real voice), the rest runs as on a phone.
+# Part 1 injects heard text. Part 2 plays real Telugu voice clips into Chitti's own offline ears
+# (the same code that reads the microphone), so wake word and commands are heard end to end.
 set -u
 APK="$1"; OUT=emu; mkdir -p "$OUT"; P=com.praavicandles.chitti
 RES="$OUT/results.txt"; : > "$RES"
@@ -17,6 +18,12 @@ say(){ inj "chittiHeard($(jsq "$1"),true${2:+,true})" "${3:-7}"; }
 shot(){ adb exec-out screencap -p > "$OUT/r$R-$1.png"; }
 log(){ adb logcat -d -s Chitti:* > "$OUT/chitti-r$R.txt"; }
 front(){ adb shell am start -n $P/.MainActivity >/dev/null 2>&1; sleep 3; }
+mark(){ adb shell log -t Chitti "MARK $1"; }
+hear(){ inj "Android.testHear('$1.wav')" "${2:-8}"; }
+tap(){ inj "document.getElementById('face').click()" "${1:-2}"; }
+part(){ awk -v a="MARK $1" 'index($0,a){on=1;next} on&&/MARK /{exit} on' "$L"; }
+CL=/sdcard/Android/data/$P/files/clips
+adb shell mkdir -p $CL; adb push clips/. $CL/ >/dev/null && adb shell ls $CL | head -3
 openS(){ inj "(function(){const g=s=>document.querySelector('[data-a=open][data-s='+s+']');let b=g('$1');if(!b){g('more')&&g('more').click()}setTimeout(()=>{b=g('$1');b&&b.click();setTimeout(()=>{const t=document.getElementById('shBody');console.log('SCREEN $1: '+(b?'':'NO BUTTON ')+(t?t.innerText:'').slice(0,240).replace(/\\s+/g,' '))},1200)},700)})()" 6; shot "screen-$1"; inj "document.querySelector('[data-a=close]')&&document.querySelector('[data-a=close]').click()" 2; }
 
 for R in 1 2; do
@@ -39,12 +46,24 @@ for R in 1 2; do
   say "హాయ్ చిట్టి లిస్ట్ లో పాలు చేర్చు"
   say "హాయ్ చిట్టి ఒక కథ చెప్పు" "" 10
   for s in services panchang kids reminders bills notes jatakam robot more; do openS $s; done
-  inj "document.getElementById('face').click()" 6; shot face-tap
-  adb shell dumpsys window | grep -E "mCurrentFocus" > "$OUT/r$R-face-focus.txt"; adb shell input keyevent 4; sleep 2; front
+  # ---- Part 2: real voice into Chitti's own ears ----
+  for i in $(seq 1 40); do adb logcat -d -s Chitti:* | grep -q "EAR ready" && break; sleep 3; done
+  mark wake1; hear 01-wake 7; shot ear-wake
+  mark cmd-time; hear 04-time 9
+  mark wake2; hear 02-wake2 7
+  mark cmd-howru; hear 03-howru 9
+  mark wakecmd; hear 16-wake-cmd 11
+  mark hello; hear 24-hello 7
+  mark cmd-alarm; hear 06-alarm 10; front
+  mark notwake; hear 13-other 7; hear 14-other2 7
+  mark tap; tap 2; adb shell dumpsys window | grep -E "mCurrentFocus" > "$OUT/r$R-face-focus.txt"; shot face-tap; hear 07-timer 10; front
+  for c in 05-date 09-weather 10-battery 11-tithi 28-joke 08-story 23-reminder; do mark "tap-$c"; tap 2; hear $c 12; front; done
+  mark quiet; tap 10
+  mark end
   log; adb logcat -d > "$OUT/full-r$R.txt"
   L="$OUT/chitti-r$R.txt"
   grep -q "TTS ready" "$L" && ok "voice engine started: $(grep -o 'TTS ready.*' "$L" | head -1)" || bad "voice engine did not start"
-  grep -q '"listen":false' "$L" && ok "hands-free mic stays off until turned on" || bad "hands-free state: $(grep -o 'STATE.*' "$L" | head -1)"
+  grep -q '"listen":true' "$L" && ok "hands-free 'హాయ్ చిట్టి' is on" || bad "hands-free state: $(grep -o 'STATE.*' "$L" | head -1)"
   grep -q '"permCard":false' "$L" && ok "permission card hidden (mic allowed)" || bad "permission card still showing"
   grep -q "SAY: చెప్పండి" "$L" && ok "'హాయ్ చిట్టి' gets 'చెప్పండి'" || bad "no reply to 'హాయ్ చిట్టి'"
   H=$(grep -c "HEARD: " "$L"); S=$(grep -c "SAY: " "$L")
@@ -63,7 +82,25 @@ for R in 1 2; do
   grep -qE "SPOKE u|speak watchdog" "$L" && ok "voice finished speaking ($(grep -c 'SPOKE u' "$L") done, $(grep -c 'speak watchdog' "$L") by timer)" || bad "voice never finished"
   grep -a "Uncaught" "$L" && bad "page error" || ok "no page errors"
   grep -a "FATAL EXCEPTION" "$OUT/full-r$R.txt" && bad "app crashed" || ok "no crash"
-  ok "face tap opened: $(head -1 "$OUT/r$R-face-focus.txt" | tr -s ' ')"
+  grep -q "EAR ready" "$L" && ok "offline ears ready: $(grep -o 'EAR ready.*' "$L" | head -1)" || bad "offline ears did not load: $(grep -o 'EAR failed.*' "$L" | head -1)"
+  part wake1 | grep -q "WOKE" && part wake1 | grep -q "SAY: చెప్పండి" && ok "voice 'హాయ్ చిట్టి' woke Chitti: $(part wake1 | grep -o 'WAKE word.*' | head -1)" || bad "voice 'హాయ్ చిట్టి' did not wake: $(part wake1 | grep -oE 'TEST.*|WAKE.*' | head -3 | tr '\n' ' ')"
+  W1=$(part wake1 | grep -m1 -oE '^[0-9-]+ [0-9:.]+' ); true
+  part wake1 | grep -q "EAR command mode" && ok "after చెప్పండి, listens for the command" || bad "no command listening after wake"
+  A=$(part cmd-time | grep -o 'SAY: .*' | head -1); part cmd-time | grep -q "EAR heard" && [ -n "$A" ] && ok "voice 'టైం ఎంత' -> $(part cmd-time | grep -o 'EAR heard.*' | head -1) -> ${A#SAY: }" || bad "voice time command: $(part cmd-time | grep -oE 'EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
+  part wake2 | grep -q WOKE && ok "voice 'చిట్టి' alone wakes" || bad "voice 'చిట్టి' alone did not wake"
+  A=$(part cmd-howru | grep -o 'SAY: .*' | head -1); echo "$A" | grep -q "బాగున్నాను" && ok "voice 'ఎలా ఉన్నావ్' -> ${A#SAY: }" || bad "voice ఎలా ఉన్నావ్: $(part cmd-howru | grep -oE 'EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
+  A=$(part wakecmd | grep -o 'SAY: .*' | head -1); echo "$A" | grep -q "గంటల" && ok "one breath 'హాయ్ చిట్టి టైం ఎంత' -> ${A#SAY: }" || bad "one breath wake+command: $(part wakecmd | grep -oE 'WAKE.*|EAR.*|SAY.*' | head -4 | tr '\n' ' ')"
+  part hello | grep -q WOKE && ok "voice 'హలో చిట్టి' wakes" || bad "voice 'హలో చిట్టి' did not wake"
+  part cmd-alarm | grep -q "ALARM set 6:0" && ok "voice alarm 6 AM set: $(part cmd-alarm | grep -o 'EAR heard.*' | head -1)" || bad "voice alarm: $(part cmd-alarm | grep -oE 'EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
+  part notwake | grep -qE "WOKE|WAKE word" && bad "woke up on other talk: $(part notwake | grep -o 'WAKE word.*' | head -1)" || ok "other talk did not wake Chitti (2 sentences)"
+  grep -q "$P" "$OUT/r$R-face-focus.txt" && ok "face tap stays inside Chitti, no Google screen" || bad "face tap left the app: $(head -1 "$OUT/r$R-face-focus.txt" | tr -s ' ')"
+  part tap | grep -q "EAR tap" && part tap | grep -q "TIMER set 300" && ok "tap + voice 5 minute timer set" || bad "tap timer: $(part tap | grep -oE 'EAR.*|SAY.*|TIMER.*' | head -3 | tr '\n' ' ')"
+  for c in 05-date:తేదీ\|డిసెంబర్ 09-weather:డిగ్రీలు 10-battery:బ్యాటరీ 11-tithi:పక్షం\|తిథి 28-joke:హహహ 08-story:కథ 23-reminder:గుర్తు; do
+    k=${c%%:*}; w=${c#*:}; A=$(part "tap-$k" | grep -o 'SAY: .*' | head -1)
+    echo "$A" | grep -q "$w" && ok "voice $k -> $(part "tap-$k" | grep -o 'EAR heard.*' | head -1 | cut -c1-60) -> $(echo "${A#SAY: }" | cut -c1-80)" || bad "voice $k: $(part "tap-$k" | grep -oE 'TEST.*|EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
+  done
+  part quiet | grep -q "EAR quiet" && ok "nothing said after tap: says so and goes back to waiting" || bad "quiet tap: $(part quiet | grep -oE 'EAR.*' | head -3 | tr '\n' ' ')"
+  part end >/dev/null; grep -q "EAR wait for wake word" "$L" && ok "goes back to waiting for 'హాయ్ చిట్టి' after answers ($(grep -c 'EAR wait for wake word' "$L") times)" || bad "never went back to waiting"
 done
 echo "FAILS=$FAILS" | tee -a "$RES"
 [ "$FAILS" -eq 0 ]

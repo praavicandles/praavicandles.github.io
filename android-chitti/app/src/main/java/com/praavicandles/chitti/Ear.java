@@ -1,0 +1,211 @@
+package com.praavicandles.chitti;
+
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
+import android.util.Log;
+
+import org.json.JSONObject;
+import org.vosk.Model;
+import org.vosk.Recognizer;
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.util.concurrent.ConcurrentLinkedQueue;
+
+/**
+ * Chitti's own ears. Listens inside the phone with an offline Telugu model:
+ * no internet, no Google screen, no waiting for a server.
+ * Mode 1 waits for "హాయ్ చిట్టి"; mode 2 writes down the command.
+ */
+class Ear implements Runnable {
+  interface Host {
+    void earWake();
+    void earCommand(String text);
+    void earPartial(String text);
+    void earQuiet();
+    void earMicFailed();
+    boolean earMuted();
+  }
+
+  static final String TAG = "Chitti";
+  static final int RATE = 16000, CHUNK = 1600; // 0.1 s of sound
+  static final String WAKE_WORDS = "[\"హాయ్ చిట్టి\", \"హలో చిట్టి\", \"హాయ్ చిట్టీ\", \"చిట్టి\", \"చిట్టీ\", \"[unk]\"]";
+
+  final Host host;
+  final boolean allowNoMic;
+  final Recognizer g, f; // g: only the wake words, f: any Telugu speech
+  volatile int mode = 0;  // 0 paused, 1 waiting for the wake word, 2 hearing a command
+  volatile boolean running = false, resetNow = false;
+  Thread th;
+  final ConcurrentLinkedQueue<short[]> fake = new ConcurrentLinkedQueue<>();
+
+  // wake bookkeeping
+  long wakeAt = 0, gEndAt = 0;
+  int wakeWords = 2;
+  // command bookkeeping
+  long cmdAt = 0, lastWordAt = 0;
+  String lastPartial = "";
+
+  Ear(Model m, Host h, boolean allowNoMic) throws IOException {
+    host = h;
+    this.allowNoMic = allowNoMic;
+    g = new Recognizer(m, RATE, WAKE_WORDS);
+    f = new Recognizer(m, RATE);
+  }
+
+  synchronized void start() {
+    if (running) return;
+    running = true;
+    th = new Thread(this, "chitti-ear");
+    th.start();
+  }
+
+  synchronized void stop() {
+    running = false;
+    mode = 0;
+    if (th != null) { try { th.join(800); } catch (InterruptedException ignored) {} th = null; }
+  }
+
+  boolean on() { return running; }
+
+  void waitWake() { lastPartial = ""; wakeAt = 0; gEndAt = 0; resetNow = true; mode = 1; Log.i(TAG, "EAR wait for wake word"); }
+
+  void hearCommand() { lastPartial = ""; lastWordAt = 0; cmdAt = System.currentTimeMillis(); resetNow = true; mode = 2; Log.i(TAG, "EAR command mode"); }
+
+  void pause() { mode = 0; }
+
+  @Override public void run() {
+    short[] buf = new short[CHUNK];
+    AudioRecord ar = null;
+    try {
+      int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+      ar = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, RATE, AudioFormat.CHANNEL_IN_MONO,
+          AudioFormat.ENCODING_PCM_16BIT, Math.max(min, RATE * 2));
+      if (ar.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("mic not ready");
+      ar.startRecording();
+      Log.i(TAG, "EAR mic open");
+    } catch (Exception e) {
+      Log.w(TAG, "EAR mic failed: " + e);
+      try { if (ar != null) ar.release(); } catch (Exception ignored) {}
+      ar = null;
+      if (!allowNoMic) { running = false; host.earMicFailed(); return; }
+    }
+    try {
+      while (running) {
+        short[] d;
+        int n;
+        short[] fk = fake.poll();
+        if (fk != null) {
+          d = fk; n = fk.length;
+          if (ar != null) ar.read(buf, 0, CHUNK); else sleep(100); // keep real-time pace
+        } else if (ar != null) {
+          n = ar.read(buf, 0, CHUNK);
+          d = buf;
+          if (n <= 0) { sleep(20); continue; }
+        } else { sleep(50); continue; }
+
+        if (resetNow) { g.reset(); f.reset(); resetNow = false; }
+        if (mode == 0 || host.earMuted()) { if (mode != 0) resetNow = true; continue; }
+        if (mode == 1) wakeStep(d, n); else if (mode == 2) cmdStep(d, n);
+      }
+    } catch (Exception e) {
+      Log.w(TAG, "EAR stopped", e);
+    } finally {
+      try { if (ar != null) { ar.stop(); ar.release(); } } catch (Exception ignored) {}
+      Log.i(TAG, "EAR mic closed");
+    }
+  }
+
+  void wakeStep(short[] d, int n) {
+    long now = System.currentTimeMillis();
+    boolean gEnd = g.acceptWaveForm(d, n);
+    boolean fEnd = f.acceptWaveForm(d, n);
+    String gt = gEnd ? text(g.getResult(), "text") : text(g.getPartialResult(), "partial");
+    String ft = fEnd ? text(f.getResult(), "text") : text(f.getPartialResult(), "partial");
+    if (wakeAt == 0 && isWake(gt)) {
+      wakeAt = now;
+      wakeWords = Math.max(1, words(gt));
+      Log.i(TAG, "WAKE word: " + gt + " | " + ft);
+    }
+    if (wakeAt == 0) return;
+    if (gEnd && gEndAt == 0) gEndAt = now;
+    String rest = dropWords(ft, wakeWords);
+    // Answer as soon as they stop speaking. If they went on ("హాయ్ చిట్టి టైం ఎంత"), that rest is the command.
+    if (fEnd || (gEndAt > 0 && now - gEndAt > 1200 && rest.isEmpty()) || now - wakeAt > 8000) {
+      if (!fEnd) { String fin = text(f.getFinalResult(), "text"); if (!fin.isEmpty()) rest = dropWords(fin, wakeWords); }
+      wakeAt = 0; gEndAt = 0; mode = 0; resetNow = true;
+      Log.i(TAG, "WAKE done, rest: '" + rest + "'");
+      if (rest.isEmpty()) host.earWake(); else host.earCommand(rest);
+    }
+  }
+
+  void cmdStep(short[] d, int n) {
+    long now = System.currentTimeMillis();
+    boolean end = f.acceptWaveForm(d, n);
+    if (end) {
+      String t = text(f.getResult(), "text");
+      if (!t.isEmpty()) { mode = 0; resetNow = true; Log.i(TAG, "EAR heard: " + t); host.earCommand(t); return; }
+    } else {
+      String p = text(f.getPartialResult(), "partial");
+      if (!p.equals(lastPartial)) { lastPartial = p; if (!p.isEmpty()) { lastWordAt = now; host.earPartial(p); } }
+    }
+    if (lastWordAt == 0 && now - cmdAt > 7000) { mode = 0; resetNow = true; Log.i(TAG, "EAR quiet"); host.earQuiet(); return; }
+    if (now - cmdAt > 15000) {
+      String t = text(f.getFinalResult(), "text");
+      mode = 0; resetNow = true;
+      if (t.isEmpty()) host.earQuiet(); else { Log.i(TAG, "EAR heard (long): " + t); host.earCommand(t); }
+    }
+  }
+
+  /** Test only: play a recorded voice clip (16 kHz mono WAV) into the ears, at real speed. */
+  int feedWav(File file) throws IOException {
+    byte[] all;
+    try (FileInputStream in = new FileInputStream(file)) {
+      all = new byte[(int) file.length()];
+      int off = 0, r;
+      while (off < all.length && (r = in.read(all, off, all.length - off)) > 0) off += r;
+    }
+    int p = 12, data = -1, len = 0;
+    while (p + 8 <= all.length) {
+      String id = new String(all, p, 4, "US-ASCII");
+      int sz = (all[p + 4] & 255) | (all[p + 5] & 255) << 8 | (all[p + 6] & 255) << 16 | (all[p + 7] & 255) << 24;
+      if (id.equals("data")) { data = p + 8; len = Math.min(sz, all.length - data); break; }
+      p += 8 + sz + (sz & 1);
+    }
+    if (data < 0) throw new IOException("no sound in file");
+    int samples = len / 2, chunks = 0;
+    for (int s = 0; s < samples; s += CHUNK) {
+      int m = Math.min(CHUNK, samples - s);
+      short[] c = new short[m];
+      for (int i = 0; i < m; i++) { int b = data + 2 * (s + i); c[i] = (short) ((all[b] & 255) | (all[b + 1] << 8)); }
+      fake.add(c);
+      chunks++;
+    }
+    return chunks;
+  }
+
+  void close() {
+    stop();
+    try { g.close(); } catch (Exception ignored) {}
+    try { f.close(); } catch (Exception ignored) {}
+  }
+
+  static boolean isWake(String t) { return t.contains("చిట్టి") || t.contains("చిట్టీ"); }
+
+  static int words(String t) { t = t.trim(); return t.isEmpty() ? 0 : t.split("\\s+").length; }
+
+  static String dropWords(String t, int k) {
+    String[] w = t.trim().isEmpty() ? new String[0] : t.trim().split("\\s+");
+    StringBuilder b = new StringBuilder();
+    for (int i = k; i < w.length; i++) { if (b.length() > 0) b.append(' '); b.append(w[i]); }
+    return b.toString();
+  }
+
+  static String text(String json, String key) {
+    try { return new JSONObject(json).optString(key, "").trim(); } catch (Exception e) { return ""; }
+  }
+
+  static void sleep(long ms) { try { Thread.sleep(ms); } catch (InterruptedException ignored) {} }
+}
