@@ -59,24 +59,27 @@ for R in 1 2; do
   for s in services panchang kids reminders bills notes jatakam robot more; do openS $s; done
   # ---- Part 2: real voice into Chitti's own ears ----
   for i in $(seq 1 40); do adb logcat -d -s Chitti:* | grep -q "EAR ready" && break; sleep 3; done
-  mark wake1; hear 01-wake 7; shot ear-wake
+  # Location and camera allowed up front, so no permission window covers Chitti in the middle of the voice tests.
+  adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.CAMERA
+  # After a wake clip, the next clip is the command, said within the 7 s Chitti waits for it.
+  mark wake1; hear 01-wake 4; shot ear-wake
   mark cmd-time; hear 04-time 9
-  mark wake2; hear 02-wake2 7
+  mark wake2; hear 02-wake2 4
   mark cmd-howru; hear 03-howru 9
   mark wakecmd; hear 16-wake-cmd 11
-  mark hello; hear 24-hello 7
+  mark hello; hear 24-hello 4
   mark cmd-alarm; hear 06-alarm 10; front
   mark notwake; hear 13-other 7; hear 14-other2 7
   mark tap; tap 2; adb shell dumpsys window | grep -E "mCurrentFocus" > "$OUT/r$R-face-focus.txt"; shot face-tap; hear 07-timer 10; front
   for c in 05-date 09-weather 10-battery 11-tithi 28-joke 08-story 23-reminder; do mark "tap-$c"; tap 2; hear $c 12; front; done
   mark quiet; tap 10
   # ---- Other voices: child (high) and deep ----
-  mark kid; hear 29-kid-wake 7
+  mark kid; hear 29-kid-wake 10
   mark kidcmd; hear 30-kid-wakecmd 11
-  mark kidchitti; hear 33-kid-chitti 7
-  mark kidhello; hear 34-kid-hello 7
+  mark kidchitti; hear 33-kid-chitti 10
+  mark kidhello; hear 34-kid-hello 4
   mark kidhow; hear 31-kid-howru 9
-  mark deep; hear 32-deep-wake 7
+  mark deep; hear 32-deep-wake 10
   mark kidhigh; hear 41-kid-high 7
   # ---- Part 3: robot phone (nobody touches it) ----
   # ---- Part 3: v1.4 homework, quiz, GPS, home remote, charging ----
@@ -143,9 +146,9 @@ for R in 1 2; do
   part notwake | grep -qE "WOKE|WAKE word" && bad "woke up on other talk: $(part notwake | grep -o 'WAKE word.*' | head -1)" || ok "other talk did not wake Chitti (2 sentences)"
   grep -q "$P" "$OUT/r$R-face-focus.txt" && ok "face tap stays inside Chitti, no Google screen" || bad "face tap left the app: $(head -1 "$OUT/r$R-face-focus.txt" | tr -s ' ')"
   part tap | grep -q "EAR tap" && part tap | grep -q "TIMER set 300" && ok "tap + voice 5 minute timer set" || bad "tap timer: $(part tap | grep -oE 'EAR.*|SAY.*|TIMER.*' | head -3 | tr '\n' ' ')"
-  for c in 05-date:తేదీ\|డిసెంబర్ 09-weather:డిగ్రీలు 10-battery:బ్యాటరీ 11-tithi:పక్షం\|తిథి 28-joke:హహహ 08-story:కథ 23-reminder:గుర్తు; do
+  for c in '05-date:తేదీ|డిసెంబర్' 09-weather:డిగ్రీలు 10-battery:బ్యాటరీ '11-tithi:పక్షం|తిథి' 28-joke:హహహ 08-story:కథ 23-reminder:గుర్తు; do
     k=${c%%:*}; w=${c#*:}; A=$(part "tap-$k" | grep -o 'SAY: .*' | head -1)
-    echo "$A" | grep -q "$w" && ok "voice $k -> $(part "tap-$k" | grep -o 'EAR heard.*' | head -1 | cut -c1-60) -> $(echo "${A#SAY: }" | cut -c1-80)" || bad "voice $k: $(part "tap-$k" | grep -oE 'TEST.*|EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
+    echo "$A" | grep -qE "$w" && ok "voice $k -> $(part "tap-$k" | grep -o 'EAR heard.*' | head -1 | cut -c1-60) -> $(echo "${A#SAY: }" | cut -c1-80)" || bad "voice $k: $(part "tap-$k" | grep -oE 'TEST.*|EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
   done
   part quiet | grep -q "EAR quiet" && ok "nothing said after tap: says so and goes back to waiting" || bad "quiet tap: $(part quiet | grep -oE 'EAR.*' | head -3 | tr '\n' ' ')"
   for v in kid:"child voice 'హాయ్ చిట్టి'" kidchitti:"child voice 'చిట్టి'" kidhello:"child voice 'హలో చిట్టి'" deep:"deep voice 'హాయ్ చిట్టి'"; do

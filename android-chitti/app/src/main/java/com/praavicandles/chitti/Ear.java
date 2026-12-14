@@ -35,7 +35,7 @@ class Ear implements Runnable {
 
   final Host host;
   final boolean allowNoMic;
-  final Recognizer g, f; // g: only the wake words, f: any Telugu speech
+  volatile Recognizer g; final Recognizer f; // g: only the wake words, f: any Telugu speech
   volatile int mode = 0;  // 0 paused, 1 waiting for the wake word, 2 hearing a command
   volatile boolean running = false, resetNow = false;
   volatile int gen = 0;
@@ -47,12 +47,16 @@ class Ear implements Runnable {
   // wake bookkeeping
   long wakeAt = 0, gEndAt = 0;
   int wakeWords = 2;
+  final Model model;
+  // The listener's word times keep counting across reset(), so we count the sound we gave it ourselves.
+  long fFed = 0, fOrigin = 0;
   // command bookkeeping
   long cmdAt = 0, lastWordAt = 0;
   String lastPartial = "";
 
   Ear(Model m, Host h, boolean allowNoMic) throws IOException {
     host = h;
+    model = m;
     this.allowNoMic = allowNoMic;
     g = new Recognizer(m, RATE, WAKE_WORDS);
     f = new Recognizer(m, RATE);
@@ -139,7 +143,7 @@ class Ear implements Runnable {
         if (my != gen) break;
         synchronized (lock) {
           if (closed || my != gen) break;
-          if (resetNow) { g.reset(); f.reset(); ring.clear(); pos = 0; resetNow = false; }
+          if (resetNow) { freshWake(); f.reset(); ring.clear(); pos = 0; resetNow = false; }
           if (mode == 0 || host.earMuted()) { if (mode != 0) resetNow = true; continue; }
           pos += n;
           if (mode == 1) wakeStep(d, n); else if (mode == 2) cmdStep(d, n);
@@ -198,17 +202,19 @@ class Ear implements Runnable {
       long rs = pos; for (short[] c : ring) rs -= c.length;
       ringStart = rs;
       f.reset(); fWords.clear(); fStarts.clear(); fLast = "";
-      for (short[] c : ring) if (f.acceptWaveForm(c, c.length)) takeWords(f.getResult(), true, ringStart);
+      fOrigin = fFed;
+      for (short[] c : ring) { fFed += c.length; if (f.acceptWaveForm(c, c.length)) takeWords(f.getResult(), true, ringStart - fOrigin); }
       ring.clear();
       Log.i(TAG, "WAKE word: " + gt);
       return;
     }
+    fFed += n;
     boolean fEnd = f.acceptWaveForm(d, n);
-    if (fEnd) { takeWords(f.getResult(), true, ringStart); lastSpeech = pos; }
+    if (fEnd) { takeWords(f.getResult(), true, ringStart - fOrigin); lastSpeech = pos; }
     else { String p = text(f.getPartialResult(), "partial"); if (!p.equals(fLast)) { fLast = p; if (!p.isEmpty()) lastSpeech = pos; } }
     // Answer once they have been quiet for a second, or after 8 s of talking.
     if ((ms(pos - lastSpeech) > 1000 && ms(pos - wakePos) > 600) || ms(pos - wakePos) > 8000) {
-      takeWords(f.getFinalResult(), true, ringStart);
+      takeWords(f.getFinalResult(), true, ringStart - fOrigin);
       if (wakeEnd < 0) takeWords(g.getFinalResult(), false, 0);
       double cut = wakeEnd >= 0 ? wakeEnd - 0.05 : (wakePos) / (double) RATE;
       StringBuilder b = new StringBuilder();
@@ -240,6 +246,7 @@ class Ear implements Runnable {
   }
 
   void cmdStep(short[] d, int n) {
+    fFed += n;
     boolean end = f.acceptWaveForm(d, n);
     if (end) {
       String t = text(f.getResult(), "text");
@@ -282,6 +289,17 @@ class Ear implements Runnable {
     }
     for (int i = 0; i < 15; i++) fake.add(new short[CHUNK]); // 1.5 s of quiet after the clip, like a pause after speaking
     return chunks;
+  }
+
+  // A new wake listener each time it starts waiting: it costs under a millisecond and never carries
+  // anything over from earlier talk (an old one can miss a short "చిట్టి" right after a reset).
+  void freshWake() {
+    try {
+      Recognizer n = new Recognizer(model, RATE, WAKE_WORDS);
+      n.setWords(true);
+      Recognizer old = g; g = n;
+      try { old.close(); } catch (Exception ignored) {}
+    } catch (Exception e) { try { g.reset(); } catch (Exception ignored) {} }
   }
 
   void close() {
