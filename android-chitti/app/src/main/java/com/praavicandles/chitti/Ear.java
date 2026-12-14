@@ -148,7 +148,7 @@ class Ear implements Runnable {
     AudioRecord ar = openMic();
     curAr = ar;
     if (ar == null && !allowNoMic) { if (my == gen) { running = false; host.earMicFailed(); } return; }
-    int errs = 0;
+    int errs = 0, noMic = 0;
     try {
       while (running && my == gen) {
         short[] d;
@@ -176,7 +176,11 @@ class Ear implements Runnable {
             continue;
           }
           errs = 0;
-        } else { sleep(50); continue; }
+        } else {
+          // No mic yet (the sound service was busy): keep trying every 2 s.
+          if (++noMic % 40 == 0) { ar = openMic(); curAr = ar; }
+          sleep(50); continue;
+        }
         if (fk == null && allowNoMic && ++live % 100 == 0) Log.i(TAG, "EAR live level " + level(d, n));
 
         if (my != gen) break;
@@ -349,7 +353,7 @@ class Ear implements Runnable {
       String p = text(f.getPartialResult(), "partial");
       if (!p.equals(lastPartial)) { lastPartial = p; if (!p.isEmpty()) { lastWordAt = pos; host.earPartial(p); } }
     }
-    if (lastWordAt == 0 && ms(pos) > 7000 && ms(pos - lastSound) > 1500) { mode = 0; resetNow = true; Log.i(TAG, "EAR quiet"); host.earQuiet(); return; }
+    if (lastWordAt == 0 && (ms(pos) > 7000 || System.currentTimeMillis() - cmdAt > 9000) && ms(pos - lastSound) > 1500) { mode = 0; resetNow = true; Log.i(TAG, "EAR quiet"); host.earQuiet(); return; }
     if (ms(pos) > 15000) {
       String t = text(f.getFinalResult(), "text");
       mode = 0; resetNow = true;

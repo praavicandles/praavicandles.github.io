@@ -30,6 +30,7 @@ if(NAT&&!extra){let it=null;try{it=intent(text,{now:new Date(),name:S.name,hasKe
 if(it){if(it.run){BUSY=true;face('think');$('#said').textContent='చూస్తున్నాను…';try{reply(await runTask(it),text)}catch(e){reply({say:'ఇంటర్నెట్ అందలేదు. కొంచెం తర్వాత అడగండి.'},text)}finally{BUSY=false}return}
 if(it.pend)PEND=it.pend;if(it.confirm)CONFIRM=it.confirm;reply(it,text);return}}
 const lo=extra?null:local(text);if(lo){reply(lo,text);return}
+if(NAT&&!S.gkey&&Date.now()-LASTV<4000&&text.trim().split(/\s+/).length<=2){reply({say:'సరిగ్గా వినపడలేదు. మళ్ళీ చెప్పండి.',follow:true},text);return}
 if(NAT&&!S.gkey){const first=!KEYTOLD;KEYTOLD=true;reply({say:(first?'ఈ ప్రశ్నకి నాకు ఇంటర్నెట్ మెదడు కావాలి. Settings లో Gemini key ఒక్కసారి పెడితే జాతకం, ఉత్తరాలు, ఏ ప్రశ్నకైనా జవాబు చెబుతాను. ':'')+'ఇప్పటికి Google లో చూపిస్తున్నాను.',actions:[{type:'search',q:text}],nofollow:true},text);return}
 if(!SAMP&&!NAT){""")
 rep("catch(e){reply({say:e&&e.code==='rate_limited'?",
