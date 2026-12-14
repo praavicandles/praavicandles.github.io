@@ -71,7 +71,7 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          cd emu && tar czf ../emu-test.tgz . && cd ..
+          cp -r clips emu/clips 2>/dev/null || true; cd emu && tar czf ../emu-test.tgz . && cd ..
           gh release delete chitti-test --yes --cleanup-tag -R "${{ github.repository }}" 2>/dev/null || true
           gh release create chitti-test emu-test.tgz emu/results.txt hi-chitti.apk --prerelease --target "${{ github.sha }}" --title "Hi Chitti test run" --notes "Automatic emulator test results." -R "${{ github.repository }}"
       - name: Publish the app only after every check passed

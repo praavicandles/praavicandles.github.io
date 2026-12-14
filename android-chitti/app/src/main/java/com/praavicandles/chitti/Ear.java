@@ -76,7 +76,7 @@ class Ear implements Runnable {
 
   boolean on() { return running; }
 
-  void waitWake() { lastPartial = ""; wakeAt = 0; gEndAt = 0; resetNow = true; mode = 1; Log.i(TAG, "EAR wait for wake word"); }
+  void waitWake() { lastPartial = ""; fHead = ""; wakeAt = 0; gEndAt = 0; resetNow = true; mode = 1; Log.i(TAG, "EAR wait for wake word"); }
 
   void hearCommand() { lastPartial = ""; lastWordAt = 0; cmdAt = System.currentTimeMillis(); resetNow = true; mode = 2; Log.i(TAG, "EAR command mode"); }
 
@@ -112,9 +112,8 @@ class Ear implements Runnable {
         short[] fk = fake.poll();
         if (fk != null) {
           d = fk; n = fk.length;
-          // Test clip: throw away live mic sound without waiting for it, and keep about real-time pace.
+          // Test clip: throw away live mic sound without waiting for it; decoding itself sets the pace.
           if (ar != null) ar.read(buf, 0, CHUNK, AudioRecord.READ_NON_BLOCKING);
-          sleep(80);
         } else if (ar != null) {
           n = ar.read(buf, 0, CHUNK);
           d = buf;
@@ -135,7 +134,7 @@ class Ear implements Runnable {
         if (my != gen) break;
         synchronized (lock) {
           if (closed || my != gen) break;
-          if (resetNow) { g.reset(); f.reset(); resetNow = false; }
+          if (resetNow) { g.reset(); f.reset(); ring.clear(); resetNow = false; }
           if (mode == 0 || host.earMuted()) { if (mode != 0) resetNow = true; continue; }
           if (mode == 1) wakeStep(d, n); else if (mode == 2) cmdStep(d, n);
         }
@@ -148,24 +147,41 @@ class Ear implements Runnable {
     }
   }
 
+  // While waiting, only the small wake-word listener runs (half the work, less battery, no lag on a slow phone).
+  // The last 2.5 s of sound are kept, so a command said in the same breath is still heard in full.
+  final java.util.ArrayDeque<short[]> ring = new java.util.ArrayDeque<>();
+  static final int RING = 25;
+  String fHead = "";
+
   void wakeStep(short[] d, int n) {
     long now = System.currentTimeMillis();
     boolean gEnd = g.acceptWaveForm(d, n);
-    boolean fEnd = f.acceptWaveForm(d, n);
     String gt = gEnd ? text(g.getResult(), "text") : text(g.getPartialResult(), "partial");
-    String ft = fEnd ? text(f.getResult(), "text") : text(f.getPartialResult(), "partial");
-    if (wakeAt == 0 && isWake(gt)) {
+    if (wakeAt == 0) {
+      ring.addLast(java.util.Arrays.copyOf(d, n));
+      while (ring.size() > RING) ring.removeFirst();
+      if (!isWake(gt)) return;
       wakeAt = now;
       wakeWords = Math.max(1, words(gt));
-      Log.i(TAG, "WAKE word: " + gt + " | " + ft);
+      f.reset();
+      boolean caught = false;
+      for (short[] c : ring) caught = f.acceptWaveForm(c, c.length);
+      ring.clear();
+      String ft0 = caught ? text(f.getResult(), "text") : text(f.getPartialResult(), "partial");
+      fHead = caught ? ft0 : ""; // words already finished during the catch-up
+      Log.i(TAG, "WAKE word: " + gt + " | " + ft0);
+      if (gEnd) gEndAt = now;
+      return;
     }
-    if (wakeAt == 0) return;
+    boolean fEnd = f.acceptWaveForm(d, n);
+    String ft = (fHead + " " + (fEnd ? text(f.getResult(), "text") : text(f.getPartialResult(), "partial"))).trim();
+    if (fEnd && ft.equals(fHead.trim())) fEnd = false; // nothing new after the wake word yet
     if (gEnd && gEndAt == 0) gEndAt = now;
     String rest = dropWords(ft, wakeWords);
     // Answer as soon as they stop speaking. If they went on ("హాయ్ చిట్టి టైం ఎంత"), that rest is the command.
     if (fEnd || (gEndAt > 0 && now - gEndAt > 1200 && rest.isEmpty()) || now - wakeAt > 8000) {
-      if (!fEnd) { String fin = text(f.getFinalResult(), "text"); if (!fin.isEmpty()) rest = dropWords(fin, wakeWords); }
-      wakeAt = 0; gEndAt = 0; mode = 0; resetNow = true;
+      if (!fEnd) { String fin = (fHead + " " + text(f.getFinalResult(), "text")).trim(); if (!fin.isEmpty()) rest = dropWords(fin, wakeWords); }
+      wakeAt = 0; gEndAt = 0; fHead = ""; mode = 0; resetNow = true;
       Log.i(TAG, "WAKE done, rest: '" + rest + "'");
       if (rest.isEmpty()) host.earWake(); else host.earCommand(rest);
     }
