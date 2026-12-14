@@ -693,7 +693,7 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
   <div class="wrap ws">
     <div class="ws-top">
       <h1>Website<small>Changes here show on <span class="b-site">your website</span> right away · ఇక్కడ మార్చినవి వెంటనే వెబ్‌సైట్‌లో కనిపిస్తాయి</small></h1>
-      <a class="ghost" href="../" target="_blank" rel="noopener">Open website ↗</a>
+      <a class="ghost b-site-link" href="../" target="_blank" rel="noopener">Open website ↗</a>
     </div>
     <div class="seg" role="group" aria-label="Website sections">
       <button type="button" data-wtab="products" aria-pressed="true">Products</button>
@@ -820,6 +820,8 @@ function brand(){
   const h=document.getElementById("b-title");if(h)h.textContent=MODE==="praavi"?"Praavi Orders":"Shop Orders";
   [["b-logo",SHOP.logoSm],["b-logo2",SHOP.logo]].forEach(([id,u])=>{const im=document.getElementById(id);if(!im)return;if(u){im.src=u;im.alt=n;im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}});
   document.querySelectorAll(".b-site").forEach(e=>e.textContent=siteUrl().replace(/^https:\/\//,""));
+  // "Open website" goes to the shop's own site, not "../" of wherever the app is open (the phone app opens it on manashops.vercel.app).
+  document.querySelectorAll(".b-site-link").forEach(e=>e.href=siteUrl()||"../");
   const f=document.getElementById("scode-f");if(f)f.hidden=MODE==="praavi";
   // "candle" words only for a candle shop (Praavi); other shops see "item"
   const cw=isCandleShop(),sq=document.getElementById("st-q"),sw=document.getElementById("st-word"),dt=document.getElementById("d-top");
