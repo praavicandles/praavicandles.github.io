@@ -112,7 +112,8 @@ class Ear implements Runnable {
       while (running && my == gen) {
         short[] d;
         int n;
-        short[] fk = fake.poll();
+        // A test clip waits while Chitti is talking or not listening, like a person who waits for their turn.
+        short[] fk = (mode != 0 && !host.earMuted()) ? fake.poll() : null;
         if (fk != null) {
           d = fk; n = fk.length;
           // Test clip: throw away live mic sound without waiting for it; decoding itself sets the pace.
@@ -133,6 +134,7 @@ class Ear implements Runnable {
           }
           errs = 0;
         } else { sleep(50); continue; }
+        if (fk == null && allowNoMic && ++live % 100 == 0) Log.i(TAG, "EAR live level " + level(d, n));
 
         if (my != gen) break;
         synchronized (lock) {
@@ -161,6 +163,9 @@ class Ear implements Runnable {
   final java.util.ArrayList<double[]> fStarts = new java.util.ArrayList<>();
   final java.util.ArrayList<String> fWords = new java.util.ArrayList<>();
   String fLast = "";
+
+  int live = 0;
+  static int level(short[] d, int n) { long sum = 0; for (int i = 0; i < n; i++) sum += Math.abs(d[i]); return n > 0 ? (int) (sum / n) : 0; }
 
   static long ms(long samples) { return samples * 1000 / RATE; }
 
@@ -215,6 +220,19 @@ class Ear implements Runnable {
         b.append(w);
       }
       String rest = b.toString().trim();
+      // Second way, using this listener's own timing only: words that start after the moment the wake word was caught.
+      if (rest.isEmpty()) {
+        double caught = wakePos / (double) RATE - 0.35;
+        java.util.ArrayList<String> fb = new java.util.ArrayList<>();
+        for (int i = 0; i < fWords.size(); i++) if (fStarts.get(i)[0] >= caught) fb.add(fWords.get(i));
+        while (!fb.isEmpty() && (isWake(fb.get(0)) || fb.get(0).startsWith("చిట్") || fb.get(0).equals("హాయ్") || fb.get(0).equals("హలో"))) fb.remove(0);
+        if (fb.size() >= 2) rest = android.text.TextUtils.join(" ", fb);
+      }
+      if (allowNoMic) {
+        StringBuilder dbg = new StringBuilder();
+        for (int i = 0; i < fWords.size(); i++) dbg.append(fWords.get(i)).append('@').append(String.format(java.util.Locale.US, "%.2f", fStarts.get(i)[0])).append(' ');
+        Log.i(TAG, String.format(java.util.Locale.US, "WAKE dbg cut=%.2f wakeEnd=%.2f caught=%.2f ring=%.2f f=[%s]", cut, wakeEnd, wakePos / (double) RATE, ringStart / (double) RATE, dbg.toString().trim()));
+      }
       wakeAt = 0; wakeEnd = -1; mode = 0; resetNow = true;
       Log.i(TAG, "WAKE done, rest: '" + rest + "'");
       if (rest.isEmpty()) host.earWake(); else host.earCommand(rest);
