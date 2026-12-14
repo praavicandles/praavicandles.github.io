@@ -5,6 +5,10 @@
 set -u
 APK="$1"; OUT=emu; mkdir -p "$OUT"; P=com.praavicandles.chitti
 RES="$OUT/results.txt"; : > "$RES"
+info(){ echo "INFO r$R $1" | tee -a "$RES"; }
+# A pretend robot body on the computer: the phone reaches it at 127.0.0.1:8765 through adb reverse.
+mkdir -p /tmp/robotsrv; for f in status ir ac sw dock undock; do echo OK > /tmp/robotsrv/$f; done
+ROBOTLOG="$(pwd)/$OUT/robotsrv.log"; (cd /tmp/robotsrv && exec python3 -m http.server 8765 > /dev/null 2> "$ROBOTLOG") & sleep 1
 FAILS=0
 ok(){ echo "OK   r$R $1" | tee -a "$RES"; }
 bad(){ echo "FAIL r$R $1" | tee -a "$RES"; FAILS=$((FAILS+1)); }
@@ -21,14 +25,17 @@ front(){ adb shell am start -n $P/.MainActivity >/dev/null 2>&1; sleep 3; }
 mark(){ adb shell log -t Chitti "MARK $1"; }
 hear(){ inj "Android.testHear('$1.wav')" "${2:-8}"; }
 tap(){ inj "document.getElementById('face').click()" "${1:-2}"; }
+bhear(){ adb shell am broadcast -f 32 -n $P/.BootReceiver -a com.praavicandles.chitti.TEST_HEAR --es clip "$1.wav" >/dev/null; sleep "${2:-9}"; }
+focus(){ adb shell dumpsys window | grep -E "mCurrentFocus" | head -1 | tr -s ' '; }
+awake(){ adb shell dumpsys power | grep -oE "mWakefulness=[A-Za-z]+" | head -1; }
 part(){ awk -v a="MARK $1" 'index($0,a){on=1;next} on&&/MARK /{exit} on' "$L"; }
 CL=/sdcard/Android/data/$P/files/clips
-adb shell mkdir -p $CL; adb push clips/. $CL/ >/dev/null && adb shell ls $CL | head -3
 openS(){ inj "(function(){const g=s=>document.querySelector('[data-a=open][data-s='+s+']');let b=g('$1');if(!b){g('more')&&g('more').click()}setTimeout(()=>{b=g('$1');b&&b.click();setTimeout(()=>{const t=document.getElementById('shBody');console.log('SCREEN $1: '+(b?'':'NO BUTTON ')+(t?t.innerText:'').slice(0,240).replace(/\\s+/g,' '))},1200)},700)})()" 6; shot "screen-$1"; inj "document.querySelector('[data-a=close]')&&document.querySelector('[data-a=close]').click()" 2; }
 
 for R in 1 2; do
   adb shell am force-stop $P; adb logcat -c
   adb shell am start -n $P/.MainActivity >/dev/null; sleep 20; shot start
+  if [ "$R" = 1 ]; then adb push clips/. $CL/ >/dev/null; echo "clips on phone: $(adb shell ls $CL | wc -l)" | tee -a "$RES"; fi
   inj "console.log('STATE '+JSON.stringify({listen:chittiState().listen,permCard:!!document.querySelector('#acts [data-a=perm]'),ver:Android.version(),said:document.getElementById('said').textContent}))" 4
   say "హాయ్ చిట్టి"; shot wake
   say "ఎలా ఉన్నావ్"; shot how-are-you
@@ -38,7 +45,7 @@ for R in 1 2; do
   say "హాయ్ చిట్టి రేపు ఉదయం 6 గంటలకు అలారం పెట్టు" "" 9; shot alarm; front
   say "హాయ్ చిట్టి 5 నిమిషాల టైమర్ పెట్టు" "" 9; front
   say "హాయ్ చిట్టి రోజూ రాత్రి 9 గంటలకు మందులు వేసుకోమని గుర్తు చెయ్" "" 9; front; shot reminder
-  say "హాయ్ చిట్టి 9876543210 కి ఫోన్ చెయ్" "" 9; shot call
+  say "హాయ్ చిట్టి 9876543210 కి ఫోన్ చెయ్" "" 16; shot call
   adb shell dumpsys window | grep -E "mCurrentFocus|mFocusedApp" > "$OUT/r$R-call-focus.txt"; front
   say "హాయ్ చిట్టి బ్యాటరీ ఎంత ఉంది"
   say "హాయ్ చిట్టి వాతావరణం ఎలా ఉంది" "" 14; shot weather
@@ -59,6 +66,42 @@ for R in 1 2; do
   mark tap; tap 2; adb shell dumpsys window | grep -E "mCurrentFocus" > "$OUT/r$R-face-focus.txt"; shot face-tap; hear 07-timer 10; front
   for c in 05-date 09-weather 10-battery 11-tithi 28-joke 08-story 23-reminder; do mark "tap-$c"; tap 2; hear $c 12; front; done
   mark quiet; tap 10
+  # ---- Other voices: child (high) and deep ----
+  mark kid; hear 29-kid-wake 7
+  mark kidcmd; hear 30-kid-wakecmd 11
+  mark kidchitti; hear 33-kid-chitti 7
+  mark kidhello; hear 34-kid-hello 7
+  mark kidhow; hear 31-kid-howru 9
+  mark deep; hear 32-deep-wake 7
+  # ---- Part 3: robot phone (nobody touches it) ----
+  # ---- Part 3: v1.4 homework, quiz, GPS, home remote, charging ----
+  adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.CAMERA
+  adb emu geo fix 84.0901 18.7712; sleep 2; adb emu geo fix 84.0901 18.7712
+  adb reverse tcp:8765 tcp:8765 >/dev/null
+  mark v14-where; say "హాయ్ చిట్టి మనం ఎక్కడ ఉన్నాం" "" 30
+  mark v14-dir; say "హాయ్ చిట్టి శ్రీకాకుళం కి దారి చూపించు" "" 10; echo "maps: $(focus)" > "$OUT/r$R-maps.txt"; front
+  mark v14-quiz; say "హాయ్ చిట్టి లెక్కల క్విజ్" "" 12; inj "chittiHeard(String(chittiDbg.QZ&&chittiDbg.QZ.ans),true)" 10; say "ఆపు" "" 6
+  mark v14-home; inj "chittiState().home={robot:'127.0.0.1:8765',tv:'Samsung',ac:'LG',sw:[{name:'హాల్ లైట్',type:'robot',ch:1}]};save()" 3
+  say "హాయ్ చిట్టి టీవీ సౌండ్ పెంచు" "" 9; say "హాయ్ చిట్టి ఏసీ 24 పెట్టు" "" 9; say "హాయ్ చిట్టి హాల్ లైట్ ఆన్ చెయ్" "" 9; say "హాయ్ చిట్టి ఛార్జింగ్ కి వెళ్ళు" "" 9
+  mark v14-cam; inj "chittiState().gkey='test-not-a-real-key';save();handle('నా హోంవర్క్ చూడు')" 35; shot homework; inj "chittiState().gkey='';save()" 3; front
+  for c in 35-where 36-quiz 37-tv 38-ac 39-homework 40-dock; do mark "v14v-$c"; hear $c 16; front; done
+  say "ఆపు" "" 4; inj "chittiState().home={};save()" 2
+  mark robot-on; inj "Android.setRobot(true)" 5; inj "(function(){openS('settings');setTimeout(()=>console.log('ROBOTBOX '+((document.getElementById('robotBox')||{}).innerText||'none').replace(/\\s+/g,' ').slice(0,300)),1200)})()" 4; shot robot-settings
+  adb shell dumpsys activity services $P > "$OUT/r$R-svc.txt"
+  adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME > "$OUT/r$R-home.txt" 2>&1
+  inj "document.querySelector('[data-a=close]')&&document.querySelector('[data-a=close]').click()" 2
+  mark robot-screenoff; adb shell input keyevent 26; sleep 4; echo "before: $(awake)" > "$OUT/r$R-screen.txt"
+  bhear 16-wake-cmd 14; echo "after: $(awake) $(focus)" >> "$OUT/r$R-screen.txt"; shot robot-screen-on
+  adb shell appops set $P SYSTEM_ALERT_WINDOW allow
+  mark robot-behind; adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 4; echo "behind: $(focus)" > "$OUT/r$R-behind.txt"
+  bhear 01-wake 9; echo "after: $(focus)" >> "$OUT/r$R-behind.txt"; shot robot-front
+  mark robot-charge; adb shell am start -a android.settings.SETTINGS >/dev/null; sleep 3; adb shell dumpsys battery unplug; sleep 3; adb shell dumpsys battery set ac 1; sleep 7
+  echo "after: $(focus)" > "$OUT/r$R-charge.txt"; adb shell dumpsys battery reset
+  mark robot-boot; adb shell am force-stop $P; sleep 2; adb shell am broadcast -f 32 -n $P/.BootReceiver -a com.praavicandles.chitti.TEST_BOOT >/dev/null; sleep 30
+  echo "after: $(focus)" > "$OUT/r$R-boot.txt"; adb shell dumpsys activity services $P | grep -c ChittiService >> "$OUT/r$R-boot.txt"; shot robot-boot
+  bhear 01-wake 8
+  mark robot-off; inj "Android.setRobot(false)" 4; adb shell dumpsys activity services $P | grep -c "ChittiService" > "$OUT/r$R-off.txt"
+  adb shell appops set $P SYSTEM_ALERT_WINDOW default
   mark end
   log; adb logcat -d > "$OUT/full-r$R.txt"
   L="$OUT/chitti-r$R.txt"
@@ -100,6 +143,33 @@ for R in 1 2; do
     echo "$A" | grep -q "$w" && ok "voice $k -> $(part "tap-$k" | grep -o 'EAR heard.*' | head -1 | cut -c1-60) -> $(echo "${A#SAY: }" | cut -c1-80)" || bad "voice $k: $(part "tap-$k" | grep -oE 'TEST.*|EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
   done
   part quiet | grep -q "EAR quiet" && ok "nothing said after tap: says so and goes back to waiting" || bad "quiet tap: $(part quiet | grep -oE 'EAR.*' | head -3 | tr '\n' ' ')"
+  for v in kid:"child voice 'హాయ్ చిట్టి'" kidchitti:"child voice 'చిట్టి'" kidhello:"child voice 'హలో చిట్టి'" deep:"deep voice 'హాయ్ చిట్టి'"; do
+    k=${v%%:*}; n=${v#*:}; part "$k" | grep -q WOKE && ok "$n wakes: $(part "$k" | grep -o 'WAKE word.*' | head -1)" || bad "$n did not wake: $(part "$k" | grep -oE 'WAKE.*|EAR.*' | head -2 | tr '\n' ' ')"
+  done
+  A=$(part kidcmd | grep -o 'SAY: .*' | head -1); echo "$A" | grep -q "గంటల" && ok "child voice one breath 'హాయ్ చిట్టి టైం ఎంత' -> ${A#SAY: }" || bad "child voice wake+time: $(part kidcmd | grep -oE 'WAKE.*|EAR.*|SAY.*' | head -4 | tr '\n' ' ')"
+  A=$(part kidhow | grep -o 'SAY: .*' | head -1); echo "$A" | grep -q "బాగున్నాను" && ok "child voice 'ఎలా ఉన్నావ్' -> ${A#SAY: }" || bad "child voice ఎలా ఉన్నావ్: $(part kidhow | grep -oE 'EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
+  A=$(part v14-where | grep -o 'SAY: .*' | head -1); echo "$A" | grep -qE "మనం ఇప్పుడు|స్థానం దొరికింది" && ok "GPS 'మనం ఎక్కడ ఉన్నాం' -> ${A#SAY: }" || bad "GPS where: $(part v14-where | grep -oE 'SAY.*|LOC.*' | head -2 | tr '\n' ' ')"
+  A=$(part v14-dir | grep -o 'SAY: .*' | head -1); echo "$A" | grep -q "దారి" && ok "directions -> ${A#SAY: } ($(cat "$OUT/r$R-maps.txt" | cut -c1-80))" || bad "directions: $A"
+  part v14-quiz | grep -q "ఎంత?" && ok "maths quiz asks: $(part v14-quiz | grep -o 'SAY: .*ఎంత?' | head -1 | cut -c1-90)" || bad "quiz did not ask"
+  part v14-quiz | grep -q "EAR follow-up after speaking" && ok "after a question, listens for the answer without 'హాయ్ చిట్టి'" || bad "no follow-up listening after a question"
+  part v14-quiz | grep -qE "SAY: .*(సరైనది|చాలా బాగుంది|కరెక్ట్)" && ok "quiz checks the answer: $(part v14-quiz | grep -oE 'SAY: .*(సరైనది|బాగుంది|కరెక్ట్)' | head -1 | cut -c1-60)" || bad "quiz answer: $(part v14-quiz | grep -o 'SAY: .*' | sed -n 2p)"
+  grep -q "GET /ir?dev=tv&brand=Samsung&key=vol_up" "$ROBOTLOG" && ok "TV volume up sent to the robot body" || bad "TV command did not reach robot: $(part v14-home | grep -o 'SAY: .*' | head -1)"
+  grep -q "GET /ac?brand=LG&power=on&temp=24&mode=cool" "$ROBOTLOG" && ok "'ఏసీ 24 పెట్టు' sent to the robot body" || bad "AC command did not reach robot"
+  grep -q "GET /sw?ch=1&on=1" "$ROBOTLOG" && ok "'హాల్ లైట్ ఆన్' switched relay 1" || bad "switch command did not reach robot"
+  grep -q "GET /dock" "$ROBOTLOG" && part v14-home | grep -q "ఛార్జింగ్‌కి వెళ్తున్నాను" && ok "'ఛార్జింగ్ కి వెళ్ళు' sends the robot to its dock" || bad "dock: $(part v14-home | grep -o 'SAY: .*' | tail -1)"
+  N=$(part v14-cam | grep -oE 'HW photo [0-9]+' | head -1 | grep -oE '[0-9]+$'); [ "${N:-0}" -gt 5000 ] && ok "homework: front camera took the photo ($N bytes) and sent it to be checked; photo not saved" || bad "homework camera: $(part v14-cam | grep -oE 'HW.*|SAY.*|camera.*' | head -3 | tr '\n' ' ')"
+  for c in 35-where 36-quiz 37-tv 38-ac 39-homework 40-dock; do info "real-voice $c: $(part "v14v-$c" | grep -o 'EAR heard.*' | head -1 | cut -c1-70) -> $(part "v14v-$c" | grep -o 'SAY: .*' | head -1 | cut -c1-70)"; done
+  part robot-on | grep -q "ROBOT mode true" && ok "robot mode turns on" || bad "robot mode did not turn on"
+  grep -q "isForeground=true" "$OUT/r$R-svc.txt" && ok "listening keeps running as a foreground service" || bad "no foreground service: $(grep -m2 -E 'ServiceRecord|isForeground' "$OUT/r$R-svc.txt" | tr '\n' ' ')"
+  grep -q "$P" "$OUT/r$R-home.txt" && ok "Chitti can be the home app (opens at power-on)" || bad "not a home app: $(head -3 "$OUT/r$R-home.txt" | tr '\n' ' ')"
+  part robot-on | grep -q "ROBOTBOX .*battery.*home app" && ok "settings show the robot setup steps" || bad "robot steps: $(part robot-on | grep -o 'ROBOTBOX.*' | head -1)"
+  A=$(part robot-screenoff | grep -o 'SAY: .*' | head -1); part robot-screenoff | grep -q WOKE && echo "$A" | grep -q "గంటల" && ok "screen off: 'హాయ్ చిట్టి టైం ఎంత' heard and answered -> ${A#SAY: }" || bad "screen off: $(part robot-screenoff | grep -oE 'TEST.*|WAKE.*|ROBOT.*|SAY.*' | head -4 | tr '\n' ' ')"
+  grep -q "after: mWakefulness=Awake" "$OUT/r$R-screen.txt" && ok "screen turns on when called ($(tr '\n' ' ' < "$OUT/r$R-screen.txt"))" || bad "screen stayed off: $(tr '\n' ' ' < "$OUT/r$R-screen.txt")"
+  grep -q "after:.*$P" "$OUT/r$R-behind.txt" && part robot-behind | grep -q WOKE && ok "behind another app: 'హాయ్ చిట్టి' brings Chitti to the front" || bad "behind app: $(tr '\n' ' ' < "$OUT/r$R-behind.txt") $(part robot-behind | grep -oE 'TEST.*|WOKE|ROBOT.*' | head -3 | tr '\n' ' ')"
+  grep -q "after:.*$P" "$OUT/r$R-charge.txt" && part robot-charge | grep -q "ROBOT front: charge" && ok "put on charge: Chitti comes to the front" || bad "on charge: $(cat "$OUT/r$R-charge.txt") $(part robot-charge | grep -oE 'ROBOT.*' | head -3 | tr '\n' ' ')"
+  grep -q "after:.*$P" "$OUT/r$R-boot.txt" && part robot-boot | grep -q "ROBOT boot" && ok "power-on: Chitti opens by itself and listens" || bad "power-on: $(tr '\n' ' ' < "$OUT/r$R-boot.txt") $(part robot-boot | grep -oE 'ROBOT.*|EAR.*' | head -4 | tr '\n' ' ')"
+  part robot-boot | grep -q WOKE && ok "after power-on, 'హాయ్ చిట్టి' works with no tap" || bad "after power-on no wake: $(part robot-boot | grep -oE 'TEST.*|EAR.*' | tail -3 | tr '\n' ' ')"
+  [ "$(cat "$OUT/r$R-off.txt")" = "0" ] && ok "robot mode off stops the background listening" || bad "service still running after off"
   part end >/dev/null; grep -q "EAR wait for wake word" "$L" && ok "goes back to waiting for 'హాయ్ చిట్టి' after answers ($(grep -c 'EAR wait for wake word' "$L") times)" || bad "never went back to waiting"
 done
 echo "FAILS=$FAILS" | tee -a "$RES"

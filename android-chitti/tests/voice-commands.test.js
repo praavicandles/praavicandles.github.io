@@ -20,6 +20,11 @@ function boot(){
         if(k==='setAlarm'||k==='setTimer'||k==='openPkg'||k==='torch')return true;
         if(k==='battery')return 64;
         if(k==='version')return '1.0';
+        if(k==='robotInfo')return JSON.stringify(ROBOT);
+        if(k==='locate'){const [id]=a;setTimeout(()=>LOC?w.chittiLoc(id,true,JSON.stringify(LOC)):w.chittiLoc(id,false,'off'),0)}
+        if(k==='lanGet'){const [id,url]=a;LAN.push(url);setTimeout(()=>w.chittiLan(id,LANOK,LANOK?'OK':'noreach'),0)}
+        if(k==='charging')return false;
+        if(k==='setRobot')ROBOT.robot=a[0];
         if(k==='httpGet'){const [id,url]=a;setTimeout(()=>{if(/open-meteo/.test(url))w.chittiHttp(id,true,JSON.stringify({current:{temperature_2m:24.3,weather_code:2,relative_humidity_2m:70},daily:{temperature_2m_max:[29,30,28],temperature_2m_min:[18,19,17],precipitation_probability_max:[10,70,20],weather_code:[2,61,1]}}));else w.chittiHttp(id,true,'<rss><channel><item><title>వార్త ఒకటి - ఈనాడు</title><link>https://x/1</link></item><item><title>వార్త రెండు - సాక్షి</title><link>https://x/2</link></item></channel></rss>')},0)}
         if(k==='gemini'){const [id]=a;setTimeout(()=>w.chittiGem(id,true,JSON.stringify({say:'జవాబు ఇదిగో.',show:'',actions:[{type:'call',to:'అమ్మ'}]})),0)}
         return undefined}}});
@@ -29,6 +34,8 @@ function boot(){
   const w=dom.window;w.onerror=(m)=>calls.push(['ERROR',m]);
   return {w,calls,spoke:()=>spoke,reset(){calls.length=0;spoke=[]}};
 }
+var LOC=null,LAN=[],LANOK=true;
+var ROBOT={robot:false,home:false,battery:false,overlay:false,xiaomi:true,lock:true,phone:'Xiaomi Redmi 8A · Android 10'};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
   const B=boot();const w=B.w;await wait(1200);
@@ -128,6 +135,73 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   check('offline: alarm sentence',(await ask('ఉదయం ఆరు గంటలకు అలారం పెట్టు'))&&has(B.calls,'setAlarm',x=>x[1]===6));
   check('offline: timer sentence',(await ask('అయిదు నిమిషాలు టైమర్ పెట్టు'))&&has(B.calls,'setTimer',x=>x[1]===300));
   w.chittiMic('nomatch');check('nothing heard: says so',/వినిపించలేదు/.test(w.document.getElementById('micHint').textContent));
+  /* v1.4: robot phone */
+  B.reset();w.document.querySelector('[data-a=open][data-s=settings]')?w.document.querySelector('[data-a=open][data-s=settings]').click():w.eval("openS('settings')");await wait(100);
+  const sr=w.document.getElementById('sRobot');check('robot: switch in settings',!!sr);
+  if(sr){sr.checked=true;sr.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(500);
+  check('robot: turning on calls the phone',has(B.calls,'setRobot',x=>x[1]===true));
+  const box=w.document.getElementById('robotBox').textContent;check('robot: setup steps shown',/battery/.test(box)&&/home app/.test(box)&&/Autostart/.test(box)&&/screen lock/.test(box),box);
+  B.reset();w.document.querySelector('[data-a=rStep][data-s=battery]').click();check('robot: battery step opens phone settings',has(B.calls,'robotStep',x=>x[1]==='battery'));
+  ROBOT.battery=true;w.chittiPerms({mic:true,notify:true,speech:true});check('robot: step ticks after coming back',/✅ No battery limits/.test(w.document.getElementById('robotBox').textContent));
+  {const sr=w.document.getElementById('sRobot');sr.checked=false;sr.dispatchEvent(new w.Event('change',{bubbles:true}));await wait(500);check('robot: off hides steps',!/Autostart/.test(w.document.getElementById('robotBox').textContent))}}
+  /* v1.4: kids, GPS, home remote */
+  {const S=w.chittiState();S.gkey='';
+  c=await say('లెక్కల క్విజ్ ఆడదాం');check('quiz: maths starts and asks',/ఎంత\?/.test(spoken()),spoken());check('quiz: listens for the answer without wake word',has(c,'earFollow'));
+  let ans=w.chittiDbg.QZ.ans;c=await say(String(ans),{wake:false});check('quiz: right answer praised',/(సరైనది|బాగుంది|కరెక్ట్)/.test(spoken())&&/ఎంత\?/.test(spoken()),spoken());
+  ans=w.chittiDbg.QZ.ans;c=await say(String(ans+3),{wake:false});check('quiz: wrong answer explained',new RegExp('దాదాపు.*'+ans).test(spoken()),spoken());
+  c=await say('ఆపు',{wake:false});check('quiz: stop ends with score',/ప్రశ్నల్లో/.test(spoken())&&!w.chittiDbg.QZ,spoken());
+  c=await say('ఇంగ్లీష్ నేర్పించు');check('english words game without key',/ఇంగ్లీష్ లో ఏమంటారు/.test(spoken()),spoken());
+  c=await say(w.chittiDbg.QZ.w[2],{wake:false});check('english: Telugu-script answer accepted',/(సరైనది|బాగుంది|కరెక్ట్)/.test(spoken()),spoken());
+  c=await say(w.chittiDbg.QZ.w[1],{wake:false});check('english: English answer accepted',/(సరైనది|బాగుంది|కరెక్ట్)/.test(spoken()),spoken());
+  await say('చాలు',{wake:false});
+  c=await say('హిందీ క్విజ్');check('hindi words game',/హిందీ లో ఏమంటారు/.test(spoken()),spoken());await say('ఆపు',{wake:false});
+  c=await say('ఏడు ఎక్కం చెప్పు');check('times table 7',/7 ఇంటూ 10, 70/.test(spoken()),spoken());
+  c=await say('25 ప్లస్ 17 ఎంత');check('calculator plus',/జవాబు 42/.test(spoken()),spoken());
+  c=await say('12 ఇంటూ 12 ఎంత');check('calculator times',/జవాబు 144/.test(spoken()),spoken());
+  c=await say('నా హోంవర్క్ చూడు');check('homework without key explains',/Gemini key/.test(spoken()),spoken());
+  c=await say('పాఠం చెప్పు');check('lesson without key offers games',/లెక్కలు, ఇంగ్లీష్ పదాలు/.test(spoken()),spoken());
+  S.gkey='TESTKEY';
+  c=await say('చిట్టి నా హోంవర్క్ చూడు');check('homework opens camera',/కెమెరా/.test(spoken()),spoken());await wait(300);
+  c=await say('భిన్నాలు పాఠం చెప్పు');check('lesson asks the brain',has(c,'gemini',x=>/భిన్నాలు/.test(x[3])&&/step by step/.test(x[3])),JSON.stringify(c.filter(x=>x[0]==='gemini')).slice(0,300));check('lesson listens for her answer',has(c,'earFollow'));
+  c=await say('అర్థమైంది',{wake:false});check('lesson continues with her answer',has(c,'gemini',x=>/Child: అర్థమైంది/.test(x[3])));
+  c=await say('పాఠం ఆపు',{wake:false});check('lesson stops',/పాఠం ఆపాను/.test(spoken())&&!w.chittiDbg.LESSON,spoken());S.gkey='';
+  LOC=null;c=await say('మనం ఎక్కడ ఉన్నాం');check('gps off explained',/GPS\) ఆఫ్/.test(spoken()),spoken());
+  LOC={lat:18.7712,lon:84.0901,acc:15,sub:'రత్తిపేట',town:'పాతపట్నం',district:'శ్రీకాకుళం',state:'ఆంధ్రప్రదేశ్',line:'Rattipeta'};
+  c=await say('మనం ఎక్కడ ఉన్నాం');check('gps: where are we',/రత్తిపేట/.test(spoken())&&/పాతపట్నం/.test(spoken()),spoken());
+  c=await say('వాతావరణం ఎలా ఉంది');check('gps: weather here',/పాతపట్నం/.test(spoken())&&/డిగ్రీలు/.test(spoken()),spoken());
+  c=await say('అమ్మకి లొకేషన్ పంపు');check('gps: send location on whatsapp',has(c,'openUrl',x=>/wa\.me\/919876543210/.test(x[1])&&/18\.771/.test(decodeURIComponent(x[1]))),JSON.stringify(c.filter(x=>x[0]==='openUrl')));
+  c=await say('శ్రీకాకుళం కి దారి చూపించు');check('gps: directions',has(c,'openUrl',x=>/maps\/dir\/\?api=1&destination=/.test(x[1])&&/శ్రీకాకుళం/.test(decodeURIComponent(x[1]))),JSON.stringify(c.filter(x=>x[0]==='openUrl')));
+  c=await say('దగ్గరలో మెకానిక్ షాప్ చూపించు');check('gps: nearby anything',has(c,'openUrl',x=>/maps\/search/.test(x[1])&&/మెకానిక్/.test(decodeURIComponent(x[1]))),JSON.stringify(c.filter(x=>x[0]==='openUrl')));
+  LOC=null;
+  c=await say('టీవీ ఆన్ చెయ్');check('tv without robot explains',/IR/.test(spoken()),spoken());
+  S.home={robot:'192.168.1.50',tv:'Samsung',ac:'LG',sw:[{name:'హాల్ లైట్',type:'tasmota',ip:'192.168.1.60'},{name:'బెడ్ రూమ్ ఫ్యాన్',type:'robot',ch:2}]};
+  LAN.length=0;c=await say('టీవీ సౌండ్ పెంచు');check('tv volume up',LAN.some(u=>/192\.168\.1\.50\/ir\?dev=tv&brand=Samsung&key=vol_up/.test(u))&&/సౌండ్ పెంచాను/.test(spoken()),LAN.join(' ')+spoken());
+  c=await say('టీవీ లో 45 ఛానల్ పెట్టు');check('tv channel number',LAN.some(u=>/key=num&n=45/.test(u)),LAN.join(' '));
+  c=await say('ఏసీ 24 పెట్టు');check('ac 24',LAN.some(u=>/\/ac\?brand=LG&power=on&temp=24&mode=cool/.test(u))&&/24 డిగ్రీలకి/.test(spoken()),LAN.join(' ')+spoken());
+  c=await say('ఏసీ ఆఫ్ చెయ్');check('ac off',LAN.some(u=>/power=off/.test(u)));
+  c=await say('హాల్ లైట్ ఆఫ్ చెయ్');check('wifi switch off',LAN.some(u=>u==='http://192.168.1.60/cm?cmnd=Power%20Off')&&/హాల్ లైట్ ఆఫ్ చేశాను/.test(spoken()),LAN.join(' ')+spoken());
+  c=await say('ఫ్యాన్ ఆన్ చెయ్');check('robot relay fan on',LAN.some(u=>/\/sw\?ch=2&on=1/.test(u)),LAN.join(' ')+spoken());
+  c=await say('మోటార్ ఆన్ చెయ్');check('unknown switch explained',/మోటార్ స్విచ్ ఇంకా కలపలేదు/.test(spoken()),spoken());
+  c=await say('ఫ్లాష్ లైట్ ఆన్ చెయ్');check('torch still works',has(c,'torch'));
+  c=await say('సౌండ్ పెంచు');check('phone volume still works',has(c,'volume'));
+  LANOK=false;c=await say('టీవీ ఆఫ్ చెయ్');check('robot not reachable explained',/Wi-Fi/.test(spoken()),spoken());LANOK=true;
+  LAN.length=0;c=await say('ఛార్జింగ్‌కి వెళ్ళు');check('go to charging dock',LAN.some(u=>/\/dock$/.test(u))&&/ఛార్జింగ్‌కి వెళ్తున్నాను/.test(spoken()),LAN.join(' ')+spoken());
+  c=await say('కాపలా ఆన్ చెయ్');check('guard needs robot body (honest)',/రోబో బాడీ/.test(spoken()),spoken());
+  c=await say('ఎలా ఉన్నావు');check('question reply listens for answer',has(c,'earFollow'));
+  w.openS('settings');check('settings has home remote',/Home remote/.test(w.document.getElementById('homeBox').textContent));
+  w.document.getElementById('hSwName').value='వంటగది లైట్';w.document.getElementById('hSwIp').value='192.168.1.61';w.document.querySelector('[data-a=hSwAdd]').click();
+  check('add switch from settings',S.home.sw.length===3&&S.home.sw[2].ip==='192.168.1.61'&&S.home.robot==='192.168.1.50',JSON.stringify(S.home));
+  LAN.length=0;c=await say('వంటగది లైట్ ఆన్ చెయ్');check('new switch by voice',LAN.some(u=>u==='http://192.168.1.61/cm?cmnd=Power%20On'),LAN.join(' '));}
+  /* Dec 13 list, by voice */
+  {const S=w.chittiState();S.gkey='';
+  c=await say('గ్యాస్ సిలిండర్ బుక్ చెయ్');check('gas booking asks consumer no',/కన్స్యూమర్/.test(spoken()),spoken());await say('వద్దు',{wake:false});
+  c=await say('ఫోన్ రీఛార్జ్ చెయ్');check('recharge opens UPI',/రీఛార్జ్/.test(spoken()),spoken());
+  c=await say('బస్ టికెట్ బుక్ చెయ్');check('bus ticket',/బస్/.test(spoken())&&(has(c,'openUrl')||has(c,'openPkg')),spoken());
+  c=await say('సినిమా టికెట్ కావాలి');check('movie ticket',/సినిమా/.test(spoken()),spoken());
+  c=await say('ఒక కథ చెప్పు');check('story offline',/కథ/.test(spoken())&&spoken().length>80,spoken().slice(0,80));
+  c=await say('మేష రాశి ఫలాలు చెప్పు');check('rasi phalam without key',has(c,'youtube')||/రాశి/.test(spoken()),spoken());
+  c=await say('తర్వాతి అమావాస్య ఎప్పుడు');check('next amavasya',/అమావాస్య/.test(spoken()),spoken());
+  c=await say('రోజూ ఉదయం 8 గంటలకి బీపీ మాత్ర గుర్తు చేయి');check('daily medicine reminder',has(c,'setAlarm',x=>x[1]===8&&x[4]===true),spoken());}
   check('no js errors overall',!B.calls.some(c=>c[0]==='ERROR'));
   console.log(`PASS ${pass}  FAIL ${fail}`);bad.forEach(b=>console.log('  ✗ '+b.slice(0,600)));
   process.exit(0)

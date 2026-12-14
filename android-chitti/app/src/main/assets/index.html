@@ -304,7 +304,7 @@ return null}
 /* ---------- Handle a request ---------- */
 let BUSY=false;
 async function handle(text,extra){text=String(text||'').trim();if(!text||BUSY)return;$('#heard').textContent='మీరు: '+text;
-if(NAT&&!extra){let it=null;try{it=intent(text,{now:new Date(),name:S.name,hasKey:!!S.gkey})}catch(e){console.log('intent',e)}
+if(NAT&&!extra){let it=null;try{it=intent(text,{now:new Date(),name:S.name,hasKey:!!S.gkey,sw:((S.home||{}).sw||[]).map(x=>x.name),lesson:!!(LESSON&&Date.now()-LESSON.t<300000)})}catch(e){console.log('intent',e)}
 if(it){if(it.run){BUSY=true;face('think');$('#said').textContent='చూస్తున్నాను…';try{reply(await runTask(it),text)}catch(e){reply({say:'ఇంటర్నెట్ అందలేదు. కొంచెం తర్వాత అడగండి.'},text)}finally{BUSY=false}return}
 if(it.pend)PEND=it.pend;if(it.confirm)CONFIRM=it.confirm;reply(it,text);return}}
 const lo=extra?null:local(text);if(lo){reply(lo,text);return}
@@ -319,7 +319,7 @@ $('#said').textContent=say;const box=$('#acts');let h='';
 if(r.show&&String(r.show).trim()&&String(r.show).trim()!==say)h+=`<div class="card"><pre>${esc(r.show)}</pre><div class="row"><button class="btn" data-a="copy" data-t="${esc(r.show)}">Copy</button><button class="btn" data-a="sayT" data-t="${esc(r.show)}">Read aloud</button></div></div>`;
 for(const a of (Array.isArray(r.actions)?r.actions:[]).slice(0,4)){try{h+=act(a)||''}catch(e){console.log('act',e)}}
 INREPLY=false;const L=LAUNCH;LAUNCH=[];say=RSAY||say||'సరే.';RSAY=null;$('#said').textContent=say;if(chat.length)chat[chat.length-1][1]=say;
-box.innerHTML=h;closeSheet();if(r.mood)face(r.mood);speak(say,()=>{if(NAT){if(L.length){L.forEach(f=>{try{f()}catch(e){}})}else if(!r.nofollow&&!/^(సరే\.?)$/.test(say)){FOLLOW=Date.now()+8000}if(PEND||CONFIRM||CHOICE)FOLLOW=Date.now()+12000;return}if(S.always&&!LIST)toast('Tap the mic once to keep listening')})}
+box.innerHTML=h;closeSheet();if(r.mood)face(r.mood);speak(say,()=>{if(NAT){if(L.length){L.forEach(f=>{try{f()}catch(e){}})}else if(!r.nofollow&&!/^(సరే\.?)$/.test(say)){FOLLOW=Date.now()+8000}if(PEND||CONFIRM||CHOICE||r.follow||/[?？]\s*$/.test(say)){FOLLOW=Date.now()+12000;try{Android.earFollow&&Android.earFollow()}catch(e){}}return}if(S.always&&!LIST)toast('Tap the mic once to keep listening')})}
 
 /* ---------- Actions ---------- */
 const famFind=to=>{const t=String(to||'').trim();if(!t)return null;if(dig(t).length>=10)return{name:t,phone:t};return S.family.find(f=>f.name.includes(t)||t.includes(f.name)||(f.rel&&t.includes(f.rel)))||null};
@@ -474,7 +474,7 @@ addNote:()=>{const v=val('nT');if(v){S.notes.unshift({t:v,d:Date.now()});save();
 rmNote:b=>{S.notes.splice(+b.dataset.i,1);save();reS()},
 billSave:()=>{const day=parseInt(val('eDay'))||'';S.bill={disc:val('eD'),sc:val('eS'),amt:val('eA'),day,upi:val('eU')};S.gas={cons:val('gC'),to:val('gT')};S.shopNo=val('kS');if(day&&!S.rem.some(r=>r.kind==='bill')){addRem({text:'కరెంటు బిల్లు కట్టే రోజు',time:'09:00',repeat:'monthly',day,kind:'bill'})}save();toast('Saved')},
 hwSave:()=>{S.hw={esp:val('hE'),ha:val('hH')};save();toast('Saved for later')},
-setSave:()=>{S.name=val('sN')||'దినేష్';S.place=val('sP');S.rate=+val('sR')||1;if(NAT){S.gkey=val('sK').trim();S.listen=$('#sL').checked;Android.listenLoop(!!S.listen)}else{S.mic=val('sM');S.always=$('#sA').checked}save();toast('Saved');reS()},
+setSave:()=>{S.name=val('sN')||'దినేష్';S.place=val('sP');S.rate=+val('sR')||1;if(NAT){homeSave();S.gkey=val('sK').trim();S.listen=$('#sL').checked;Android.listenLoop(!!S.listen)}else{S.mic=val('sM');S.always=$('#sA').checked}save();toast('Saved');reS()},
 clearAll:()=>{if(A.clearAll.armed){try{localStorage.removeItem(KEY)}catch(e){}S=JSON.parse(JSON.stringify(D));A.clearAll.armed=false;toast('All Chitti data deleted');reS();return}A.clearAll.armed=true;toast('Tap again to delete everything')}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;if(b.id==='face'&&e.target.closest('#robotExit'))return;const f=A[b.dataset.a];if(f){e.preventDefault&&b.tagName!=='A'&&e.preventDefault();f(b,e)}});
@@ -576,16 +576,36 @@ function offFix(t){return String(t||'').trim().replace(/^(ఇప్పుడు\
 /** Understand a spoken command. Returns a reply object, or null to ask the brain. */
 function intent(raw,X){const now=X.now||new Date();let t=offFix(String(raw||'').replace(/[‌‍]/g,'').replace(/[?!।]+/g,' ').replace(/\s+/g,' ').trim());const l=t.toLowerCase();const n=numFix(t);const nl=n.toLowerCase();
 if(!t)return null;
+if((QZ||X.lesson)&&/(ఆపు|చాలు|ఆపేయ్|stop|ఇక\s*వద్దు|బై)/i.test(l)&&t.length<25){const w=QZ;QZ=null;LESSON=null;return{say:w?`సరే. ${w.n} ప్రశ్నల్లో ${w.ok} సరైనవి. భలే!`:'సరే, పాఠం ఆపాను. మళ్ళీ కావాలంటే పిలవండి.',nofollow:true,mood:'happy'}}
 if(/^(ఆపు|ఆగు|ఆపేయ్|ఆపెయ్|stop|చాలు|సైలెంట్|ఊరుకో|ఆపండి|స్టాప్)/i.test(l))return{say:'సరే.',actions:[{type:'stop'}],nofollow:true};
+if(QZ&&Date.now()-QZ.t<180000){const a=qzAns(t);if(a)return a}
 if(/(థాంక్స్|థ్యాంక్స్|థాంక్యూ|థ్యాంక్యూ|ధన్యవాదాలు|thank)/i.test(l)&&t.length<30)return{say:`మీకు స్వాగతం ${X.name} గారు!`,mood:'happy',nofollow:true};
 if(/(నీ పేరు|నీపేరు|your name|ఎవరు నువ్వు|నువ్వు ఎవరు)/i.test(l))return{say:`నా పేరు చిట్టి. మీ ఇంటి రోబోని. ${X.name} గారికి సహాయం చేస్తాను.`,mood:'happy'};
 if(/(జోక్|జోకు|నవ్వించు|కామెడీ|joke)/i.test(l)){const J=['టీచర్: నీ ఇంటి పని ఎక్కడ? విద్యార్థి: మా ఇంట్లోనే ఉంది సార్, మీరే రమ్మన్నారు కదా ఇంటి పని అని!','పేషెంట్: డాక్టర్ గారూ, నాకు మతిమరుపు ఎక్కువ. డాక్టర్: ఎప్పటి నుంచి? పేషెంట్: ఏంటి ఎప్పటి నుంచి?','భార్య: ఈ రోజు ఏం వండమంటారు? భర్త: నువ్వు ఏది వండినా నేను తింటాను. భార్య: అయితే రోజూ లాగే బయట నుంచి తెప్పిస్తాను!','అబ్బాయి: నాన్నా, నేను పరీక్షలో పాస్ అయ్యాను దాదాపుగా. నాన్న: దాదాపుగా అంటే? అబ్బాయి: పక్కోడు పాస్ అయ్యాడు, నేను వాడి పక్కనే కూర్చున్నాను!','కస్టమర్: ఈ చేప తాజాదేనా? షాపు అతను: అవును సార్, నిన్నటి నుంచి ఈదుతూనే ఉంది ఐస్ లో!'];return{say:J[Math.floor(Math.random()*J.length)]+' హహహ!'}}
 if(/(ఎలా ఉన్నావు|ఎలా ఉన్నావ్|బాగున్నావా|how are you)/i.test(l))return{say:`నేను బాగున్నాను ${X.name} గారు! మీరు ఎలా ఉన్నారు?`,mood:'happy'};
 if(/(ఏం చేయగలవు|ఏమి చేయగలవు|ఏం చేస్తావు|what can you do|help me|సహాయం ఏంటి)/i.test(l))return{say:'అలారం, టైమర్, గుర్తులు పెడతాను. ఫోన్ చేస్తాను, వాట్సాప్ మెసేజ్ సిద్ధం చేస్తాను, యూట్యూబ్ లో పాటలు పెడతాను, యాప్స్ తెరుస్తాను, పంచాంగం, వాతావరణం, వార్తలు చెబుతాను. ఏది కావాలన్నా అడగండి.',show:'“హాయ్ చిట్టి” అని పిలిచి ఇలా అడగండి:\n• రేపు ఉదయం 5 గంటలకి అలారం పెట్టు\n• 10 నిమిషాల టైమర్ పెట్టు\n• రోజూ రాత్రి 9 గంటలకి మాత్ర వేసుకోమని గుర్తు చేయి\n• అమ్మకి ఫోన్ చెయ్\n• రవికి వాట్సాప్ లో రేపు వస్తాను అని పంపు\n• ఘంటసాల పాటలు పెట్టు\n• ఫోన్ పే ఓపెన్ చెయ్\n• ఈరోజు పంచాంగం / రాహుకాలం ఎప్పుడు\n• వాతావరణం ఎలా ఉంది\n• వార్తలు చెప్పు\n• కరెంటు బిల్లు కట్టాలి / గ్యాస్ బుక్ చెయ్\n• బ్యాటరీ ఎంత / టార్చ్ ఆన్ చెయ్ / సౌండ్ పెంచు'};
 /* Phone controls */
+if(/(ఛార్జింగ్|చార్జింగ్|ఛార్జ్|చార్జ్|డాక్|dock|charging|charge)\s*(కి|కు|‌కి|కి\s*వెళ్ళు|దగ్గరకు)?\s*(వెళ్ళు|వెళ్లు|వెళ్ళిపో|వెళ్ళండి|పో|go)/i.test(l))return{run:'dock'};
+if(/(కాపలా|గార్డ్|guard|కొత్త\s*వాళ్ళు\s*వస్తే|జంతువులు\s*వస్తే|కుక్కలు\s*వస్తే|వీడియో\s*తీసి\s*(పంపు|చూపించు)|వెళ్ళి\s*(చూసి|వీడియో)|రూమ్\s*(చూడు|చూసి))/i.test(l))return{say:'కాపలా, కొత్త వాళ్ళ ఫోటో, జంతువుల హెచ్చరిక, గదికి వెళ్ళి వీడియో తీయడం నా రోబో బాడీ, కెమెరా, చక్రాలు కలిపాక చేస్తాను. యాప్ లో దారి సిద్ధంగా ఉంది. ఇప్పటికి ఇంకా లేదు.',nofollow:true};
+{const h=homeCmd(t,l,numFix(t),X);if(h)return h}
 if(/(టార్చ్|torch|ఫ్లాష్\s*లైట్|flashlight|టార్చి)/i.test(l)){const off=/(ఆఫ్|off|ఆపు|తీసెయ్)/i.test(l);return{say:off?'టార్చ్ ఆపాను.':'టార్చ్ వేశాను.',actions:[{type:'torch',on:!off}]}}
 if(/(సౌండ్|వాల్యూమ్|volume|శబ్దం|sound)/i.test(l)&&/(పెంచు|ఎక్కువ|పెద్దగా|up|increase|తగ్గించు|తక్కువ|తగ్గు|down|decrease|మ్యూట్|mute|ఫుల్|full)/i.test(l)){const dir=/(తగ్గించు|తక్కువ|తగ్గు|down|decrease)/i.test(l)?'down':/(మ్యూట్|mute)/i.test(l)?'mute':/(ఫుల్|full)/i.test(l)?'max':'up';return{say:dir==='down'?'సౌండ్ తగ్గించాను.':dir==='mute'?'సౌండ్ ఆపాను.':'సౌండ్ పెంచాను.',actions:[{type:'volume',dir}],nofollow:true}}
 if(/(బ్యాటరీ|బ్యాటరి|battery|ఛార్జింగ్|చార్జింగ్|charge)/i.test(l)&&!/బిల్లు/.test(l))return{say:'',actions:[{type:'battery'}]};
+/* Calculator */
+{const m=numFix(t).match(/(\d+(?:\.\d+)?)\s*(ప్లస్|plus|\+|కలిపితే|కూడితే|కలుపు|మైనస్|minus|తీసివేస్తే|తీసేస్తే|ఇంటూ|into|x|×|\*|గుణిస్తే|గుణించు|భాగించు|భాగిస్తే|divided\s*by|\/)\s*(\d+(?:\.\d+)?)/i);
+if(m&&/(ఎంత|=|equal|అవుతుంది|ఎన్ని|ఎంతో|చెప్పు|how\s*much|what)/i.test(l)){const a=+m[1],b=+m[3],o=m[2].toLowerCase();let r,w;
+if(/(ప్లస్|plus|\+|కలిపితే|కూడితే|కలుపు)/.test(o)){r=a+b;w='ప్లస్'}else if(/(మైనస్|minus|తీసివేస్తే|తీసేస్తే)/.test(o)){r=a-b;w='మైనస్'}else if(/(ఇంటూ|into|x|×|\*|గుణిస్తే|గుణించు)/.test(o)){r=a*b;w='ఇంటూ'}else{if(!b)return{say:'సున్నాతో భాగించలేము.'};r=Math.round(a/b*100)/100;w='భాగించు'}
+return{say:`${a} ${w} ${b}, జవాబు ${r}.`,show:`${a} ${o==='x'||o==='*'?'×':m[2]} ${b} = ${r}`}}}
+/* Times tables */
+if(/(ఎక్కం|ఎక్కాలు|ఎక్కము|table)/i.test(l)){const m=numFix(t).match(/(\d{1,2})/);if(!m)return{say:'ఏ ఎక్కం చెప్పాలి? రెండు నుంచి ఇరవై వరకు చెబుతాను.',pend:{post:' ఎక్కం'}};const k=+m[1];const L=[];for(let i=1;i<=10;i++)L.push(`${k} ఇంటూ ${i}, ${k*i}`);return{say:`${k} ఎక్కం. `+L.join('. ')+'. అయిపోయింది!',show:L.map((x,i)=>`${k} × ${i+1} = ${k*(i+1)}`).join('\n'),mood:'happy'}}
+/* Homework, lessons and practice for the children */
+if(/(హోం\s*వర్క్|హోమ్\s*వర్క్|హోంవర్క్|హోమ్‌వర్క్|homework|ఇంటి\s*పని\s*(చూడు|చెక్|చూసి|సరిచూడు)|పుస్తకం\s*(చూడు|చెక్\s*చెయ్)|నోట్స్\s*చూడు)/i.test(l)){if(!X.hasKey)return{say:'హోంవర్క్ చూసి సరిచేయాలంటే Settings లో Gemini key ఒక్కసారి పెట్టాలి. ఉచితమే. అప్పటి వరకు లెక్కల క్విజ్, ఎక్కాలు, ఇంగ్లీష్ పదాలు, హిందీ పదాలు నేర్పిస్తాను.',nofollow:true};return{say:'',actions:[{type:'hwcam'}]}}
+{const TEACH=/(నేర్పించు|నేర్పు|నేర్పండి|నేర్చుకోవాలి|నేర్చుకుంటా|క్లాస్\s*చెప్పు|క్లాసు\s*చెప్పు|క్లాస్\s*తీసుకో|పాఠం\s*చెప్పు|పాఠాలు\s*చెప్పు|పాఠం\s*నేర్పు|lesson|teach|ప్రాక్టీస్|practice|క్విజ్|quiz|ప్రశ్నలు\s*అడుగు)/i;
+if(TEACH.test(l)){const kind=/(లెక్క|గణితం|math|కూడిక|తీసివేత|గుణకారం)/i.test(l)?'math':/(ఇంగ్లీష్|ఇంగ్లిష్|english)/i.test(l)?'en':/(హిందీ|hindi)/i.test(l)?'hi':'';
+const drill=/(క్విజ్|quiz|ప్రశ్నలు\s*అడుగు|ప్రాక్టీస్|practice)/i.test(l);
+if(kind&&(drill||!X.hasKey))return qzStart(kind);
+if(X.hasKey){const topic=t.replace(TEACH,' ').replace(/\s+/g,' ').trim();if(topic.length<2)return{say:'ఏ పాఠం చెప్పాలి? ఉదాహరణకి, భిన్నాలు, మొక్కలు, మన శరీరం.',pend:{post:' పాఠం చెప్పు'}};return{run:'lesson',topic}}
+return{say:'పెద్ద పాఠాలు చెప్పాలంటే Settings లో Gemini key ఒక్కసారి పెట్టాలి. ఇప్పుడు లెక్కలు, ఇంగ్లీష్ పదాలు, హిందీ పదాలు నేర్పిస్తాను. ఏది కావాలి?',pend:{post:' నేర్పించు'}}}}
 /* Alarm */
 const isAlarm=/(అలారం|అలారమ్|alarm|అలార్మ్|నిద్ర\s*లేపు|లేపు|లేపండి|నన్ను\s*లేపు|మేల్కొలుపు)/i.test(l)&&!/(అలారం\s*(ఆపు|తీసెయ్|వద్దు|క్యాన్సిల్|కాన్సిల్|చూపించు|లిస్ట్))/i.test(l);
 if(/(అలారం|అలారమ్|alarm)\s*(లు|లన్నీ)?\s*(చూపించు|లిస్ట్|ఏమేమి|ఎన్ని|తీసెయ్|ఆపు|క్యాన్సిల్|కాన్సిల్|డిలీట్)/i.test(l))return{say:'మీ అలారాలు ఫోన్ క్లాక్ లో చూపిస్తున్నాను. అక్కడే ఆపవచ్చు.',actions:[{type:'alarms'}]};
@@ -608,6 +628,11 @@ return{say:`సరే, ${daily?'రోజూ ':c.rel?'':dayWord(c.date,now)+' '}
 const amt=(nl.match(/(\d+)\s*(రూపాయలు|రూపాయల|రూపాయి|రూ|rs|rupees|₹)/i)||nl.match(/₹\s*(\d+)/)||[])[1];
 if(amt&&/(పంపు|పంపించు|పంపండి|ఇవ్వు|కట్టు|send|pay|పే\s*చెయ్|ట్రాన్స్ఫర్|వెయ్|వేయి)/i.test(l)){const before=n.split(/\d+\s*(రూపాయలు|రూపాయల|రూపాయి|రూ|rs|rupees)/i)[0].replace(/(ఫోన్\s*పే|గూగుల్\s*పే|పేటీఎం|phonepe|gpay|paytm)\s*(లో|ద్వారా)?/gi,' ').trim();const who=stripName(before.split(/\s+/).slice(-2).join(' '));
 return{say:'',actions:[{type:'pay',to:who,amount:+amt}]}}
+/* Where am I, directions, sharing location */
+if(/(ఎక్కడ\s*ఉన్నా(ం|ము|ను|మ్)|ఎక్కడున్నా(ం|ము|ను|మ్)|మనం\s*ఎక్కడ|నేను\s*ఎక్కడ|నా\s*లొకేషన్|నా\s*లోకేషన్|మన\s*లొకేషన్|ఇది\s*ఏ\s*ఊరు|ఏ\s*ఊర్లో|ఏ\s*ఊరిలో|where\s*am\s*i|where\s*are\s*we|my\s*location)/i.test(l)&&!/(లొకేషన్|లోకేషన్|location)\s*(పంపు|పంపించు|షేర్|share|send)/i.test(l))return{run:'where'};
+if(/(లొకేషన్|లోకేషన్|location)\s*(ని|ను)?\s*(పంపు|పంపించు|పంపండి|షేర్|share|send)/i.test(l)){const who=stripName(t.replace(/(నా|మన)?\s*(లొకేషన్|లోకేషన్|location)\s*(ని|ను)?\s*(పంపు|పంపించు|పంపండి|షేర్\s*చెయ్|షేర్|share|send)/ig,' ').replace(/\s*(కి|కు|కీ)\s*$/,'').replace(/(వాట్సాప్|whatsapp)\s*(లో)?/ig,' ').trim());return{run:'sendloc',to:who}}
+if(/(దారి\s*(చూపించు|చూపు|చెప్పు|చూపించండి)|ఎలా\s*వెళ్(ళ|ల)ాలి|నావిగేట్|navigate|navigation|రూట్\s*చూపించు|మ్యాప్\s*లో\s*దారి)/i.test(l)){let d=t.replace(/(కి|కు)?\s*(దారి\s*(చూపించు|చూపు|చెప్పు|చూపించండి)|ఎలా\s*వెళ్(ళ|ల)ాలి|నావిగేట్\s*చెయ్|నావిగేట్|navigate\s*to|navigate|navigation|రూట్\s*చూపించు|మ్యాప్\s*లో\s*దారి)/ig,' ').replace(/^(మనం|నేను|మా|నాకు)\s+/,'').replace(/\s*(కి|కు|కీ|వరకు)\s*$/,'').trim();
+if(d.length<2)return{say:'ఎక్కడికి వెళ్ళాలి?',pend:{post:' కి దారి చూపించు'}};return{say:`${d} కి దారి మ్యాప్స్ లో చూపిస్తున్నాను. Start నొక్కండి.`,actions:[{type:'url',url:'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(d)}]}}
 /* Bills and bookings */
 if(/(కరెంటు|కరెంట్|విద్యుత్|electricity|current)\s*(బిల్లు|బిల్|bill)/i.test(l))return{say:'',actions:[{type:'powerbill'}]};
 if(/(గ్యాస్|gas|సిలిండర్|cylinder|lpg)/i.test(l)&&/(బుక్|book|బుకింగ్|కావాలి|అయిపోయింది|ఆర్డర్)/i.test(l))return{say:'',actions:[{type:'gasbook'}]};
@@ -619,6 +644,7 @@ if(/(సినిమా|movie|మూవీ)\s*(టికెట్|ticket|టి�
 if(/(ఆర్డర్|order)/i.test(l)&&/(ఫుడ్|food|తినడానికి|భోజనం|బిర్యాని|బిర్యానీ|పిజ్జా|దోశ|ఇడ్లీ|చికెన్|మీల్స్|టిఫిన్|స్విగ్గీ|జొమాటో|swiggy|zomato|పరోటా|బర్గర్|కేక్|ఫ్రైడ్ రైస్|నూడుల్స్|షవర్మా)/i.test(l)){let dish='';for(const k in DISH)if(t.includes(k))dish=DISH[k];return{say:`${dish?dish+' కోసం ':''}ఫుడ్ యాప్ తెరుస్తున్నాను. ధర, అడ్రస్ చూసుకుని ఆర్డర్, పేమెంట్ మీరే చేయండి.`,actions:[{type:'food',dish}]}}
 if(/(హాస్పిటల్|ఆసుపత్రి|ఆస్పత్రి|hospital|డాక్టర్|doctor|మెడికల్\s*షాప్|మందుల\s*షాప్|pharmacy|క్లినిక్)/i.test(l)&&/(దగ్గర|దగ్గరలో|ఎక్కడ|near|చూపించు|కావాలి)/i.test(l)){const w=/(మెడికల్|మందుల|pharmacy)/i.test(l)?'medical shop':/క్లినిక్/.test(l)?'clinic':'hospital';return{say:`దగ్గరలోని ${w==='medical shop'?'మెడికల్ షాపులు':w==='clinic'?'క్లినిక్స్':'ఆసుపత్రులు'} మ్యాప్ లో చూపిస్తున్నాను.`,actions:[{type:'url',url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(w+' near me')}]}}
 if(/(పెట్రోల్\s*బంక్|petrol\s*bunk|ఏటీఎం|atm|బ్యాంక్|bank|పోలీస్\s*స్టేషన్)/i.test(l)&&/(దగ్గర|దగ్గరలో|ఎక్కడ|near|చూపించు)/i.test(l)){const w=/(పెట్రోల్|petrol)/i.test(l)?'petrol bunk':/(ఏటీఎం|atm)/i.test(l)?'atm':/పోలీస్/.test(l)?'police station':'bank';return{say:'దగ్గరలోనివి మ్యాప్ లో చూపిస్తున్నాను.',actions:[{type:'url',url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(w+' near me')}]}}
+if(/(దగ్గర\s*(లో|లోని|ల్లో)|దగ్గర్లో|దగ్గరలో|సమీపంలో|nearby|near\s*me|near\s*by)/i.test(l)&&/(ఎక్కడ|చూపించు|ఉన్నాయి|ఉందా|ఉంది|కావాలి|వెతుకు|చూడు|show|find)/i.test(l)&&!CALLW.test(l)){const q=t.replace(/(దగ్గర\s*(లో|లోని|ల్లో)|దగ్గర్లో|దగ్గరలో|సమీపంలో|nearby|near\s*me|near\s*by|మన|ఇక్కడ|ఎక్కడ\s*(ఉన్నాయి|ఉంది)|ఎక్కడ|చూపించు|ఉన్నాయి|ఉందా|ఉంది|కావాలి|వెతుకు|చూడు|show|find)/ig,' ').replace(/\s+/g,' ').trim();if(q.length>1)return{say:`దగ్గరలోని ${q} మ్యాప్స్ లో చూపిస్తున్నాను.`,actions:[{type:'url',url:'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+' near me')}]}}
 /* Calls */
 if(CALLW.test(l)&&!/(ఫోన్\s*పే|phone\s*pe|ఫోన్‌పే|ఫోన్\s*నంబర్|ఫోన్\s*నెంబర్|ఫోన్\s*ఓపెన్)/i.test(l)){let who=t.replace(CALLW,' ').replace(/(కి|కు)\s*$/,'').trim();
 if(/^(ఒక|ఓ|ఒక్క)?\s*$/.test(who))return{say:'ఎవరికి ఫోన్ చేయాలి?',pend:{post:' కి ఫోన్ చెయ్'}};
@@ -662,8 +688,7 @@ const ST=['దాహంతో ఉన్న కాకి. ఒక వేసవి 
 'బంగారు గుడ్డు పెట్టే బాతు. ఒక రైతు దగ్గర రోజూ ఒక బంగారు గుడ్డు పెట్టే బాతు ఉండేది. రైతుకి అత్యాశ పుట్టింది. బాతు కడుపులో గుడ్లన్నీ ఒకేసారి తీసుకుందామని దాన్ని కోశాడు. లోపల ఏమీ లేదు, బాతు కూడా పోయింది. నీతి: అత్యాశ ఉన్నదాన్ని కూడా పోగొడుతుంది.',
 'ఐకమత్యమే బలం. ఒక ముసలి రైతు తన నలుగురు కొడుకులు ఎప్పుడూ గొడవ పడటం చూసి బాధపడ్డాడు. ఒక కట్టె కట్ట ఇచ్చి విరగ్గొట్టమన్నాడు, ఎవరూ విరగ్గొట్టలేకపోయారు. తర్వాత ఒక్కొక్క కట్టె ఇస్తే సులువుగా విరిచేశారు. కలిసి ఉంటే మిమ్మల్ని ఎవరూ ఓడించలేరు అన్నాడు తండ్రి. నీతి: ఐకమత్యమే మహాబలం.'];
 const i=(now.getMinutes()+now.getSeconds())%ST.length;return{say:'సరే, ఒక కథ చెబుతాను. '+ST[i],mood:'happy'}}
-/* Lights, fan, moving: robot parts not connected yet */
-if(/(లైట్|ఫ్యాన్|టీవీ|టివి|ఏసీ|మోటార్|light|fan|tv|ac)\s*(ఆన్|ఆఫ్|on|off|వెయ్|వేయి|ఆపు|తీసెయ్)/i.test(l)){const nm=/(లైట్|light)/i.test(l)?'light':/(ఫ్యాన్|fan)/i.test(l)?'fan':/(టీవీ|టివి|tv)/i.test(l)?'tv':/(ఏసీ|ac)/i.test(l)?'ac':'motor';const on=!/(ఆఫ్|off|ఆపు|తీసెయ్)/i.test(l);return{say:'దీనికి నాకు రోబో భాగాలు (ESP32, రిలే) ఇంకా కలపలేదు. అవి కలిపాక చేస్తాను.',actions:[{type:'device',name:nm,on}]}}
+if(X.lesson&&X.hasKey)return{run:'lesson',more:t};
 return null}
 
 
@@ -708,7 +733,7 @@ const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>re
 async function gemini(input,opts){if(!S.gkey)throw{code:'no_key'};const imgs=[];for(const b of (opts&&opts.images)||[])imgs.push(await b64(b));
 return new Promise((res,rej)=>{const id=++GID;GQ[id]={res,rej};Android.gemini(id,S.gkey,String(input),JSON.stringify(imgs))})}
 gemini.limits=async()=>({images:true});
-window.chittiPerms=p=>{PERMS=p;if(p.mic){const c=$('#acts [data-a=perm]');if(c){const k=c.closest('.card');k&&k.remove()}}
+window.chittiPerms=p=>{PERMS=p;window.robotRefresh&&robotRefresh();if(p.mic){const c=$('#acts [data-a=perm]');if(c){const k=c.closest('.card');k&&k.remove()}}
 if(p.mic&&S.listen)Android.listenLoop(true);else if(!S.listen){Android.listenLoop(false);micState('off','○ మాట్లాడాలంటే మొహం నొక్కండి')}};
 let PERMS={},PICK=null;
 window.chittiPicked=(name,num)=>{const p=PICK;PICK=null;if(!p)return;if(!dig(num)){speak('సరే, ఎవరూ ఎంచుకోలేదు.');return}
@@ -739,7 +764,8 @@ if(uniq.length===1){go(uniq[0]);return`<div class="card"><h3>${esc(verb)}: ${esc
 CHOICE={list:uniq,go};RSAY=`${uniq.map(x=>plain(x.n)).join(', లేదా ')}. ఎవరికి?`;
 return`<div class="card"><h3>${esc(verb)}: ఎవరు?</h3><div class="row">${uniq.map((x,i)=>`<button class="btn" data-a="choose" data-i="${i}">${esc(x.n)}</button>`).join('')}</div></div>`}
 function natAct(a){const t=a.type;
-if(t==='stop'){later(()=>{});return''}
+if(t==='stop'){QZ=null;LESSON=null;later(()=>{});return''}
+if(t==='hwcam'){RSAY='సరే, కెమెరా తెరుస్తున్నాను.';later(()=>hwCam());return''}
 if(t==='call'){const to=String(a.to||'');if(/^(108|100|101|112|181|1098|1930)$/.test(dig(to))&&dig(to).length<=4){RSAY=`${dig(to)} డయల్ చేశాను. పచ్చ కాల్ బటన్ నొక్కండి.`;later(()=>Android.call(dig(to)));return`<div class="card"><h3>Calling ${esc(dig(to))}</h3></div>`}
 return pickOne(to,'Call',x=>{if(!RSAY)RSAY=`${plain(x.n)} గారి నెంబర్ డయల్ చేశాను. పచ్చ కాల్ బటన్ నొక్కండి.`;later(()=>Android.call(x.p))})}
 if(t==='whatsapp'){const txt=String(a.text||'');const go=x=>{if(!RSAY)RSAY=txt?`${plain(x.n)} గారికి వాట్సాప్ మెసేజ్ సిద్ధం చేశాను. పంపు బటన్ మీరే నొక్కండి.`:`${plain(x.n)} గారి వాట్సాప్ తెరుస్తున్నాను.`;later(()=>Android.openUrl(wa(x.p,txt)))};
@@ -781,22 +807,30 @@ return undefined}
 /* Things that need a quick look on the internet, without the brain */
 const WCODE=c=>c===0?'ఆకాశం నిర్మలంగా ఉంది':c<=3?'కొంచెం మేఘాలు ఉన్నాయి':c<=48?'పొగమంచు ఉంది':c<=57?'చిరుజల్లులు':c<=67?'వర్షం':c<=77?'మంచు':c<=82?'జల్లులు పడొచ్చు':'ఉరుములతో వర్షం';
 async function runTask(r){const now=new Date();
-if(r.run==='weather'){const k=r.place||S.place,[nm2,la,lo]=PL[k]||pl();const j=JSON.parse(await hget(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FKolkata&forecast_days=3`));
-const d=j.daily,i=r.day||0,tn=Object.keys(PLTE).find(x=>PLTE[x]===k)||nm2;const rain=d.precipitation_probability_max[i];
+if(r.run==='weather'){const k=r.place||S.place;let [nm2,la,lo]=PL[k]||pl();let gname='';if(!r.place){const g=await locGet(8000);if(g&&!g.err&&g.lat){la=g.lat;lo=g.lon;gname=g.town||g.sub||g.district||''}}const j=JSON.parse(await hget(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code,relative_humidity_2m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code&timezone=Asia%2FKolkata&forecast_days=3`));
+const d=j.daily,i=r.day||0,tn=gname||Object.keys(PLTE).find(x=>PLTE[x]===k)||nm2;const rain=d.precipitation_probability_max[i];
 let say=i===0?`ఇప్పుడు ${tn} లో ${Math.round(j.current.temperature_2m)} డిగ్రీలు, ${WCODE(j.current.weather_code)}. ఈరోజు ఎక్కువ ${Math.round(d.temperature_2m_max[0])}, తక్కువ ${Math.round(d.temperature_2m_min[0])} డిగ్రీలు.`:`${i===1?'రేపు':'ఎల్లుండి'} ${tn} లో ఎక్కువ ${Math.round(d.temperature_2m_max[i])}, తక్కువ ${Math.round(d.temperature_2m_min[i])} డిగ్రీలు, ${WCODE(d.weather_code[i])}.`;
-say+=` వర్షం అవకాశం ${rain} శాతం.${rain>=60?' గొడుగు తీసుకెళ్లండి.':''}`;return{say}}
+say+=` వర్షం అవకాశం ${rain} శాతం.${rain>=60?' గొడుగు తీసుకెళ్లండి.':''}`;return{say,rain}}
 if(r.run==='news'){const x=await hget(r.sports?'https://news.google.com/rss/headlines/section/topic/SPORTS?hl=te&gl=IN&ceid=IN:te':'https://news.google.com/rss?hl=te&gl=IN&ceid=IN:te');const doc=new DOMParser().parseFromString(x,'text/xml');
 const items=[...doc.querySelectorAll('item')].slice(0,6).map(it=>({t:(it.querySelector('title')||{}).textContent||'',l:(it.querySelector('link')||{}).textContent||''})).map(o=>({t:o.t.replace(/\s+-\s+[^-]+$/,'').trim(),l:o.l})).filter(o=>o.t);
 if(!items.length)return{say:'ఇప్పుడు వార్తలు అందలేదు.'};return{say:'ముఖ్య వార్తలు. '+items.slice(0,5).map((o,i)=>(i+1)+'. '+o.t).join('. ')+'.',show:items.map((o,i)=>(i+1)+'. '+o.t).join('\n')}}
 if(r.run==='list'){return{say:S.list.length?`లిస్ట్ లో ఉన్నవి: ${S.list.join(', ')}.`:'లిస్ట్ ఖాళీగా ఉంది.',actions:S.list.length&&S.shopNo?[]:[]}}
 if(r.run==='tithi'){const nmT={29:'అమావాస్య',14:'పౌర్ణమి',10:'ఏకాదశి'}[r.which];for(let i=0;i<40;i++){const d=new Date(now.getFullYear(),now.getMonth(),now.getDate()+i,12);const p=panch(d);const ti=at(p.rise).ti;if(ti===r.which||(r.which===10&&ti===25)){return{say:`తర్వాతి ${nmT} ${dayWord(d,now)==='ఈరోజు'?'ఈరోజే':''} ${d.getDate()} ${MO[d.getMonth()]}, ${WD[d.getDay()]}.`}}}return{say:'తెలియలేదు.'}}
+if(r.run==='where'){const g=await locGet(70000);if(g.err)return{say:locErr(g.err)};const parts=[g.sub,g.town,g.district].filter((x,i,a)=>x&&a.indexOf(x)===i);const nm=parts.join(', ');
+return{say:nm?`మనం ఇప్పుడు ${nm} దగ్గర ఉన్నాం.${g.state?' '+g.state+'.':''}`:'మన స్థానం దొరికింది, కానీ ఊరి పేరు తెలియలేదు. ఇంటర్నెట్ ఆన్ చేసి మళ్ళీ అడగండి.',show:`${g.line||nm}\n${(+g.lat).toFixed(5)}, ${(+g.lon).toFixed(5)}`}}
+if(r.run==='sendloc'){const g=await locGet(70000);if(g.err)return{say:locErr(g.err)};const u=`https://maps.google.com/?q=${(+g.lat).toFixed(6)},${(+g.lon).toFixed(6)}`;return{say:'',actions:[{type:'whatsapp',to:r.to||'',text:`నేను ఇక్కడ ఉన్నాను: ${u}`}]}}
+if(r.run==='home')return homeRun(r);
+if(r.run==='dock'){const ip=homeIp();if(!ip)return{say:'నాకు ఇంకా చక్రాలు, ఛార్జింగ్ డాక్ కలపలేదు. అవి కలిపాక నేనే వెళ్తాను. ఇప్పటికి ఛార్జర్ పెట్టండి.'};const x=await lan(`http://${ip}/dock`);if(x.ok){DOCKED=true;return{say:'ఛార్జింగ్‌కి వెళ్తున్నాను.'}}return{say:'రోబో బాడీకి అందలేదు. రోబో ఆన్‌లో ఉందా, ఫోన్ అదే Wi-Fi లో ఉందా చూడండి. ఇప్పటికి ఛార్జర్ పెట్టండి.'}}
+if(r.run==='lesson'){if(!LESSON||r.topic)LESSON={topic:r.topic||'',h:[]};LESSON.t=Date.now();const k=S.kids||{};LESSON.h.push('Child: '+(r.more||r.topic||''));
+const a=await ask(`You are Chitti, a kind and patient Telugu teacher for ${k.name||'a school child'}${k.cls?', class '+k.cls:''}. The child asked to learn: "${LESSON.topic}". Teach it step by step like a good village school teacher. Each turn explain ONE small part in 2-3 short, simple Telugu sentences with an everyday example from village life, then ask ONE small question to check she understood. When she answers, praise a right answer or gently explain a wrong one, then go to the next part. After 4 to 6 parts, sum up in two sentences, set "done": true and do not ask more. If you are not sure of a fact, say so and tell her to ask her parents or teacher. Never scold. Plain words only, no markdown.\nConversation so far:\n${LESSON.h.slice(-12).join('\n')}\nReply with ONLY JSON {"say":"<spoken Telugu>","show":"<short notes of this part>","done":false}`);
+LESSON.h.push('Chitti: '+(a.say||''));LESSON.t=Date.now();if(a.done)LESSON=null;return{say:a.say||'',show:a.show||'',follow:!a.done,mood:'happy'}}
 return{say:'సరే.'}}
 let REPLYRUN=null;
 function natMic(){stopTalk();if(PERMS&&PERMS.mic===false){Android.askPerms();return}AWAIT=true;AWT=Date.now()+12000;face('listen');$('#micHint').textContent='వింటున్నాను… చెప్పండి';
 Android.listenTap()}
 function natStart(){if(S.first){S.first=false;save();$('#acts').innerHTML=permCard();speak(`నమస్తే ${S.name} గారు! నేను చిట్టి. మీ మాట వినడానికి, ఫోన్లు చేయడానికి అనుమతులు అడుగుతాను. Allow నొక్కండి. తర్వాత హాయ్ చిట్టి అని పిలిస్తే చాలు.`,()=>Android.askPerms());return}
 if(S.hello14){delete S.hello14;save();setTimeout(()=>speak('నమస్తే '+S.name+' గారు! ఇప్పుడు హాయ్ చిట్టి అని పిలిస్తే చాలు, వెంటనే వింటాను. ఇంటర్నెట్ లేకపోయినా వింటాను.'),800)}
-Android.askPerms();Android.listenLoop(!!S.listen)}
+Android.askPerms();Android.listenLoop(!!S.listen);if(!TICK){TICK=setInterval(natTick,60000);setTimeout(natTick,20000)}}
 const ORD=[/(మొదటి|ఒకటో|ఫస్ట్|first|1)/i,/(రెండో|రెండవ|సెకండ్|second|2)/i,/(మూడో|మూడవ|థర్డ్|third|3)/i,/(నాలుగో|నాలుగవ|4)/i];
 function natHeard(text){const m=text.match(wake);
 if(m){const rest=text.slice(m.index+m[0].length).replace(/^[\s,.!]+/,'');if(rest.replace(/[^\p{L}\p{N}]/gu,'').length>1){AWAIT=false;natGo(rest)}else{stopTalk();AWAIT=true;AWT=Date.now()+12000;speak('చెప్పండి '+S.name+' గారు!',()=>{AWAIT=true;AWT=Date.now()+10000})}return}
@@ -815,9 +849,95 @@ if(p.save==='gas'){const d=dig(numFix(t));if(d.length>=5){S.gas.cons=d;save();ha
 handle((p.pre||'')+t+(p.post||''));return}
 handle(t)}
 
-function natSet(){return `<label>Gemini key (free, optional): for jatakam, letters and any question</label><input class="f" id="sK" type="password" autocomplete="off" value="${esc(S.gkey)}" placeholder="Paste key here"><p class="note">Get it free at aistudio.google.com › Get API key. Saved only on this phone.</p><label class="sw"><input type="checkbox" id="sL" ${S.listen?'checked':''}> Always listen for “హాయ్ చిట్టి” while the app is open</label><p class="note">Telugu voice: ${TTSST==='ok'?'<span class="stat">ready</span>':TTSST==='missing'?'<span class="bad">not downloaded</span> <button class="btn" data-a="ttsGet">Download</button>':'checking…'} · Mic: ${PERMS.mic?'<span class="stat">allowed</span>':'<span class="bad">not allowed</span> <button class="btn" data-a="perm">Allow</button>'} </p><div class="row"><button class="btn" data-a="appSet">Phone settings for Chitti</button><button class="btn" data-a="alarms">See alarms</button></div>`}
+/* ---- v1.4: quizzes, lessons, homework camera, GPS, home remote, robot battery ---- */
+let QZ=null,LESSON=null,DOCKED=false,LOWB=0,TICK=null;
+const EN=[['నీళ్ళు','Water','వాటర్'],['అన్నం','Rice','రైస్'],['పాలు','Milk','మిల్క్'],['పుస్తకం','Book','బుక్'],['ఇల్లు','House','హౌస్'],['అమ్మ','Mother','మదర్'],['నాన్న','Father','ఫాదర్'],['సూర్యుడు','Sun','సన్'],['చంద్రుడు','Moon','మూన్'],['చెట్టు','Tree','ట్రీ'],['పువ్వు','Flower','ఫ్లవర్'],['పండు','Fruit','ఫ్రూట్'],['కుక్క','Dog','డాగ్'],['పిల్లి','Cat','క్యాట్'],['ఆవు','Cow','కౌ'],['బడి','School','స్కూల్'],['ఎరుపు','Red','రెడ్'],['నీలం','Blue','బ్లూ'],['పచ్చ','Green','గ్రీన్'],['చేయి','Hand','హ్యాండ్'],['కాలు','Leg','లెగ్'],['తల','Head','హెడ్'],['తలుపు','Door','డోర్'],['కిటికీ','Window','విండో'],['మంచం','Bed','బెడ్'],['పెన్ను','Pen','పెన్'],['పాట','Song','సాంగ్'],['గుడ్డు','Egg','ఎగ్'],['చేప','Fish','ఫిష్'],['పక్షి','Bird','బర్డ్'],['వర్షం','Rain','రెయిన్'],['రాత్రి','Night','నైట్'],['ఉదయం','Morning','మార్నింగ్'],['అరటిపండు','Banana','బనానా'],['మామిడిపండు','Mango','మ్యాంగో']];
+const HI=[['నీళ్ళు','पानी','పానీ'],['అన్నం','चावल','చావల్'],['పాలు','दूध','దూధ్'],['పుస్తకం','किताब','కితాబ్'],['ఇల్లు','घर','ఘర్'],['అమ్మ','माँ','మా'],['నాన్న','पिता','పితా'],['సూర్యుడు','सूरज','సూరజ్'],['చెట్టు','पेड़','పేడ్'],['పువ్వు','फूल','ఫూల్'],['కుక్క','कुत्ता','కుత్తా'],['ఆవు','गाय','గాయ్'],['చేయి','हाथ','హాథ్'],['కన్ను','आँख','ఆంఖ్'],['తల','सिर','సిర్'],['తలుపు','दरवाज़ा','దర్వాజా'],['మంచి','अच्छा','అచ్ఛా'],['ఎరుపు','लाल','లాల్'],['ఒకటి','एक','ఏక్'],['రెండు','दो','దో'],['మూడు','तीन','తీన్'],['పండు','फल','ఫల్'],['రాత్రి','रात','రాత్'],['రోజు','दिन','దిన్'],['చిన్న','छोटा','ఛోటా'],['పెద్ద','बड़ा','బడా']];
+function qzStart(kind){QZ={kind,n:0,ok:0,lv:1,t:Date.now()};const intro=kind==='math'?'సరే, లెక్కల ఆట! నేను అడుగుతాను, మీరు జవాబు చెప్పండి.':kind==='en'?'సరే, ఇంగ్లీష్ పదాల ఆట! తెలుగు పదం చెబుతాను, ఇంగ్లీష్ లో చెప్పండి.':'సరే, హిందీ పదాల ఆట! తెలుగు పదం చెబుతాను, హిందీ లో చెప్పండి.';return{say:intro+' '+qzNext(QZ),follow:true,mood:'happy'}}
+function qzNext(q){q.t=Date.now();const R=Math.random;if(q.kind==='math'){const op=q.lv<2?(R()<.5?'+':'-'):['+','-','×'][Math.floor(R()*3)];let a=2+Math.floor(R()*(q.lv<2?10:30)),b=1+Math.floor(R()*(q.lv<2?9:20));if(op==='-'&&b>a)[a,b]=[b,a];if(op==='×'){a=2+Math.floor(R()*9);b=2+Math.floor(R()*9)}q.ans=op==='+'?a+b:op==='-'?a-b:a*b;q.q=`${a} ${op==='+'?'ప్లస్':op==='-'?'మైనస్':'ఇంటూ'} ${b}`;return q.q+' ఎంత?'}
+const L=q.kind==='en'?EN:HI;let w,g=0;do{w=L[Math.floor(R()*L.length)]}while(q.w&&w===q.w&&++g<9);q.w=w;return `‘${w[0]}’ ని ${q.kind==='en'?'ఇంగ్లీష్':'హిందీ'} లో ఏమంటారు?`}
+function qzAns(t){const q=QZ;const dunno=/(తెలియదు|తెలీదు|తెలియడం\s*లేదు|పాస్|pass|know|నువ్వే\s*చెప్పు)/i.test(t);let ok=false,right;
+if(q.kind==='math'){const d=(numFix(t).match(/-?\d+/)||[])[0];if(d===undefined&&!dunno)return null;ok=d!==undefined&&+d===q.ans;right=`${q.q}, ${q.ans}.`}
+else{const w=q.w,s=skel(t),a=skel(w[2]);if(!s&&!dunno)return null;ok=!dunno&&(t.toLowerCase().includes(w[1].toLowerCase())||t.includes(w[2])||(s.length>0&&(s.includes(a)||lev(s,a)<=Math.max(1,Math.floor(a.length/3)))));right=`‘${w[0]}’ ని ${w[2]} అంటారు. ${w[2]}.`}
+q.n++;if(ok){q.ok++;if(q.ok>=3)q.lv=2}
+const head=ok?['భలే! సరైనది.','చాలా బాగుంది!','సూపర్! కరెక్ట్.'][q.n%3]:dunno?'పర్లేదు. '+right:'దాదాపు వచ్చింది. '+right;
+if(q.n>=5){QZ=null;return{say:`${head} ఐదు ప్రశ్నల్లో ${q.ok} సరైనవి. ${q.ok>=4?'చాలా బాగా చేశారు!':q.ok>=2?'బాగుంది, ఇంకా ప్రాక్టీస్ చేద్దాం.':'పర్లేదు, మళ్ళీ ఆడదాం.'} మళ్ళీ ఆడాలంటే క్విజ్ అని చెప్పండి.`,mood:'happy',nofollow:true}}
+return{say:`${head} తర్వాతి ప్రశ్న. ${qzNext(q)}`,follow:true,mood:ok?'happy':undefined}}
+function homeCmd(t,l,n,X){if(/(టార్చ్|torch|ఫ్లాష్|flash)/i.test(l))return null;
+const TV=/(టీవీ|టివి|టీ\s*వీ|టి\s*వి|\btv\b|టెలివిజన్)/i,AC=/(ఏసీ|ఏ\s*సీ|ఎసి|\bac\b|ఎయిర్\s*కండిషనర్)/i;
+const OFF=/(ఆఫ్|\boff\b|ఆపు|ఆపేయ్|ఆపెయ్|తీసెయ్|తీసేయ్|బంద్|కట్టేయ్|కట్టెయ్|ఆర్పు|ఆర్పేయ్)/i,ON=/(ఆన్|\bon\b|వెయ్|వేయి|వేయ్|వేయండి|పెట్టు|పెట్టండి|తిప్పు|start|స్టార్ట్)/i;
+let name=null;const sk=skel(t);for(const nm of (X.sw||[])){const k=skel(nm);if(k&&sk.includes(k)&&(!name||nm.length>name.length))name=nm}
+if(name){const off=OFF.test(l);if(!off&&!ON.test(l))return null;return{run:'home',dev:'sw',name,on:!off}}
+if(TV.test(l)){if(/(సౌండ్|వాల్యూమ్|volume|శబ్దం)/i.test(l)){const k=/(తగ్గించు|తగ్గు|తక్కువ|down)/i.test(l)?'vol_down':/(మ్యూట్|mute|ఆపు)/i.test(l)?'mute':/(పెంచు|ఎక్కువ|up|పెద్ద)/i.test(l)?'vol_up':'';if(k)return{run:'home',dev:'tv',key:k}}
+if(/(ఛానల్|ఛానెల్|చానల్|చానెల్|channel)/i.test(l)){const m=n.match(/(\d{1,4})/);if(m)return{run:'home',dev:'tv',key:'num',num:m[1]};if(/(ముందు|వెనక్కి|previous|back|down)/i.test(l))return{run:'home',dev:'tv',key:'ch_down'};return{run:'home',dev:'tv',key:'ch_up'}}
+if(OFF.test(l))return{run:'home',dev:'tv',key:'power',on:false};if(/(ఆన్|\bon\b|స్టార్ట్|start)/i.test(l)||/^(టీవీ|టివి|tv)\s*(పెట్టు|వెయ్|వేయి|పెట్టండి)$/i.test(l))return{run:'home',dev:'tv',key:'power',on:true};return null}
+if(AC.test(l)){const m=n.match(/(\d{2})/);const tp=m&&+m[1]>=16&&+m[1]<=30?+m[1]:0;if(OFF.test(l)&&!tp)return{run:'home',dev:'ac',on:false};
+const dn=/(తగ్గించు|చల్ల)/i.test(l),up=/పెంచు/.test(l);if(tp||ON.test(l)||dn||up)return{run:'home',dev:'ac',on:true,temp:tp,delta:tp?0:dn?-1:up?1:0};return null}
+const g=l.match(/(లైట్|లైటు|బల్బ్|బల్బు|light|ఫ్యాన్|ఫాన్|fan|మోటార్|మోటారు|motor|హీటర్|గీజర్|geyser)/i);
+if(g){const off=OFF.test(l);if(!off&&!ON.test(l))return null;return{run:'home',dev:'sw',name:g[1],on:!off}}
+return null}
+function homeIp(){return String((S.home||{}).robot||'').trim().replace(/^https?:\/\//i,'').replace(/\/+$/,'')}
+const NQ={};let NQN=0;
+function lan(url,ms){return new Promise(res=>{if(!window.Android||!Android.lanGet){res({ok:false,err:'old'});return}const id=++NQN;const tm=setTimeout(()=>{delete NQ[id];res({ok:false,err:'noreach'})},ms||8000);NQ[id]=v=>{clearTimeout(tm);res(v)};try{Android.lanGet(id,url)}catch(e){clearTimeout(tm);delete NQ[id];res({ok:false,err:'old'})}})}
+window.chittiLan=(id,ok,b)=>{const f=NQ[id];if(!f)return;delete NQ[id];f(ok?{ok:true,body:String(b||'')}:{ok:false,err:String(b||'noreach')})};
+const LQ={};let LQN=0;
+function locGet(ms){return new Promise(res=>{if(!window.Android||!Android.locate){res({err:'old'});return}const id=++LQN;const tm=setTimeout(()=>{delete LQ[id];res({err:'slow'})},ms||25000);LQ[id]=v=>{clearTimeout(tm);res(v)};try{Android.locate(id)}catch(e){clearTimeout(tm);delete LQ[id];res({err:'old'})}})}
+window.chittiLoc=(id,ok,d)=>{const f=LQ[id];if(!f)return;delete LQ[id];if(!ok){f({err:String(d||'none')});return}try{f(typeof d==='string'?JSON.parse(d):d)}catch(e){f({err:'none'})}};
+function locErr(e){return e==='perm'?'లొకేషన్ అనుమతి కావాలి. Allow నొక్కి మళ్ళీ అడగండి.':e==='off'?'ఫోన్ లో లొకేషన్ (GPS) ఆఫ్ లో ఉంది. పైనుంచి కిందకి లాగి Location ఆన్ చేసి మళ్ళీ అడగండి.':e==='old'?'ఈ పని కోసం కొత్త యాప్ కావాలి.':'GPS దొరకలేదు. కిటికీ దగ్గరకి వెళ్ళి మళ్ళీ అడగండి.'}
+async function homeRun(r){const H=S.home||{},ip=homeIp();
+const go=async(url,ok)=>{const x=await lan(url);if(x.ok)return{say:ok};if(x.err==='notlocal')return{say:'ఆ అడ్రస్ మన ఇంటి Wi-Fi లోది కాదు. Settings లో Home remote లో సరైన అడ్రస్ పెట్టండి.'};if(x.err==='old')return{say:'ఈ పని కోసం కొత్త యాప్ కావాలి.'};return{say:'అందలేదు. రోబో, స్విచ్ ఆన్‌లో ఉన్నాయా, ఫోన్ అదే Wi-Fi లో ఉందా చూడండి.'}};
+if(r.dev==='tv'||r.dev==='ac'){const nm=r.dev==='tv'?'టీవీ':'ఏసీ';if(!ip)return{say:`${nm} రిమోట్ పని రోబో బాడీ లోని IR తో చేస్తాను. అది ఇంకా కలపలేదు. కలిపాక Settings లో Home remote లో రోబో అడ్రస్ పెట్టండి.`,nofollow:true};
+const b=encodeURIComponent(r.dev==='tv'?(H.tv||''):(H.ac||''));
+if(r.dev==='tv'){if(r.key==='num')return go(`http://${ip}/ir?dev=tv&brand=${b}&key=num&n=${r.num}`,`టీవీ లో ${r.num} ఛానల్ పెట్టాను.`);const said={power:r.on===false?'టీవీ ఆపాను.':'టీవీ ఆన్ చేశాను.',vol_up:'టీవీ సౌండ్ పెంచాను.',vol_down:'టీవీ సౌండ్ తగ్గించాను.',mute:'టీవీ మ్యూట్ చేశాను.',ch_up:'తర్వాతి ఛానల్ పెట్టాను.',ch_down:'ముందు ఛానల్ పెట్టాను.'}[r.key]||'సరే.';return go(`http://${ip}/ir?dev=tv&brand=${b}&key=${r.key}`,said)}
+if(r.on===false)return go(`http://${ip}/ac?brand=${b}&power=off`,'ఏసీ ఆపాను.');
+let tp=r.temp||(+H.acTemp||24);if(!r.temp&&r.delta)tp=Math.min(30,Math.max(16,tp+r.delta*2));H.acTemp=tp;S.home=H;save();
+return go(`http://${ip}/ac?brand=${b}&power=on&temp=${tp}&mode=cool`,`ఏసీ ${tp} డిగ్రీలకి పెట్టాను.`)}
+const sw=(H.sw||[]);const k=skel(r.name);let s=sw.find(x=>skel(x.name)===k)||null;
+if(!s){const c=sw.filter(x=>skel(x.name).includes(k));if(c.length===1)s=c[0];else if(c.length>1)return{say:`ఏ ${r.name} అని పూర్తిగా చెప్పండి. ఉదాహరణకి, “${c[0].name} ${r.on?'ఆన్':'ఆఫ్'}”. ఉన్నవి: ${c.map(x=>x.name).join(', ')}.`}}
+if(!s)return{say:`${r.name} స్విచ్ ఇంకా కలపలేదు. Wi-Fi స్విచ్ పెట్టాక Settings లో Home remote లో దాని పేరు, అడ్రస్ కలపండి.`,nofollow:true};
+const word=r.on?'ఆన్ చేశాను':'ఆఫ్ చేశాను';
+if(s.type==='robot'){if(!ip)return{say:'Settings లో Home remote లో రోబో అడ్రస్ పెట్టండి.'};return go(`http://${ip}/sw?ch=${s.ch}&on=${r.on?1:0}`,`${s.name} ${word}.`)}
+return go(`http://${s.ip}/cm?cmnd=Power${s.ch||''}%20${r.on?'On':'Off'}`,`${s.name} ${word}.`)}
+const sleepMs=ms=>new Promise(r=>setTimeout(r,ms));
+async function hwCam(){if(!S.gkey){speak('హోంవర్క్ చూడాలంటే Settings లో Gemini key పెట్టాలి.');return}
+let st=null;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false})}catch(e){speak('కెమెరా తెరవలేకపోయాను. కెమెరా అనుమతి ఇవ్వండి, లేదా ఫోటో ఎంచుకోండి.');try{A.homework()}catch(_){}return}
+const box=document.createElement('div');box.id='hwBox';box.style.cssText='position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center';
+const v=document.createElement('video');v.playsInline=true;v.muted=true;v.autoplay=true;v.srcObject=st;v.style.cssText='width:100%;height:100%;object-fit:contain;transform:scaleX(-1)';
+const lab=document.createElement('div');lab.style.cssText='position:absolute;bottom:8%;left:0;right:0;text-align:center;color:#fff;font-size:30px;font-weight:700;text-shadow:0 2px 6px #000';lab.textContent='పుస్తకం చూపించండి';
+box.appendChild(v);box.appendChild(lab);document.body.appendChild(box);const done=()=>{try{st.getTracks().forEach(x=>x.stop())}catch(e){}box.remove()};
+try{await v.play()}catch(e){}
+await new Promise(r=>speak('పుస్తకాన్ని కెమెరా ముందు నిలకడగా పట్టుకోండి.',r));await sleepMs(1500);
+for(const w of ['మూడు','రెండు','ఒకటి']){lab.textContent=w;await new Promise(r=>speak(w,r));await sleepMs(250)}
+const c=document.createElement('canvas');c.width=v.videoWidth||1280;c.height=v.videoHeight||960;try{c.getContext('2d').drawImage(v,0,0,c.width,c.height)}catch(e){}done();
+const blob=await new Promise(r=>{try{c.toBlob(r,'image/jpeg',.85)}catch(e){r(null)}});console.log('HW photo '+(blob?blob.size:0));
+if(!blob||!blob.size){speak('ఫోటో రాలేదు. మళ్ళీ హోంవర్క్ చూడు అనండి.');return}
+const k=S.kids||{};imgAsk(`You are Chitti, a kind, patient Telugu teacher for ${k.name||'a school child'}${k.cls?' (class '+k.cls+')':''}. This photo is her homework or textbook page held up to the phone's front camera. If it is blurry, dark or not a page, say so kindly and ask her to hold it closer and steadier, then say “హోంవర్క్ చూడు” again. Otherwise check the work: praise what is right, gently explain each mistake step by step with the right answer, in very simple Telugu a child understands. If the page is a lesson, not exercises, explain it simply and ask one small question. If you are not sure about anything, say so and tell her to ask her parents. Never scold. Add {"type":"weak","topic":"..."} for each mistake topic and {"type":"star"} if mostly right.`,[blob],'హోంవర్క్')}
+function natTick(){const d=new Date(),h=d.getHours(),day=d.toDateString();
+if(h>=6&&h<10&&S.rainDay!==day&&!BUSY){S.rainDay=day;save();runTask({run:'weather',day:0}).then(r=>{if(r&&r.rain>=60&&!BUSY)speak(`ఈరోజు వర్షం అవకాశం ${r.rain} శాతం ఉంది. పొలం పనులు, ఆరబెట్టిన పంట చూసుకోండి.`)}).catch(()=>{})}
+let rb={};try{rb=JSON.parse(Android.robotInfo())}catch(e){}if(!rb.robot)return;
+const b=Android.battery();let ch=false;try{ch=!!(Android.charging&&Android.charging())}catch(e){}
+if(b>=0&&b<=20&&!ch&&Date.now()-LOWB>1800000&&!BUSY){LOWB=Date.now();runTask({run:'dock'}).then(r=>speak(`బ్యాటరీ ${b} శాతం ఉంది. ${r.say}`)).catch(()=>{})}
+if(DOCKED&&ch&&b>=98){DOCKED=false;const ip=homeIp();if(ip)lan(`http://${ip}/undock`)}}
+window.chittiDbg={get QZ(){return QZ},get LESSON(){return LESSON}};
+
+function natSet(){return `<label>Gemini key (free, optional): for jatakam, letters and any question</label><input class="f" id="sK" type="password" autocomplete="off" value="${esc(S.gkey)}" placeholder="Paste key here"><p class="note">Get it free at aistudio.google.com › Get API key. Saved only on this phone.</p><label class="sw"><input type="checkbox" id="sL" ${S.listen?'checked':''}> Always listen for “హాయ్ చిట్టి” while the app is open</label><p class="note">Telugu voice: ${TTSST==='ok'?'<span class="stat">ready</span>':TTSST==='missing'?'<span class="bad">not downloaded</span> <button class="btn" data-a="ttsGet">Download</button>':'checking…'} · Mic: ${PERMS.mic?'<span class="stat">allowed</span>':'<span class="bad">not allowed</span> <button class="btn" data-a="perm">Allow</button>'} </p><div class="row"><button class="btn" data-a="appSet">Phone settings for Chitti</button><button class="btn" data-a="alarms">See alarms</button></div><div id="robotBox">${robotSet()}</div><div id="homeBox">${homeSet()}</div>`}
+function robotInfo(){try{return JSON.parse(Android.robotInfo())}catch(e){return{}}}
+function robotSet(){const r=robotInfo();const ok=(b,t,a,y)=>`<div class="li"><div>${b?'✅':'⬜'} ${t}</div>${b?`<small class="stat">${y||'done'}</small>`:`<button class="btn" data-a="rStep" data-s="${a}">Open</button>`}</div>`;
+return `<h4>Robot phone</h4><label class="sw"><input type="checkbox" id="sRobot" ${r.robot?'checked':''}> This phone is the robot's face</label><p class="note">Chitti opens by itself when the phone turns on or goes on charge, stays on the screen, and keeps listening for “హాయ్ చిట్టి” even with the screen off. Use this only on the phone inside the robot.</p>${r.robot?`<p class="note">One-time setup on ${esc(r.phone||'this phone')}:</p>${ok(PERMS.mic,'Allow the microphone','mic')}${ok(r.battery,'No battery limits for Chitti','battery')}${ok(r.overlay,'Allow Chitti to come to the front ('+(r.xiaomi?'“Display pop-up windows while running in the background”':'“Display over other apps”')+')','overlay','allowed')}${ok(r.home,'Make Chitti the home app (opens at power-on)','home')}${r.xiaomi?ok(false,'Turn on Autostart for Chitti (Redmi)','autostart'):''}${ok(!r.lock,'Remove the screen lock (so Chitti can show)','lock','no lock')}`:''}`}
 window.chittiState=()=>S;
-Object.assign(A,{perm:()=>Android.askPerms(),appSet:()=>Android.appSettings(),ttsGet:()=>Android.installTts(),alarms:()=>Android.showAlarms(),
+document.addEventListener('change',e=>{if(e.target.id!=='sRobot')return;const on=e.target.checked;Android.setRobot(on);if(on){S.listen=true;save()}toast(on?'Robot mode on':'Robot mode off');setTimeout(robotRefresh,400)});
+function homeSet(){const H=S.home||{};const sw=H.sw||[];const L=(k,t)=>`<button class="btn" data-a="hLearn" data-k="${k}">${t}</button>`;
+return `<h4>Home remote: TV, AC, lights, fan</h4><p class="note">Works with the robot body (ESP32 with IR light) and Wi-Fi switches, on the same Wi-Fi as this phone. Say “టీవీ ఆన్”, “ఏసీ 24 పెట్టు”, “హాల్ లైట్ ఆఫ్”.</p><label>Robot address on Wi-Fi</label><input class="f" id="hRobot" value="${esc(H.robot||'')}" placeholder="192.168.1.50" inputmode="url"><div class="row"><div style="flex:1"><label>TV brand</label><input class="f" id="hTv" value="${esc(H.tv||'')}" placeholder="Samsung"></div><div style="flex:1"><label>AC brand</label><input class="f" id="hAc" value="${esc(H.ac||'')}" placeholder="LG"></div></div><div class="row"><button class="btn" data-a="hTest">Test robot</button></div><p class="note">If the TV brand code does not work, teach the robot your remote: tap a button below, then point the TV remote at the robot and press the same button.</p><div class="row">${L('power','TV power')}${L('vol_up','Vol +')}${L('vol_down','Vol −')}${L('ch_up','Ch +')}${L('ch_down','Ch −')}${L('mute','Mute')}</div><label>Switches</label>${sw.map((x,i)=>`<div class="li"><div>${esc(x.name)} <small>${esc(x.type==='robot'?'robot relay '+x.ch:x.ip+(x.ch?' #'+x.ch:''))}</small></div><div><button class="btn" data-a="hSwTest" data-i="${i}">Test</button> <button class="btn" data-a="hSwDel" data-i="${i}">×</button></div></div>`).join('')||'<p class="note">No switches yet.</p>'}<div class="row"><input class="f" id="hSwName" placeholder="Name, e.g. హాల్ లైట్" style="flex:2"><input class="f" id="hSwIp" placeholder="Switch IP, or robot relay no." style="flex:2"><button class="btn" data-a="hSwAdd">Add</button></div><p class="note">Wi-Fi switch with Tasmota: type its IP (e.g. 192.168.1.60). A relay on the robot: type its number (1 to 8).</p>`}
+function homeSave(){const g=id=>{const e=document.getElementById(id);return e?e.value.trim():null};const H=S.home||{};const r=g('hRobot');if(r===null)return;H.robot=r;H.tv=g('hTv')||'';H.ac=g('hAc')||'';H.sw=H.sw||[];S.home=H;save()}
+function homeRefresh(){const b=$('#homeBox');if(b)b.innerHTML=homeSet()}
+Object.assign(A,{hTest:async()=>{homeSave();const ip=homeIp();if(!ip){toast('Type the robot address first');return}toast('Checking…');const x=await lan(`http://${ip}/status`);toast(x.ok?'Robot found ✓':x.err==='notlocal'?'That is not a home Wi-Fi address':'Robot not reachable on this Wi-Fi')},
+hLearn:async b=>{homeSave();const ip=homeIp();if(!ip){toast('Type the robot address first');return}speak('ఇప్పుడు టీవీ రిమోట్ రోబో వైపు చూపించి అదే బటన్ నొక్కండి.');const x=await lan(`http://${ip}/ir/learn?dev=tv&key=${b.dataset.k}`,20000);toast(x.ok?'Learned ✓':'Robot did not get it')},
+hSwAdd:()=>{homeSave();const nm=val('hSwName').trim(),ip=val('hSwIp').trim().replace(/^https?:\/\//i,'').replace(/\/+$/,'');if(!nm||!ip){toast('Type a name and an address');return}const H=S.home;H.sw=H.sw||[];H.sw.push(/^\d{1,2}$/.test(ip)?{name:nm,type:'robot',ch:+ip}:{name:nm,type:'tasmota',ip});save();homeRefresh();toast('Added '+nm)},
+hSwDel:b=>{const H=S.home||{};(H.sw||[]).splice(+b.dataset.i,1);S.home=H;save();homeRefresh()},
+hSwTest:async b=>{homeSave();const s=((S.home||{}).sw||[])[+b.dataset.i];if(!s)return;toast('Switching on…');const r=await homeRun({dev:'sw',name:s.name,on:true});toast(r.say)}});
+function robotRefresh(){const b=$('#robotBox');if(b)b.innerHTML=robotSet()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(robotRefresh,500)});
+Object.assign(A,{rStep:b=>{const w=b.dataset.s;if(w==='mic')Android.askPerms();else Android.robotStep(w)},perm:()=>Android.askPerms(),appSet:()=>Android.appSettings(),ttsGet:()=>Android.installTts(),alarms:()=>Android.showAlarms(),
 choose:b=>{const c=CHOICE;CHOICE=null;if(!c)return;const x=c.list[+b.dataset.i];INREPLY=true;LAUNCH=[];RSAY=null;c.go(x);INREPLY=false;const L=LAUNCH;LAUNCH=[];speak(RSAY||'సరే.',()=>L.forEach(f=>f()))}});
 }
 </script>

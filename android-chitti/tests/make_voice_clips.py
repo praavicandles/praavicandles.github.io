@@ -11,10 +11,19 @@ CLIPS = {
  "18-time2": "సమయం ఎంత అయింది", "19-time3": "ఇప్పుడు టైమ్ ఎంత", "20-news2": "ఈరోజు వార్తలు", "21-news3": "న్యూస్ చెప్పు",
  "22-call": "అమ్మకి కాల్ చెయ్యి", "23-reminder": "రాత్రి తొమ్మిది గంటలకు మందులు గుర్తు చెయ్యి", "24-hello": "హలో చిట్టి",
  "25-panchang": "పంచాంగం చెప్పు", "26-list": "లిస్ట్ లో పాలు రాయి", "27-song": "ఒక పాట పెట్టు", "28-joke": "ఒక జోక్ చెప్పు",
+ "35-where": "హాయ్ చిట్టి మనం ఎక్కడ ఉన్నాం", "36-quiz": "హాయ్ చిట్టి లెక్కల క్విజ్", "37-tv": "హాయ్ చిట్టి టీవీ సౌండ్ పెంచు",
+ "38-ac": "హాయ్ చిట్టి ఏసీ ఇరవై నాలుగు పెట్టు", "39-homework": "హాయ్ చిట్టి నా హోంవర్క్ చూడు", "40-dock": "హాయ్ చిట్టి ఛార్జింగ్ కి వెళ్ళు",
 }
 d = sys.argv[1]; os.makedirs(d, exist_ok=True)
 for k, t in CLIPS.items():
     mp3 = os.path.join(d, k + ".mp3"); gTTS(t, lang="te", slow=k.endswith("slow")).save(mp3)
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mp3, "-af", "adelay=700|700,apad=pad_dur=1.5", "-ar", "16000", "-ac", "1", "-sample_fmt", "s16", os.path.join(d, k + ".wav")], check=True)
     os.remove(mp3)
-print("clips:", len(CLIPS))
+# Other voices: a child's high voice (his small daughter) and a deep voice, made by shifting the pitch of the same clips.
+VAR = {"29-kid-wake": ("01-wake", 1.45), "30-kid-wakecmd": ("16-wake-cmd", 1.45), "31-kid-howru": ("03-howru", 1.45),
+       "33-kid-chitti": ("02-wake2", 1.6), "34-kid-hello": ("24-hello", 1.3), "32-deep-wake": ("01-wake", 0.78)}
+for k, (src, f) in VAR.items():
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", os.path.join(d, src + ".wav"), "-af",
+                    f"asetrate={int(16000*f)},aresample=16000,atempo={1/f:.4f}", "-ar", "16000", "-ac", "1", "-sample_fmt", "s16",
+                    os.path.join(d, k + ".wav")], check=True)
+print("clips:", len(CLIPS) + len(VAR))

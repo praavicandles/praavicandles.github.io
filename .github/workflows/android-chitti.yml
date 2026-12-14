@@ -65,6 +65,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -camera-front emulated -camera-back emulated
           script: bash android-chitti/tests/emulator-test.sh hi-chitti.apk
       - name: Keep test pictures and logs
         if: always()

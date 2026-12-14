@@ -85,7 +85,9 @@ public class MainActivity extends Activity implements Ear.Host {
   // Photos
   ValueCallback<Uri[]> fileCb;
   Uri camUri;
-  static final int REQ_FILE = 41, REQ_PERM = 42, REQ_CONTACT = 43, REQ_SPEECH = 44;
+  static final int REQ_FILE = 41, REQ_PERM = 42, REQ_CONTACT = 43, REQ_SPEECH = 44, REQ_CAM = 45, REQ_LOC = 46;
+  android.webkit.PermissionRequest camReq;
+  int locWait = -1;
 
   String pendingSay, pendingKind;
 
@@ -96,6 +98,8 @@ public class MainActivity extends Activity implements Ear.Host {
     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     Rem.channel(this);
     try { Rem.scheduleAll(this); } catch (Exception ignored) {}
+    if (Robot.on(this)) { robotWindow(true); Robot.startService(this); earWanted = true; }
+    if (testMode()) try { new java.io.File(getExternalFilesDir(null), "clips").mkdirs(); } catch (Exception ignored) {}
     web = new WebView(this);
     web.setBackgroundColor(Color.rgb(20, 17, 16));
     setContentView(web);
@@ -140,6 +144,18 @@ public class MainActivity extends Activity implements Ear.Host {
       }
 
       @Override
+      public void onPermissionRequest(android.webkit.PermissionRequest r) {
+        ui.post(() -> {
+          boolean cam = false;
+          for (String x : r.getResources()) if (android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(x)) cam = true;
+          if (!cam || !String.valueOf(r.getOrigin()).startsWith("file:")) { r.deny(); return; }
+          if (has(Manifest.permission.CAMERA)) { r.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE}); return; }
+          camReq = r;
+          requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+        });
+      }
+
+      @Override
       public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
         return chooseFile(cb, p != null && p.isCaptureEnabled());
       }
@@ -170,11 +186,26 @@ public class MainActivity extends Activity implements Ear.Host {
   String pendingJs = null;
 
   /** Only for automatic tests on a computer: needs USB debugging and a setting that only adb can make. */
-  boolean testMode() {
+  boolean testMode() { return testMode(this); }
+
+  static boolean testMode(Context c) {
     try {
-      return "1".equals(Settings.Global.getString(getContentResolver(), "chitti_test"))
-          && Settings.Global.getInt(getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
+      return "1".equals(Settings.Global.getString(c.getContentResolver(), "chitti_test"))
+          && Settings.Global.getInt(c.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
     } catch (Exception e) { return false; }
+  }
+
+  /** Test only: play a voice clip into the ear, as if someone spoke near the phone. */
+  void testHearClip(String name) {
+    if (!testMode()) return;
+    ui.post(() -> {
+      try {
+        if (ear == null) { Log.w(TAG, "TEST no ear yet"); return; }
+        if (!ear.on()) ear.start();
+        int c = ear.feedWav(new java.io.File(getExternalFilesDir(null), "clips/" + name));
+        Log.i(TAG, "TEST clip " + name + " chunks " + c + " mode " + ear.mode + (resumed ? "" : " (app behind)"));
+      } catch (Exception e) { Log.w(TAG, "TEST clip " + name + " failed: " + e); }
+    });
   }
 
   void takeIntent(Intent i) {
@@ -201,6 +232,7 @@ public class MainActivity extends Activity implements Ear.Host {
     resumed = true;
     live = this;
     sendPerms();
+    Robot.clearFrontNotice(this);
     if (earWanted) earOn();
     else if (loopOn) ui.postDelayed(restart, 600);
   }
@@ -210,14 +242,23 @@ public class MainActivity extends Activity implements Ear.Host {
     super.onPause();
     resumed = false;
     stopListen();
-    earOff();
+    if (!Robot.on(this)) earOff(); // robot phone: keep listening for హాయ్ చిట్టి even behind another app or with the screen off
+  }
+
+  @SuppressWarnings("deprecation")
+  void robotWindow(boolean on) {
+    if (Build.VERSION.SDK_INT >= 27) { setShowWhenLocked(on); setTurnScreenOn(on); }
+    int f = WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+        | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD;
+    if (on) getWindow().addFlags(f); else getWindow().clearFlags(f);
+    if (on) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
   }
 
   // ---------- Chitti's own ears (offline Telugu, no Google screen) ----------
   volatile long muteUntil = 0;
   org.vosk.Model earModel = null;
   Ear ear = null;
-  boolean earWanted = false, earFailed = false, awaitCmd = false;
+  boolean earWanted = false, earFailed = false, awaitCmd = false, follow = false;
   final Runnable earSafety = () -> {
     if (ear == null || !ear.on() || speaking) return;
     if (awaitCmd) { awaitCmd = false; ear.hearCommand(); js("chittiMic('listening')"); }
@@ -271,6 +312,8 @@ public class MainActivity extends Activity implements Ear.Host {
   @Override public void earWake() {
     ui.post(() -> {
       Log.i(TAG, "WOKE");
+      follow = false;
+      if (!resumed && Robot.on(this)) Robot.front(this, "wake");
       awaitCmd = true;
       js("chittiWoke()");
       ui.removeCallbacks(earSafety);
@@ -281,6 +324,7 @@ public class MainActivity extends Activity implements Ear.Host {
   @Override public void earCommand(String text) {
     ui.post(() -> {
       awaitCmd = false;
+      follow = false;
       js("chittiHeard(" + q(text) + ",true,true)");
       ui.removeCallbacks(earSafety);
       ui.postDelayed(earSafety, 4000); // if nothing is said back, go back to waiting for హాయ్ చిట్టి
@@ -289,7 +333,22 @@ public class MainActivity extends Activity implements Ear.Host {
 
   @Override public void earPartial(String text) { ui.post(() -> js("chittiHeard(" + q(text) + ",false)")); }
 
-  @Override public void earQuiet() { ui.post(() -> { js("chittiMic('nomatch')"); if (ear != null && ear.on()) ear.waitWake(); }); }
+  @Override public void earQuiet() {
+    ui.post(() -> {
+      if (follow) { follow = false; Log.i(TAG, "EAR follow-up ended"); if (ear != null && ear.on()) ear.waitWake(); js("chittiMic('wake')"); return; }
+      js("chittiMic('nomatch')");
+      if (ear != null && ear.on()) ear.waitWake();
+    });
+  }
+
+  /** Chitti asked a question: after it finishes speaking, hear the answer without needing హాయ్ చిట్టి again. */
+  void earFollow() {
+    if (ear == null || !ear.on()) return;
+    awaitCmd = true;
+    follow = true;
+    Log.i(TAG, "EAR follow-up after speaking");
+    if (!speaking) earAfterSpeech();
+  }
 
   @Override public void earMicFailed() { ui.post(() -> js("chittiMic('error:audio')")); }
 
@@ -320,7 +379,7 @@ public class MainActivity extends Activity implements Ear.Host {
   @Override
   public void onBackPressed() {
     web.evaluateJavascript("window.chittiBack?chittiBack():false", v -> {
-      if (!"true".equals(v)) moveTaskToBack(true);
+      if (!"true".equals(v) && !Robot.on(this)) moveTaskToBack(true);
     });
   }
 
@@ -806,7 +865,14 @@ public class MainActivity extends Activity implements Ear.Host {
   @Override
   public void onRequestPermissionsResult(int req, String[] p, int[] g) {
     super.onRequestPermissionsResult(req, p, g);
+    if (req == REQ_CAM && camReq != null) {
+      final android.webkit.PermissionRequest r = camReq; camReq = null;
+      if (has(Manifest.permission.CAMERA)) r.grant(new String[]{android.webkit.PermissionRequest.RESOURCE_VIDEO_CAPTURE}); else r.deny();
+      return;
+    }
+    if (req == REQ_LOC) { int id = locWait; locWait = -1; if (id >= 0) locate(id); return; }
     sendPerms();
+    if (earWanted && has(Manifest.permission.RECORD_AUDIO) && ear != null) { earOn(); return; }
     if (loopOn) ui.postDelayed(restart, 400);
   }
 
@@ -904,6 +970,80 @@ public class MainActivity extends Activity implements Ear.Host {
     });
   }
 
+  // ---------- Where am I (the phone's own GPS) ----------
+  boolean locOk() { return has(Manifest.permission.ACCESS_FINE_LOCATION) || has(Manifest.permission.ACCESS_COARSE_LOCATION); }
+
+  @SuppressWarnings({"MissingPermission", "deprecation"})
+  void locate(int id) {
+    if (!locOk()) {
+      if (locWait >= 0) { js("chittiLoc(" + id + ",false,'perm')"); return; }
+      locWait = id;
+      requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION}, REQ_LOC);
+      ui.postDelayed(() -> { if (locWait == id && !locOk()) { locWait = -1; js("chittiLoc(" + id + ",false,'perm')"); } }, 60000);
+      return;
+    }
+    android.location.LocationManager lm = (android.location.LocationManager) getSystemService(LOCATION_SERVICE);
+    if (lm == null) { js("chittiLoc(" + id + ",false,'none')"); return; }
+    android.location.Location best = null;
+    for (String pv : lm.getProviders(true)) {
+      try { android.location.Location l = lm.getLastKnownLocation(pv); if (l != null && (best == null || l.getTime() > best.getTime())) best = l; } catch (Exception ignored) {}
+    }
+    if (best != null && System.currentTimeMillis() - best.getTime() < 10 * 60_000) { placeOf(id, best); return; }
+    final android.location.Location old = best;
+    final boolean[] done = {false};
+    android.location.LocationListener ll = new android.location.LocationListener() {
+      @Override public void onLocationChanged(android.location.Location l) { if (done[0]) return; done[0] = true; lm.removeUpdates(this); placeOf(id, l); }
+      @Override public void onStatusChanged(String a, int b, Bundle c) {}
+      @Override public void onProviderEnabled(String a) {}
+      @Override public void onProviderDisabled(String a) {}
+    };
+    boolean asked = false;
+    for (String pv : new String[]{android.location.LocationManager.NETWORK_PROVIDER, android.location.LocationManager.GPS_PROVIDER}) {
+      try { if (lm.isProviderEnabled(pv)) { lm.requestLocationUpdates(pv, 0, 0, ll, Looper.getMainLooper()); asked = true; } } catch (Exception ignored) {}
+    }
+    if (!asked && old == null) { js("chittiLoc(" + id + ",false,'off')"); return; }
+    final boolean asked2 = asked;
+    ui.postDelayed(() -> {
+      if (done[0]) return;
+      done[0] = true;
+      try { lm.removeUpdates(ll); } catch (Exception ignored) {}
+      if (old != null) placeOf(id, old); else js("chittiLoc(" + id + ",false,'" + (asked2 ? "slow" : "off") + "')");
+    }, 20000);
+  }
+
+  void placeOf(int id, android.location.Location l) {
+    net.execute(() -> {
+      JSONObject o = new JSONObject();
+      try {
+        o.put("lat", l.getLatitude()); o.put("lon", l.getLongitude()); o.put("acc", (int) l.getAccuracy());
+        try {
+          android.location.Geocoder g = new android.location.Geocoder(this, new java.util.Locale("te", "IN"));
+          @SuppressWarnings("deprecation") List<android.location.Address> as = g.getFromLocation(l.getLatitude(), l.getLongitude(), 1);
+          if (as != null && !as.isEmpty()) {
+            android.location.Address a = as.get(0);
+            o.put("sub", a.getSubLocality()); o.put("town", a.getLocality()); o.put("district", a.getSubAdminArea());
+            o.put("state", a.getAdminArea()); o.put("line", a.getAddressLine(0));
+          }
+        } catch (Exception e) { Log.w(TAG, "geocoder " + e); }
+      } catch (Exception ignored) {}
+      Log.i(TAG, "LOC " + o);
+      js("chittiLoc(" + id + ",true," + q(o.toString()) + ")");
+    });
+  }
+
+  void lanGet(int id, String url) {
+    net.execute(() -> {
+      try {
+        Object[] r = Home.get(url, 4000);
+        Log.i(TAG, "HOME " + url + " -> " + r[0]);
+        js("chittiLan(" + id + "," + ((Integer) r[0] == 200) + "," + q((String) r[1]) + ")");
+      } catch (Exception e) {
+        Log.i(TAG, "HOME " + url + " failed: " + e);
+        js("chittiLan(" + id + ",false," + q(e instanceof SecurityException ? "notlocal" : "noreach") + ")");
+      }
+    });
+  }
+
   /** Called by ReminderReceiver while Chitti is open, so Chitti also says it aloud. */
   void reminderNow(String msg, String kind) {
     ui.post(() -> { if (resumed && pageReady) js("chittiRemind(" + q(msg) + "," + q(kind) + ")"); });
@@ -923,25 +1063,36 @@ public class MainActivity extends Activity implements Ear.Host {
 
     @JavascriptInterface public void listenLoop(boolean on) {
       ui.post(() -> {
-        earWanted = on;
-        if (ear != null || !earFailed) { loopOn = false; stopListen(); if (on) earOn(); else earOff(); return; }
+        earWanted = on || Robot.on(MainActivity.this); // the robot phone always listens
+        boolean on2 = earWanted;
+        if (ear != null || !earFailed) { loopOn = false; stopListen(); if (on2) earOn(); else earOff(); return; }
         loopOn = on; if (on) { hardRun = 0; if (!speaking) startListen(); } else stopListen();
       });
     }
 
     @JavascriptInterface public boolean earReady() { return ear != null; }
 
-    @JavascriptInterface public void testHear(String name) {
-      if (!testMode()) return;
+    @JavascriptInterface public void earFollow() { ui.post(MainActivity.this::earFollow); }
+
+    @JavascriptInterface public void locate(int id) { ui.post(() -> MainActivity.this.locate(id)); }
+
+    @JavascriptInterface public void lanGet(int id, String url) { MainActivity.this.lanGet(id, url); }
+
+    @JavascriptInterface public boolean camOk() { return has(Manifest.permission.CAMERA); }
+
+    @JavascriptInterface public String robotInfo() { return Robot.info(MainActivity.this); }
+
+    @JavascriptInterface public void setRobot(boolean on) {
       ui.post(() -> {
-        try {
-          if (ear == null) { Log.w(TAG, "TEST no ear yet"); return; }
-          if (!ear.on()) ear.start();
-          int c = ear.feedWav(new java.io.File(getExternalFilesDir(null), "clips/" + name));
-          Log.i(TAG, "TEST clip " + name + " chunks " + c + " mode " + ear.mode);
-        } catch (Exception e) { Log.w(TAG, "TEST clip " + name + " failed: " + e); }
+        Robot.set(MainActivity.this, on);
+        robotWindow(on);
+        if (on) { earWanted = true; if (!has(Manifest.permission.RECORD_AUDIO)) askPerms(); else earOn(); }
       });
     }
+
+    @JavascriptInterface public boolean robotStep(String what) { return Robot.step(MainActivity.this, what); }
+
+    @JavascriptInterface public void testHear(String name) { testHearClip(name); }
 
     @JavascriptInterface public void listenNow() {
       ui.post(() -> {
@@ -1098,6 +1249,13 @@ public class MainActivity extends Activity implements Ear.Host {
           am.setStreamVolume(st, v, AudioManager.FLAG_SHOW_UI);
         } catch (Exception e) { Log.w("Chitti", "volume", e); }
       });
+    }
+
+    @JavascriptInterface public boolean charging() {
+      try {
+        android.os.BatteryManager bm = (android.os.BatteryManager) getSystemService(Context.BATTERY_SERVICE);
+        return bm.isCharging();
+      } catch (Exception e) { return false; }
     }
 
     @JavascriptInterface public int battery() {
