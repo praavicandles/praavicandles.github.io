@@ -260,6 +260,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
 
+.og.need{border-radius:12px;animation:needp 1.4s ease}@keyframes needp{0%,60%{background:color-mix(in srgb,var(--b) 10%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--b) 10%,transparent)}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
 /* ===================== PHONE FIRST (all themes) ===================== */
 .waf{bottom:calc(18px + env(safe-area-inset-bottom))}
 @media(max-width:700px){
@@ -451,10 +452,16 @@ function openSize() {
   <button class="btn" style="width:100%;margin-top:8px" onclick="openSheet('pv')">Back to the bangle</button></div>`;
   openSheet("sz");
 }
+// On a phone the buy buttons are pinned below the options, so show the option that still needs a choice.
+function needPick(lbl, msg) {
+  $("#perr").textContent = msg;
+  const g = [...document.querySelectorAll("#pv .og")].find(o => o.querySelector("label")?.textContent.trim().startsWith(lbl));
+  if (g) { g.scrollIntoView({ behavior: "smooth", block: "center" }); g.classList.remove("need"); void g.offsetWidth; g.classList.add("need"); }
+}
 function addPick(go) {
   const p = byId(pick.id);
-  if (p.opt?.sizes?.length && !pick.size) return $("#perr").textContent = "Please choose a size.";
-  if (p.opt?.colours?.length && !pick.colour) return $("#perr").textContent = "Please choose a colour.";
+  if (p.opt?.sizes?.length && !pick.size) return needPick("Size", "Please choose a size.");
+  if (p.opt?.colours?.length && !pick.colour) return needPick("Colour", "Please choose a colour.");
   addLine(p.id, pick.qty, pick.size, pick.colour, pick.set, true);
   if (go) openCart(); else { closeAll(); toast("✓ Added to cart"); }
 }
