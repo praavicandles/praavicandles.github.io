@@ -128,6 +128,7 @@ public class MainActivity extends Activity implements Ear.Host {
       public void onPageFinished(WebView v, String url) {
         pageReady = true;
         sendTts();
+        if (lastMic != null) { final String m = lastMic; lastMic = null; ui.postDelayed(() -> js(m), 300); }
         if (pendingJs != null) { final String c = pendingJs; pendingJs = null; ui.postDelayed(() -> js(c), 2500); }
         sendPerms();
         if (pendingSay != null) {
@@ -196,16 +197,37 @@ public class MainActivity extends Activity implements Ear.Host {
   }
 
   /** Test only: play a voice clip into the ear, as if someone spoke near the phone. */
+  // Test mode only: Android 11 stops adb from copying clips into the app folder, so the app
+  // fetches a missing clip from the test computer through adb reverse (127.0.0.1 only).
+  java.io.File testClipFile(String name) {
+    java.io.File f = new java.io.File(getExternalFilesDir(null), "clips/" + name);
+    if (f.length() > 44 || !name.matches("[A-Za-z0-9._-]+")) return f;
+    try (java.net.Socket s = new java.net.Socket()) {
+      s.connect(new java.net.InetSocketAddress("127.0.0.1", 8765), 3000);
+      s.setSoTimeout(8000);
+      s.getOutputStream().write(("GET /clips/" + name + " HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n").getBytes("US-ASCII"));
+      java.io.InputStream in = new java.io.BufferedInputStream(s.getInputStream());
+      java.io.ByteArrayOutputStream head = new java.io.ByteArrayOutputStream();
+      int b, m = 0;
+      while ((b = in.read()) != -1) { head.write(b); m = (b == '\r' || b == '\n') ? m + 1 : 0; if (m == 4) break; }
+      if (!head.toString("US-ASCII").startsWith("HTTP/1.0 200") && !head.toString("US-ASCII").startsWith("HTTP/1.1 200")) { Log.w(TAG, "TEST clip fetch " + name + " not found"); return f; }
+      f.getParentFile().mkdirs();
+      try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { byte[] buf = new byte[8192]; int n; while ((n = in.read(buf)) > 0) o.write(buf, 0, n); }
+      Log.i(TAG, "TEST clip fetched " + name + " " + f.length());
+    } catch (Exception e) { Log.w(TAG, "TEST clip fetch " + name + " failed: " + e); }
+    return f;
+  }
+
   void testHearClip(String name) {
     if (!testMode()) return;
-    ui.post(() -> {
+    new Thread(() -> { final java.io.File cf = testClipFile(name); ui.post(() -> {
       try {
         if (ear == null) { Log.w(TAG, "TEST no ear yet"); return; }
         if (!ear.on()) ear.start();
-        int c = ear.feedWav(new java.io.File(getExternalFilesDir(null), "clips/" + name));
+        int c = ear.feedWav(cf);
         Log.i(TAG, "TEST clip " + name + " chunks " + c + " mode " + ear.mode + (resumed ? "" : " (app behind)"));
       } catch (Exception e) { Log.w(TAG, "TEST clip " + name + " failed: " + e); }
-    });
+    }); }).start();
   }
 
   void takeIntent(Intent i) {
@@ -386,7 +408,10 @@ public class MainActivity extends Activity implements Ear.Host {
   // ---------- JS helpers ----------
   static String q(String s) { return JSONObject.quote(s == null ? "" : s); }
 
+  String lastMic = null;
   void js(String code) {
+    // The mic state can change before the page has loaded; keep the newest one and send it when ready.
+    if (code.startsWith("chittiMic(") && !pageReady) { lastMic = code; return; }
     ui.post(() -> { if (web != null) web.evaluateJavascript("try{" + code + "}catch(e){console.log('cb '+e)}", null); });
   }
 

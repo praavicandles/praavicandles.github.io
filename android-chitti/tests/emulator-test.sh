@@ -7,7 +7,9 @@ APK="$1"; OUT=emu; mkdir -p "$OUT"; P=com.praavicandles.chitti
 RES="$OUT/results.txt"; : > "$RES"
 info(){ echo "INFO r$R $1" | tee -a "$RES"; }
 # A pretend robot body on the computer: the phone reaches it at 127.0.0.1:8765 through adb reverse.
-mkdir -p /tmp/robotsrv; for f in status ir ac sw dock undock; do echo OK > /tmp/robotsrv/$f; done
+mkdir -p /tmp/robotsrv/clips; for f in status ir ac sw dock undock; do echo OK > /tmp/robotsrv/$f; done
+# Android 11 blocks adb from the app's own folder, so the app fetches voice clips from this server too.
+cp clips/*.wav /tmp/robotsrv/clips/ 2>/dev/null || true
 ROBOTLOG="$(pwd)/$OUT/robotsrv.log"; (cd /tmp/robotsrv && exec python3 -m http.server 8765 > /dev/null 2> "$ROBOTLOG") & sleep 1
 FAILS=0
 ok(){ echo "OK   r$R $1" | tee -a "$RES"; }
@@ -35,7 +37,8 @@ openS(){ inj "(function(){const g=s=>document.querySelector('[data-a=open][data-
 for R in 1 2; do
   adb shell am force-stop $P; adb logcat -c
   adb shell am start -n $P/.MainActivity >/dev/null; sleep 20; shot start
-  if [ "$R" = 1 ]; then adb push clips/. $CL/ >/dev/null; echo "clips on phone: $(adb shell ls $CL | wc -l)" | tee -a "$RES"; fi
+  adb reverse tcp:8765 tcp:8765 >/dev/null
+  if [ "$R" = 1 ]; then echo "clips served to phone: $(ls /tmp/robotsrv/clips | wc -l)" | tee -a "$RES"; fi
   inj "console.log('STATE '+JSON.stringify({listen:chittiState().listen,permCard:!!document.querySelector('#acts [data-a=perm]'),ver:Android.version(),said:document.getElementById('said').textContent}))" 4
   say "హాయ్ చిట్టి"; shot wake
   say "ఎలా ఉన్నావ్"; shot how-are-you
@@ -83,10 +86,10 @@ for R in 1 2; do
   mark v14-quiz; say "హాయ్ చిట్టి లెక్కల క్విజ్" "" 12; inj "chittiHeard(String(chittiDbg.QZ&&chittiDbg.QZ.ans),true)" 10; say "ఆపు" "" 6
   mark v14-home; inj "chittiState().home={robot:'127.0.0.1:8765',tv:'Samsung',ac:'LG',sw:[{name:'హాల్ లైట్',type:'robot',ch:1}]};save()" 3
   say "హాయ్ చిట్టి టీవీ సౌండ్ పెంచు" "" 9; say "హాయ్ చిట్టి ఏసీ 24 పెట్టు" "" 9; say "హాయ్ చిట్టి హాల్ లైట్ ఆన్ చెయ్" "" 9; say "హాయ్ చిట్టి ఛార్జింగ్ కి వెళ్ళు" "" 9
-  mark v14-cam; inj "chittiState().gkey='test-not-a-real-key';save();handle('నా హోంవర్క్ చూడు')" 35; shot homework; inj "chittiState().gkey='';save()" 3; front
+  mark v14-cam; inj "chittiState().gkey='test-not-a-real-key';save()" 3; say "నా హోంవర్క్ చూడు" "" 35; shot homework; inj "chittiState().gkey='';save()" 3; front
   for c in 35-where 36-quiz 37-tv 38-ac 39-homework 40-dock; do mark "v14v-$c"; hear $c 16; front; done
   say "ఆపు" "" 4; inj "chittiState().home={};save()" 2
-  mark robot-on; inj "Android.setRobot(true)" 5; inj "(function(){openS('settings');setTimeout(()=>console.log('ROBOTBOX '+((document.getElementById('robotBox')||{}).innerText||'none').replace(/\\s+/g,' ').slice(0,300)),1200)})()" 4; shot robot-settings
+  mark robot-on; inj "Android.setRobot(true)" 5; inj "(function(){openS('settings');setTimeout(()=>console.log('ROBOTBOX '+((document.getElementById('robotBox')||{}).innerText||'none').replace(/\\s+/g,' ').slice(0,1500)),1200)})()" 4; shot robot-settings
   adb shell dumpsys activity services $P > "$OUT/r$R-svc.txt"
   adb shell cmd package query-activities -a android.intent.action.MAIN -c android.intent.category.HOME > "$OUT/r$R-home.txt" 2>&1
   inj "document.querySelector('[data-a=close]')&&document.querySelector('[data-a=close]').click()" 2

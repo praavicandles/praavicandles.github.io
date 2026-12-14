@@ -38,6 +38,9 @@ class Ear implements Runnable {
   final Recognizer g, f; // g: only the wake words, f: any Telugu speech
   volatile int mode = 0;  // 0 paused, 1 waiting for the wake word, 2 hearing a command
   volatile boolean running = false, resetNow = false;
+  volatile int gen = 0;
+  boolean closed = false;       // each listening thread has its own number; an old thread stops when it changes
+  final Object lock = new Object(); // only one thread may use the recognizers at a time
   Thread th;
   final ConcurrentLinkedQueue<short[]> fake = new ConcurrentLinkedQueue<>();
 
@@ -57,13 +60,16 @@ class Ear implements Runnable {
 
   synchronized void start() {
     if (running) return;
+    if (th != null && th.isAlive()) { gen++; try { th.join(1500); } catch (InterruptedException ignored) {} }
     running = true;
+    gen++;
     th = new Thread(this, "chitti-ear");
     th.start();
   }
 
   synchronized void stop() {
     running = false;
+    gen++;
     mode = 0;
     if (th != null) { try { th.join(800); } catch (InterruptedException ignored) {} th = null; }
   }
@@ -76,8 +82,7 @@ class Ear implements Runnable {
 
   void pause() { mode = 0; }
 
-  @Override public void run() {
-    short[] buf = new short[CHUNK];
+  AudioRecord openMic() {
     AudioRecord ar = null;
     try {
       int min = AudioRecord.getMinBufferSize(RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
@@ -86,14 +91,22 @@ class Ear implements Runnable {
       if (ar.getState() != AudioRecord.STATE_INITIALIZED) throw new IllegalStateException("mic not ready");
       ar.startRecording();
       Log.i(TAG, "EAR mic open");
+      return ar;
     } catch (Exception e) {
       Log.w(TAG, "EAR mic failed: " + e);
       try { if (ar != null) ar.release(); } catch (Exception ignored) {}
-      ar = null;
-      if (!allowNoMic) { running = false; host.earMicFailed(); return; }
+      return null;
     }
+  }
+
+  @Override public void run() {
+    final int my = gen;
+    short[] buf = new short[CHUNK];
+    AudioRecord ar = openMic();
+    if (ar == null && !allowNoMic) { if (my == gen) { running = false; host.earMicFailed(); } return; }
+    int errs = 0;
     try {
-      while (running) {
+      while (running && my == gen) {
         short[] d;
         int n;
         short[] fk = fake.poll();
@@ -103,12 +116,27 @@ class Ear implements Runnable {
         } else if (ar != null) {
           n = ar.read(buf, 0, CHUNK);
           d = buf;
-          if (n <= 0) { sleep(20); continue; }
+          if (n <= 0) {
+            // The phone's sound service can restart (calls, other apps). Then open the mic again.
+            if (n == AudioRecord.ERROR_DEAD_OBJECT || ++errs > 50) {
+              Log.w(TAG, "EAR mic lost (" + n + "), opening again");
+              try { ar.stop(); ar.release(); } catch (Exception ignored) {}
+              ar = null; sleep(500);
+              while (ar == null && running && my == gen) { ar = openMic(); if (ar == null) sleep(2000); }
+              errs = 0; resetNow = true;
+            } else sleep(20);
+            continue;
+          }
+          errs = 0;
         } else { sleep(50); continue; }
 
-        if (resetNow) { g.reset(); f.reset(); resetNow = false; }
-        if (mode == 0 || host.earMuted()) { if (mode != 0) resetNow = true; continue; }
-        if (mode == 1) wakeStep(d, n); else if (mode == 2) cmdStep(d, n);
+        if (my != gen) break;
+        synchronized (lock) {
+          if (closed || my != gen) break;
+          if (resetNow) { g.reset(); f.reset(); resetNow = false; }
+          if (mode == 0 || host.earMuted()) { if (mode != 0) resetNow = true; continue; }
+          if (mode == 1) wakeStep(d, n); else if (mode == 2) cmdStep(d, n);
+        }
       }
     } catch (Exception e) {
       Log.w(TAG, "EAR stopped", e);
@@ -188,8 +216,11 @@ class Ear implements Runnable {
 
   void close() {
     stop();
-    try { g.close(); } catch (Exception ignored) {}
-    try { f.close(); } catch (Exception ignored) {}
+    synchronized (lock) {
+      closed = true;
+      try { g.close(); } catch (Exception ignored) {}
+      try { f.close(); } catch (Exception ignored) {}
+    }
   }
 
   static boolean isWake(String t) { return t.contains("చిట్టి") || t.contains("చిట్టీ"); }
