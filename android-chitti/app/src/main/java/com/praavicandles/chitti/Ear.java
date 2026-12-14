@@ -238,7 +238,7 @@ class Ear implements Runnable {
     Recognizer f;
     try { f = takeFresh(); } catch (Exception e) { return ""; }
     try {
-      long at = ringStart; long from = (long) (cut * RATE) - RATE / 10;
+      long at = ringStart; long from = (long) (cut * RATE) + RATE / 10; // just after the wake word ends: starting inside "చిట్టి" turns "టైం" into nonsense
       StringBuilder t = new StringBuilder();
       for (short[] c : cap) {
         int st = (int) Math.max(0, Math.min(c.length, from - at));
