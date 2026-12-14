@@ -2,7 +2,7 @@ name: Hi Chitti offline speech probe
 on:
   push:
     branches: [android-chitti]
-    paths: [".github/workflows/vosk-probe.yml", "android-chitti/tests/vosk_probe.py"]
+    paths: [".github/workflows/vosk-probe.yml"]
   workflow_dispatch:
 jobs:
   probe:
@@ -15,4 +15,5 @@ jobs:
           ls vosk-model-small-te-0.42/graph || true
           python3 android-chitti/tests/make_voice_clips.py clips
           python3 android-chitti/tests/vosk_probe.py vosk-model-small-te-0.42 clips 2>&1 | tee probe.txt
-          grep -c . vosk-model-small-te-0.42/graph/words.txt 2>/dev/null; grep -nE "^(హాయ్|చిట్టి|చిట్టీ|హై|హలో|టైం|అలారం) " vosk-model-small-te-0.42/graph/words.txt || true
+          find vosk-model-small-te-0.42 -type f | xargs ls -la
+# r2
