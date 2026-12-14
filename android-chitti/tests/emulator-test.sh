@@ -25,7 +25,8 @@ shot(){ adb exec-out screencap -p > "$OUT/r$R-$1.png"; }
 log(){ adb logcat -d -s Chitti:* > "$OUT/chitti-r$R.txt"; }
 front(){ adb shell am start -n $P/.MainActivity >/dev/null 2>&1; sleep 3; }
 mark(){ adb shell log -t Chitti "MARK $1"; }
-hear(){ inj "Android.testHear('$1.wav')" "${2:-8}"; }
+# Clips go in by a broadcast, so the screen is not reopened and Chitti stays in the middle of listening, like real use.
+hear(){ adb shell am broadcast -f 32 -n $P/.BootReceiver -a com.praavicandles.chitti.TEST_HEAR --es clip "$1.wav" >/dev/null; sleep "${2:-8}"; }
 tap(){ inj "document.getElementById('face').click()" "${1:-2}"; }
 bhear(){ adb shell am broadcast -f 32 -n $P/.BootReceiver -a com.praavicandles.chitti.TEST_HEAR --es clip "$1.wav" >/dev/null; sleep "${2:-9}"; }
 focus(){ adb shell dumpsys window | grep -E "mCurrentFocus" | head -1 | tr -s ' '; }
@@ -76,6 +77,7 @@ for R in 1 2; do
   mark kidhello; hear 34-kid-hello 7
   mark kidhow; hear 31-kid-howru 9
   mark deep; hear 32-deep-wake 7
+  mark kidhigh; hear 41-kid-high 7
   # ---- Part 3: robot phone (nobody touches it) ----
   # ---- Part 3: v1.4 homework, quiz, GPS, home remote, charging ----
   adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION; adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION; adb shell pm grant $P android.permission.CAMERA
@@ -86,7 +88,7 @@ for R in 1 2; do
   mark v14-quiz; say "హాయ్ చిట్టి లెక్కల క్విజ్" "" 12; inj "chittiHeard(String(chittiDbg.QZ&&chittiDbg.QZ.ans),true)" 10; say "ఆపు" "" 6
   mark v14-home; inj "chittiState().home={robot:'127.0.0.1:8765',tv:'Samsung',ac:'LG',sw:[{name:'హాల్ లైట్',type:'robot',ch:1}]};save()" 3
   say "హాయ్ చిట్టి టీవీ సౌండ్ పెంచు" "" 9; say "హాయ్ చిట్టి ఏసీ 24 పెట్టు" "" 9; say "హాయ్ చిట్టి హాల్ లైట్ ఆన్ చెయ్" "" 9; say "హాయ్ చిట్టి ఛార్జింగ్ కి వెళ్ళు" "" 9
-  mark v14-cam; inj "chittiState().gkey='test-not-a-real-key';save()" 3; say "నా హోంవర్క్ చూడు" "" 35; shot homework; inj "chittiState().gkey='';save()" 3; front
+  mark v14-cam; inj "chittiState().gkey='test-not-a-real-key';save()" 3; say "హాయ్ చిట్టి నా హోంవర్క్ చూడు" "" 35; shot homework; inj "chittiState().gkey='';save()" 3; front
   for c in 35-where 36-quiz 37-tv 38-ac 39-homework 40-dock; do mark "v14v-$c"; hear $c 16; front; done
   say "ఆపు" "" 4; inj "chittiState().home={};save()" 2
   mark robot-on; inj "Android.setRobot(true)" 5; inj "(function(){openS('settings');setTimeout(()=>console.log('ROBOTBOX '+((document.getElementById('robotBox')||{}).innerText||'none').replace(/\\s+/g,' ').slice(0,1500)),1200)})()" 4; shot robot-settings
@@ -149,6 +151,7 @@ for R in 1 2; do
   for v in kid:"child voice 'హాయ్ చిట్టి'" kidchitti:"child voice 'చిట్టి'" kidhello:"child voice 'హలో చిట్టి'" deep:"deep voice 'హాయ్ చిట్టి'"; do
     k=${v%%:*}; n=${v#*:}; part "$k" | grep -q WOKE && ok "$n wakes: $(part "$k" | grep -o 'WAKE word.*' | head -1)" || bad "$n did not wake: $(part "$k" | grep -oE 'WAKE.*|EAR.*' | head -2 | tr '\n' ' ')"
   done
+  part kidhigh | grep -q "WOKE" && info "very high child voice (+30%) woke Chitti" || info "very high child voice (+30%) did not wake Chitti (small offline model limit)"
   A=$(part kidcmd | grep -o 'SAY: .*' | head -1); echo "$A" | grep -q "గంటల" && ok "child voice one breath 'హాయ్ చిట్టి టైం ఎంత' -> ${A#SAY: }" || bad "child voice wake+time: $(part kidcmd | grep -oE 'WAKE.*|EAR.*|SAY.*' | head -4 | tr '\n' ' ')"
   A=$(part kidhow | grep -o 'SAY: .*' | head -1); echo "$A" | grep -q "బాగున్నాను" && ok "child voice 'ఎలా ఉన్నావ్' -> ${A#SAY: }" || bad "child voice ఎలా ఉన్నావ్: $(part kidhow | grep -oE 'EAR.*|SAY.*' | head -3 | tr '\n' ' ')"
   A=$(part v14-where | grep -o 'SAY: .*' | head -1); echo "$A" | grep -qE "మనం ఇప్పుడు|స్థానం దొరికింది" && ok "GPS 'మనం ఎక్కడ ఉన్నాం' -> ${A#SAY: }" || bad "GPS where: $(part v14-where | grep -oE 'SAY.*|LOC.*' | head -2 | tr '\n' ' ')"

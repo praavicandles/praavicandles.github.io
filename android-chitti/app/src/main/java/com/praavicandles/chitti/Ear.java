@@ -56,11 +56,14 @@ class Ear implements Runnable {
     this.allowNoMic = allowNoMic;
     g = new Recognizer(m, RATE, WAKE_WORDS);
     f = new Recognizer(m, RATE);
+    g.setWords(true); // word times tell exactly where "హాయ్ చిట్టి" ends and the command starts
+    f.setWords(true);
   }
 
   synchronized void start() {
     if (running) return;
-    if (th != null && th.isAlive()) { gen++; try { th.join(1500); } catch (InterruptedException ignored) {} }
+    // Never let two listeners hold the mic at once: wait for the old one to let go.
+    if (th != null && th.isAlive()) { gen++; try { th.join(3000); } catch (InterruptedException ignored) {} }
     running = true;
     gen++;
     th = new Thread(this, "chitti-ear");
@@ -71,12 +74,12 @@ class Ear implements Runnable {
     running = false;
     gen++;
     mode = 0;
-    if (th != null) { try { th.join(800); } catch (InterruptedException ignored) {} th = null; }
+    if (th != null) { try { th.join(800); } catch (InterruptedException ignored) {} if (!th.isAlive()) th = null; }
   }
 
   boolean on() { return running; }
 
-  void waitWake() { lastPartial = ""; fHead = ""; wakeAt = 0; gEndAt = 0; resetNow = true; mode = 1; Log.i(TAG, "EAR wait for wake word"); }
+  void waitWake() { lastPartial = ""; wakeAt = 0; wakeEnd = -1; resetNow = true; mode = 1; Log.i(TAG, "EAR wait for wake word"); }
 
   void hearCommand() { lastPartial = ""; lastWordAt = 0; cmdAt = System.currentTimeMillis(); resetNow = true; mode = 2; Log.i(TAG, "EAR command mode"); }
 
@@ -134,8 +137,9 @@ class Ear implements Runnable {
         if (my != gen) break;
         synchronized (lock) {
           if (closed || my != gen) break;
-          if (resetNow) { g.reset(); f.reset(); ring.clear(); resetNow = false; }
+          if (resetNow) { g.reset(); f.reset(); ring.clear(); pos = 0; resetNow = false; }
           if (mode == 0 || host.earMuted()) { if (mode != 0) resetNow = true; continue; }
+          pos += n;
           if (mode == 1) wakeStep(d, n); else if (mode == 2) cmdStep(d, n);
         }
       }
@@ -149,56 +153,85 @@ class Ear implements Runnable {
 
   // While waiting, only the small wake-word listener runs (half the work, less battery, no lag on a slow phone).
   // The last 2.5 s of sound are kept, so a command said in the same breath is still heard in full.
+  // All timing counts sound (samples), not the clock, so a slow phone never cuts anyone off.
   final java.util.ArrayDeque<short[]> ring = new java.util.ArrayDeque<>();
   static final int RING = 25;
-  String fHead = "";
+  long pos = 0, ringStart = 0, wakePos = 0, lastSpeech = 0;
+  double wakeEnd = -1;            // seconds (since reset) where the wake word ended, from the word times
+  final java.util.ArrayList<double[]> fStarts = new java.util.ArrayList<>();
+  final java.util.ArrayList<String> fWords = new java.util.ArrayList<>();
+  String fLast = "";
+
+  static long ms(long samples) { return samples * 1000 / RATE; }
+
+  void takeWords(String json, boolean fromF, long base) {
+    try {
+      JSONObject o = new JSONObject(json);
+      org.json.JSONArray a = o.optJSONArray("result");
+      if (a == null) return;
+      for (int i = 0; i < a.length(); i++) {
+        JSONObject w = a.getJSONObject(i);
+        String word = w.optString("word");
+        double st = w.optDouble("start") + base / (double) RATE, en = w.optDouble("end") + base / (double) RATE;
+        if (fromF) { fWords.add(word); fStarts.add(new double[]{st, en}); }
+        else if (isWake(word) && en > wakeEnd) wakeEnd = en;
+      }
+    } catch (Exception ignored) {}
+  }
 
   void wakeStep(short[] d, int n) {
-    long now = System.currentTimeMillis();
     boolean gEnd = g.acceptWaveForm(d, n);
-    String gt = gEnd ? text(g.getResult(), "text") : text(g.getPartialResult(), "partial");
+    String gj = gEnd ? g.getResult() : g.getPartialResult();
+    String gt = gEnd ? text(gj, "text") : text(gj, "partial");
+    if (gEnd) takeWords(gj, false, 0);
     if (wakeAt == 0) {
       ring.addLast(java.util.Arrays.copyOf(d, n));
       while (ring.size() > RING) ring.removeFirst();
       if (!isWake(gt)) return;
-      wakeAt = now;
-      wakeWords = Math.max(1, words(gt));
-      f.reset();
-      boolean caught = false;
-      for (short[] c : ring) caught = f.acceptWaveForm(c, c.length);
+      wakeAt = System.currentTimeMillis();
+      wakePos = pos; lastSpeech = pos;
+      long rs = pos; for (short[] c : ring) rs -= c.length;
+      ringStart = rs;
+      f.reset(); fWords.clear(); fStarts.clear(); fLast = "";
+      for (short[] c : ring) if (f.acceptWaveForm(c, c.length)) takeWords(f.getResult(), true, ringStart);
       ring.clear();
-      String ft0 = caught ? text(f.getResult(), "text") : text(f.getPartialResult(), "partial");
-      fHead = caught ? ft0 : ""; // words already finished during the catch-up
-      Log.i(TAG, "WAKE word: " + gt + " | " + ft0);
-      if (gEnd) gEndAt = now;
+      Log.i(TAG, "WAKE word: " + gt);
       return;
     }
     boolean fEnd = f.acceptWaveForm(d, n);
-    String ft = (fHead + " " + (fEnd ? text(f.getResult(), "text") : text(f.getPartialResult(), "partial"))).trim();
-    if (fEnd && ft.equals(fHead.trim())) fEnd = false; // nothing new after the wake word yet
-    if (gEnd && gEndAt == 0) gEndAt = now;
-    String rest = dropWords(ft, wakeWords);
-    // Answer as soon as they stop speaking. If they went on ("హాయ్ చిట్టి టైం ఎంత"), that rest is the command.
-    if (fEnd || (gEndAt > 0 && now - gEndAt > 1200 && rest.isEmpty()) || now - wakeAt > 8000) {
-      if (!fEnd) { String fin = (fHead + " " + text(f.getFinalResult(), "text")).trim(); if (!fin.isEmpty()) rest = dropWords(fin, wakeWords); }
-      wakeAt = 0; gEndAt = 0; fHead = ""; mode = 0; resetNow = true;
+    if (fEnd) { takeWords(f.getResult(), true, ringStart); lastSpeech = pos; }
+    else { String p = text(f.getPartialResult(), "partial"); if (!p.equals(fLast)) { fLast = p; if (!p.isEmpty()) lastSpeech = pos; } }
+    // Answer once they have been quiet for a second, or after 8 s of talking.
+    if ((ms(pos - lastSpeech) > 1000 && ms(pos - wakePos) > 600) || ms(pos - wakePos) > 8000) {
+      takeWords(f.getFinalResult(), true, ringStart);
+      if (wakeEnd < 0) takeWords(g.getFinalResult(), false, 0);
+      double cut = wakeEnd >= 0 ? wakeEnd - 0.05 : (wakePos) / (double) RATE;
+      StringBuilder b = new StringBuilder();
+      for (int i = 0; i < fWords.size(); i++) {
+        String w = fWords.get(i);
+        if (fStarts.get(i)[0] < cut) continue;
+        if (b.length() == 0 && (isWake(w) || w.startsWith("చిట్"))) continue;
+        if (b.length() > 0) b.append(' ');
+        b.append(w);
+      }
+      String rest = b.toString().trim();
+      wakeAt = 0; wakeEnd = -1; mode = 0; resetNow = true;
       Log.i(TAG, "WAKE done, rest: '" + rest + "'");
       if (rest.isEmpty()) host.earWake(); else host.earCommand(rest);
     }
   }
 
   void cmdStep(short[] d, int n) {
-    long now = System.currentTimeMillis();
     boolean end = f.acceptWaveForm(d, n);
     if (end) {
       String t = text(f.getResult(), "text");
       if (!t.isEmpty()) { mode = 0; resetNow = true; Log.i(TAG, "EAR heard: " + t); host.earCommand(t); return; }
     } else {
       String p = text(f.getPartialResult(), "partial");
-      if (!p.equals(lastPartial)) { lastPartial = p; if (!p.isEmpty()) { lastWordAt = now; host.earPartial(p); } }
+      if (!p.equals(lastPartial)) { lastPartial = p; if (!p.isEmpty()) { lastWordAt = pos; host.earPartial(p); } }
     }
-    if (lastWordAt == 0 && now - cmdAt > 7000) { mode = 0; resetNow = true; Log.i(TAG, "EAR quiet"); host.earQuiet(); return; }
-    if (now - cmdAt > 15000) {
+    if (lastWordAt == 0 && ms(pos) > 7000) { mode = 0; resetNow = true; Log.i(TAG, "EAR quiet"); host.earQuiet(); return; }
+    if (ms(pos) > 15000) {
       String t = text(f.getFinalResult(), "text");
       mode = 0; resetNow = true;
       if (t.isEmpty()) host.earQuiet(); else { Log.i(TAG, "EAR heard (long): " + t); host.earCommand(t); }

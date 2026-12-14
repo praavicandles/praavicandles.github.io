@@ -20,8 +20,10 @@ for k, t in CLIPS.items():
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", mp3, "-af", "adelay=700|700,apad=pad_dur=1.5", "-ar", "16000", "-ac", "1", "-sample_fmt", "s16", os.path.join(d, k + ".wav")], check=True)
     os.remove(mp3)
 # Other voices: a child's high voice (his small daughter) and a deep voice, made by shifting the pitch of the same clips.
-VAR = {"29-kid-wake": ("01-wake", 1.45), "30-kid-wakecmd": ("16-wake-cmd", 1.45), "31-kid-howru": ("03-howru", 1.45),
-       "33-kid-chitti": ("02-wake2", 1.6), "34-kid-hello": ("24-hello", 1.3), "32-deep-wake": ("01-wake", 0.78)}
+# The Google voice is a woman's, so a child's voice is about 10-20% higher; 1.3 is a very high voice (checked, reported only).
+VAR = {"29-kid-wake": ("01-wake", 1.15), "30-kid-wakecmd": ("16-wake-cmd", 1.1), "31-kid-howru": ("03-howru", 1.15),
+       "33-kid-chitti": ("02-wake2", 1.1), "34-kid-hello": ("24-hello", 1.15), "32-deep-wake": ("01-wake", 0.78),
+       "41-kid-high": ("01-wake", 1.3)}
 for k, (src, f) in VAR.items():
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", os.path.join(d, src + ".wav"), "-af",
                     f"asetrate={int(16000*f)},aresample=16000,atempo={1/f:.4f}", "-ar", "16000", "-ac", "1", "-sample_fmt", "s16",

@@ -202,6 +202,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   c=await say('మేష రాశి ఫలాలు చెప్పు');check('rasi phalam without key',has(c,'youtube')||/రాశి/.test(spoken()),spoken());
   c=await say('తర్వాతి అమావాస్య ఎప్పుడు');check('next amavasya',/అమావాస్య/.test(spoken()),spoken());
   c=await say('రోజూ ఉదయం 8 గంటలకి బీపీ మాత్ర గుర్తు చేయి');check('daily medicine reminder',has(c,'setAlarm',x=>x[1]===8&&x[4]===true),spoken());}
+  /* Words exactly as the offline ear wrote them for real Telugu voice clips (after "హాయ్ చిట్టి") */
+  {const S=w.chittiState();S.gkey='';
+  c=await say('టైమ్ ఎంత');check('ear words: టైమ్ ఎంత',/గంట|నిమిష/.test(spoken()),spoken());
+  c=await say('ఛార్జింగ్ కి వెళ్ళు');check('ear words: ఛార్జింగ్ కి వెళ్ళు',/ఛార్జింగ్/.test(spoken()),spoken());
+  c=await say('నా హోంవర్క్ చూడు');check('ear words: నా హోంవర్క్ చూడు',/హోంవర్క్|Gemini/.test(spoken()),spoken());
+  c=await say('సౌండ్ పెంచు');check('ear words: సౌండ్ పెంచు',/సౌండ్|వాల్యూమ్/.test(spoken()),spoken());}
   check('no js errors overall',!B.calls.some(c=>c[0]==='ERROR'));
   console.log(`PASS ${pass}  FAIL ${fail}`);bad.forEach(b=>console.log('  ✗ '+b.slice(0,600)));
   process.exit(0)
