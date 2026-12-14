@@ -259,6 +259,55 @@ footer{border-top:1px solid var(--line);padding:22px 0 90px;color:var(--mu);font
 [data-theme=lotus] .pc{border-radius:28px;padding:8px}
 
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.rv{opacity:1;transform:none}html{scroll-behavior:auto}}
+
+.og.need{border-radius:12px;animation:needp 1.4s ease}@keyframes needp{0%,60%{background:color-mix(in srgb,var(--b) 10%,transparent);box-shadow:0 0 0 8px color-mix(in srgb,var(--b) 10%,transparent)}100%{background:transparent;box-shadow:0 0 0 8px transparent}}
+/* ===================== PHONE FIRST (all themes) ===================== */
+.waf{bottom:calc(18px + env(safe-area-inset-bottom))}
+@media(max-width:700px){
+  .wrap{padding:0 14px}
+  .hd{gap:10px;padding:10px 0}
+  .logo b{font-size:19px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  [data-theme=royal] .logo b{font-size:21px}
+  .logo small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trkb{width:44px;height:44px;padding:0;justify-content:center}.trkb span{display:none}
+  .srch{padding:6px 8px 6px 14px}
+  .srch input,.f input,.f textarea,.f select,.cpn input,.qty input{font-size:16px}
+  .hero{margin:12px 0 4px;padding:22px 18px;border-radius:20px}
+  .hero h1{font-size:clamp(23px,6.6vw,30px);margin-bottom:6px}
+  .hero p{font-size:14px;margin-bottom:14px}
+  .hero::after{width:180px;height:180px;right:-50px;top:-50px;border-width:26px}
+  .hero.haslg{padding:20px 16px 22px;gap:10px}
+  .hero.haslg .art img{width:92px;height:92px}
+  [data-theme=royal] .hero{min-height:0}
+  [data-theme=royal] .hero .tx{padding:22px 18px 6px}
+  [data-theme=royal] .hero h1{font-size:clamp(26px,7.4vw,34px)}
+  [data-theme=royal] .hero .art{min-height:180px}
+  [data-theme=royal] .arch{width:150px;top:12px}
+  [data-theme=marigold] .hero .tx{padding:16px}
+  .chips{padding:10px 0 4px;scroll-snap-type:x proximity}.chip{min-height:40px;scroll-snap-align:start}
+  [data-theme=royal] .chips{gap:10px;padding:14px 2px 6px}[data-theme=royal] .chip{width:70px;min-height:0}[data-theme=royal] .chip .ring{width:56px;height:56px}
+  .sh{margin:12px 0 10px}.sh h2{font-size:21px}[data-theme=royal] .sh{margin:16px 0 12px}[data-theme=royal] .sh h2{font-size:27px}
+  .pc h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  [data-theme=royal] .pc h3{font-size:16px}
+  .pc .add{min-height:42px}
+  .pc:hover{transform:none}
+  .info{margin:24px 0;gap:10px}
+  .x{width:44px;height:44px}
+  .op{min-height:42px}
+  .qty.s button{width:40px;height:40px}
+  .rm{padding:10px 4px;margin-left:6px}
+  .cpn button{min-height:44px}
+  .modal,.modal.sm{max-height:92dvh}
+  .pbuy{position:sticky;bottom:0;z-index:3;background:var(--card);margin:8px -18px 0;padding:10px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);box-shadow:0 -8px 18px rgba(0,0,0,.06)}
+  .pbuy .err{margin:0 0 6px;min-height:0}.pbuy .err:empty{display:none}
+  .pbuy .btn{min-height:48px}
+  .cact{position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+  .f .btn,.upi .btn{min-height:48px}
+  .waf{width:52px;height:52px;right:14px}
+  .bulkt{left:12px;bottom:calc(22px + env(safe-area-inset-bottom));padding:10px 14px;font-size:11.5px;letter-spacing:.04em}
+  footer{padding-bottom:100px}
+}
+@media(max-width:360px){.logo b{font-size:17px}.slogo{width:38px;height:38px}.hd{gap:8px}.cartb{width:42px;height:42px}.trkb{width:42px;height:42px}}
 </style>
 </head>
 <body>
@@ -391,8 +440,8 @@ function drawP() {
     ${p.opt?.sizes?.length ? `<div class="og"><label><span>Size</span>${isSize(p.opt.sizes) ? `<button type="button" onclick="openSize()">Size guide</button>` : ""}</label><div class="ops">${p.opt.sizes.map(v => `<button class="op${pick.size === v ? " on" : ""}" data-v="${esc(v)}" onclick="pick.size=this.dataset.v;drawP()">${esc(v)}</button>`).join("")}</div></div>` : ""}
     ${p.opt?.colours?.length ? `<div class="og"><label>Colour</label><div class="ops">${p.opt.colours.map(v => { const c = swatch(v); return `<button class="op${pick.colour === v ? " on" : ""}" data-v="${esc(v)}" onclick="pick.colour=this.dataset.v;drawP()">${c ? `<i style="background:${c}"></i>` : ""}${esc(v)}</button>`; }).join("")}</div></div>` : ""}
     <div class="og"><label>Quantity</label>${qtyBox(pick.qty, "pq")}${p.qty != null && p.qty <= 10 ? `<span style="color:#b85c00;font-size:13px;margin-left:10px">Only ${p.qty} left</span>` : ""}</div>
-    <div class="err" id="perr"></div>
-    ${p.stock ? `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="flex:1" onclick="addPick(false)">Add to cart</button><button class="btn o" style="flex:1" onclick="addPick(true)">Buy now</button></div>` : `<button class="btn" disabled style="width:100%">Out of stock</button>`}
+    <div class="pbuy"><div class="err" id="perr"></div>
+    ${p.stock ? `<div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="flex:1" onclick="addPick(false)">Add to cart</button><button class="btn o" style="flex:1" onclick="addPick(true)">Buy now</button></div>` : `<button class="btn" disabled style="width:100%">Out of stock</button>`}</div>
   </div></div>`;
 }
 function openSize() {
@@ -403,10 +452,16 @@ function openSize() {
   <button class="btn" style="width:100%;margin-top:8px" onclick="openSheet('pv')">Back to the bangle</button></div>`;
   openSheet("sz");
 }
+// On a phone the buy buttons are pinned below the options, so show the option that still needs a choice.
+function needPick(lbl, msg) {
+  $("#perr").textContent = msg;
+  const g = [...document.querySelectorAll("#pv .og")].find(o => o.querySelector("label")?.textContent.trim().startsWith(lbl));
+  if (g) { g.scrollIntoView({ behavior: "smooth", block: "center" }); g.classList.remove("need"); void g.offsetWidth; g.classList.add("need"); }
+}
 function addPick(go) {
   const p = byId(pick.id);
-  if (p.opt?.sizes?.length && !pick.size) return $("#perr").textContent = "Please choose a size.";
-  if (p.opt?.colours?.length && !pick.colour) return $("#perr").textContent = "Please choose a colour.";
+  if (p.opt?.sizes?.length && !pick.size) return needPick("Size", "Please choose a size.");
+  if (p.opt?.colours?.length && !pick.colour) return needPick("Colour", "Please choose a colour.");
   addLine(p.id, pick.qty, pick.size, pick.colour, pick.set, true);
   if (go) openCart(); else { closeAll(); toast("✓ Added to cart"); }
 }
@@ -441,7 +496,7 @@ function drawCart() {
     $("#cart").innerHTML = head("Your cart") + steps + cart.map((l, i) => { const p = byId(l.id); return `<div class="line"><img src="${esc(img(p))}" alt=""><div class="t"><b>${esc(p.name)}</b><small>${esc(lineDesc(l))}</small><small>${rs(priceOf(p, l.set))} each</small>
       <div style="display:flex;align-items:center;margin-top:6px">${qtyBox(l.qty, "cq.bind(null," + i + ")", true)}<button class="rm" onclick="cq(${i},0,0)">Remove</button></div></div><b id="la${i}">${rs(priceOf(p, l.set) * l.qty)}</b></div>`; }).join("") +
       `<form class="cpn" onsubmit="event.preventDefault();applyCoupon()"><input id="cpin" placeholder="Coupon code" maxlength="20" autocomplete="off" value="${esc(COUPON?.ok ? COUPON.code : (COUPON?.try || ""))}"><button>Apply</button></form><div class="cpm" id="cpm">${COUPON?.ok && disc() ? `<span style="color:var(--ok)">✓ You save ${rs(disc())}</span>` : COUPON?.msg ? `<span style="color:#b3261e">${esc(COUPON.msg)}</span>` : ""}</div>` +
-      totalsHTML() + `<div class="f"><button class="btn" style="width:100%" onclick="STEP='details';drawCart();$('#cart').scrollTop=0">Checkout →</button><button class="btn o" style="width:100%;margin-top:8px" onclick="closeAll()">Continue shopping</button></div>`;
+      totalsHTML() + `<div class="f cact"><button class="btn" style="width:100%" onclick="STEP='details';drawCart();$('#cart').scrollTop=0">Checkout →</button><button class="btn o" style="width:100%;margin-top:8px" onclick="closeAll()">Continue shopping</button></div>`;
     return;
   }
   const a = JSON.parse(localStorage.getItem(AK) || "{}"), sp = SHOP.pay_upi, sc = SHOP.pay_cod;
