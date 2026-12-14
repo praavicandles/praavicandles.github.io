@@ -169,6 +169,46 @@ class Ear implements Runnable {
   String fLast = "";
 
   int live = 0;
+  final java.util.ArrayList<short[]> cap = new java.util.ArrayList<>(); // sound from just before the wake word to now
+
+  /** Seconds of clear speech after time `cut` (pos seconds), judged against this room's own quiet level. */
+  double loudAfter(double cut) {
+    java.util.ArrayList<Integer> lv = new java.util.ArrayList<>();
+    long at = ringStart; long from = (long) (cut * RATE);
+    for (short[] c : cap) {
+      for (int k = 0; k + 320 <= c.length; k += 320) {
+        if (at + k >= from) { long sum = 0; for (int i = k; i < k + 320; i++) sum += Math.abs(c[i]); lv.add((int) (sum / 320)); }
+      }
+      at += c.length;
+    }
+    if (lv.isEmpty()) return 0;
+    java.util.ArrayList<Integer> sorted = new java.util.ArrayList<>(lv); java.util.Collections.sort(sorted);
+    int floor = sorted.get(sorted.size() / 5);
+    int th = Math.max(300, floor * 3);
+    int n = 0; for (int v : lv) if (v > th) n++;
+    return n * 0.02;
+  }
+
+  /** Listen again to only the sound after the wake word. */
+  String secondPass(double cut) {
+    try {
+      f.reset();
+      long at = ringStart; long from = (long) (cut * RATE) - RATE / 10;
+      StringBuilder t = new StringBuilder();
+      for (short[] c : cap) {
+        int st = (int) Math.max(0, Math.min(c.length, from - at));
+        at += c.length;
+        if (st >= c.length) continue;
+        short[] part = st == 0 ? c : java.util.Arrays.copyOfRange(c, st, c.length);
+        fFed += part.length;
+        if (f.acceptWaveForm(part, part.length)) t.append(' ').append(text(f.getResult(), "text"));
+      }
+      t.append(' ').append(text(f.getFinalResult(), "text"));
+      java.util.ArrayList<String> ws = new java.util.ArrayList<>(java.util.Arrays.asList(t.toString().trim().split("\\s+")));
+      while (!ws.isEmpty() && (ws.get(0).isEmpty() || isWake(ws.get(0)) || ws.get(0).startsWith("చిట్") || ws.get(0).equals("హాయ్") || ws.get(0).equals("హలో"))) ws.remove(0);
+      return android.text.TextUtils.join(" ", ws).trim();
+    } catch (Exception e) { return ""; }
+  }
   static int level(short[] d, int n) { long sum = 0; for (int i = 0; i < n; i++) sum += Math.abs(d[i]); return n > 0 ? (int) (sum / n) : 0; }
 
   static long ms(long samples) { return samples * 1000 / RATE; }
@@ -202,12 +242,14 @@ class Ear implements Runnable {
       long rs = pos; for (short[] c : ring) rs -= c.length;
       ringStart = rs;
       f.reset(); fWords.clear(); fStarts.clear(); fLast = "";
+      cap.clear(); cap.addAll(ring);
       fOrigin = fFed;
       for (short[] c : ring) { fFed += c.length; if (f.acceptWaveForm(c, c.length)) takeWords(f.getResult(), true, ringStart - fOrigin); }
       ring.clear();
       Log.i(TAG, "WAKE word: " + gt);
       return;
     }
+    cap.add(java.util.Arrays.copyOf(d, n));
     fFed += n;
     boolean fEnd = f.acceptWaveForm(d, n);
     if (fEnd) { takeWords(f.getResult(), true, ringStart - fOrigin); lastSpeech = pos; }
@@ -226,6 +268,14 @@ class Ear implements Runnable {
         b.append(w);
       }
       String rest = b.toString().trim();
+      // The streaming listener sometimes closes a sentence early and then misses the command.
+      // If there was clear speech after the wake word, listen to just that part once more.
+      String how = "stream";
+      double loud = loudAfter(cut);
+      if ((rest.isEmpty() || rest.indexOf(' ') < 0) && loud >= 0.3) {
+        String again = secondPass(cut);
+        if (words(again) > words(rest)) { rest = again; how = "second pass"; }
+      }
       // Second way, using this listener's own timing only: words that start after the moment the wake word was caught.
       if (rest.isEmpty()) {
         double caught = wakePos / (double) RATE - 0.35;
@@ -237,8 +287,9 @@ class Ear implements Runnable {
       if (allowNoMic) {
         StringBuilder dbg = new StringBuilder();
         for (int i = 0; i < fWords.size(); i++) dbg.append(fWords.get(i)).append('@').append(String.format(java.util.Locale.US, "%.2f", fStarts.get(i)[0])).append(' ');
-        Log.i(TAG, String.format(java.util.Locale.US, "WAKE dbg cut=%.2f wakeEnd=%.2f caught=%.2f ring=%.2f f=[%s]", cut, wakeEnd, wakePos / (double) RATE, ringStart / (double) RATE, dbg.toString().trim()));
+        Log.i(TAG, String.format(java.util.Locale.US, "WAKE dbg cut=%.2f wakeEnd=%.2f caught=%.2f ring=%.2f speech-after=%.2fs %s f=[%s]", cut, wakeEnd, wakePos / (double) RATE, ringStart / (double) RATE, loud, how, dbg.toString().trim()));
       }
+      cap.clear();
       wakeAt = 0; wakeEnd = -1; mode = 0; resetNow = true;
       Log.i(TAG, "WAKE done, rest: '" + rest + "'");
       if (rest.isEmpty()) host.earWake(); else host.earCommand(rest);

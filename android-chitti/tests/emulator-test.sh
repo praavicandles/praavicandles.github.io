@@ -36,7 +36,7 @@ CL=/sdcard/Android/data/$P/files/clips
 openS(){ inj "(function(){const g=s=>document.querySelector('[data-a=open][data-s='+s+']');let b=g('$1');if(!b){g('more')&&g('more').click()}setTimeout(()=>{b=g('$1');b&&b.click();setTimeout(()=>{const t=document.getElementById('shBody');console.log('SCREEN $1: '+(b?'':'NO BUTTON ')+(t?t.innerText:'').slice(0,240).replace(/\\s+/g,' '))},1200)},700)})()" 6; shot "screen-$1"; inj "document.querySelector('[data-a=close]')&&document.querySelector('[data-a=close]').click()" 2; }
 
 for R in 1 2; do
-  adb shell am force-stop $P; adb logcat -c
+  adb shell am force-stop $P; adb logcat -G 16M 2>/dev/null; adb logcat -c
   adb shell am start -n $P/.MainActivity >/dev/null; sleep 20; shot start
   adb reverse tcp:8765 tcp:8765 >/dev/null
   if [ "$R" = 1 ]; then echo "clips served to phone: $(ls /tmp/robotsrv/clips | wc -l)" | tee -a "$RES"; fi
