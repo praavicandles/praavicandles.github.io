@@ -1050,13 +1050,19 @@ const NAT={
   },
   async saved(m){
     if(m.ok){this.dev=m.device;try{sessionStorage.setItem("natDev",m.device)}catch(e){}toast("Phone lock on ✓ · ఫోన్ లాక్ ఆన్ అయింది");
-      if(this.push)rpc("shop_push_register",{p_tok:api.pass,p_token:this.push,p_device:m.device}).catch(()=>{})}
+      if(this.push)this.register()}
     else if(m.device)rpc("shop_device_remove",{p_tok:api.pass,p_device:m.device}).catch(()=>{}); // cancelled: drop the unused key on the server
   },
   async gotPush(m){
-    if(!m.token||!api.pass)return;this.push=m.token;
-    try{const j=await rpc("shop_push_register",{p_tok:api.pass,p_token:m.token,p_device:this.dev||null});
-      if(!j.ok&&j.err==="taken")toast("ఈ ఫోన్ వేరే షాప్ alerts కి కలిపి ఉంది. ఆ షాప్ లో Logout చేయండి.")}catch(e){}
+    if(!m.token||!api.pass)return;this.push=m.token;this.register();
+  },
+  // rawRpc, not rpc: rpc() renames p_token to p_tok (for the old owner_* calls), which dropped the phone's
+  // Firebase token, so the server never learned where to send alerts (shop_push stayed empty).
+  async register(){
+    if(!this.push||!api.pass)return;
+    try{const j=await rawRpc("shop_push_register",{p_tok:api.pass,p_token:this.push,p_device:this.dev||null});
+      if(j&&j.ok){if(!localStorage.getItem("alertsOn")){localStorage.setItem("alertsOn","1");toast("🔔 కొత్త order వస్తే ఫోన్ లో notification వస్తుంది")}}
+      else if(j&&j.err==="taken")toast("ఈ ఫోన్ వేరే షాప్ alerts కి కలిపి ఉంది. ఆ షాప్ లో Logout చేయండి.")}catch(e){}
   },
   onLogout(){
     if(!this.app)return;const tok=api.pass,k=this.info();
