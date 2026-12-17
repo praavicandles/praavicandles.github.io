@@ -1,0 +1,50 @@
+name: Build manashops APKs
+on:
+  push:
+    branches: [manashops-site]
+    paths: ["android-shops/**", ".github/workflows/android-shops.yml"]
+  pull_request:
+    paths: ["android-shops/**", ".github/workflows/android-shops.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: "17" }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.9" }
+      - name: Firebase config and release key (from secrets, only when they exist)
+        working-directory: android-shops
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json; echo "alerts: on"; else echo "alerts: off (no GOOGLE_SERVICES_JSON)"; fi
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"; echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"; echo "fixed key: on"; else echo "fixed key: off"; fi
+      - name: Build
+        working-directory: android-shops
+        env:
+          ANDROID_KEY_PASS: ${{ secrets.ANDROID_KEY_PASS }}
+        run: gradle --no-daemon assembleRiyaRelease assembleAdminRelease assembleShopsRelease
+      - name: Rename
+        run: |
+          cp android-shops/app/build/outputs/apk/riya/release/app-riya-release.apk riya-orders.apk
+          cp android-shops/app/build/outputs/apk/admin/release/app-admin-release.apk manashops-admin.apk
+          cp android-shops/app/build/outputs/apk/shops/release/app-shops-release.apk manashops-orders.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: manashops-apks, path: "*.apk" }
+      - name: Publish releases (one app per link)
+        if: github.event_name != 'pull_request'
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release delete shops-apps --yes --cleanup-tag 2>/dev/null || true
+          gh release delete riya-app --yes --cleanup-tag 2>/dev/null || true
+          gh release delete admin-app --yes --cleanup-tag 2>/dev/null || true
+          gh release delete shop-app --yes --cleanup-tag 2>/dev/null || true
+          gh release create riya-app riya-orders.apk --target "${{ github.sha }}" --prerelease --title "RIYA'S bangles studio app" --notes "Orders app for RIYA'S bangles studio."
+          gh release create admin-app manashops-admin.apk --target "${{ github.sha }}" --prerelease --title "Manashops admin" --notes "Admin panel."
+          gh release create shop-app manashops-orders.apk --target "${{ github.sha }}" --prerelease --title "Shop Orders app" --notes "Orders app for every Manashops shop. Sign in with your Shop ID and passcode."

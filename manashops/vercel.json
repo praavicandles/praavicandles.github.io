@@ -1,0 +1,160 @@
+{
+  "cleanUrls": true,
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "(riyasbangles-studio|riyabangles-studio|riyasbanglesstudio|riyas-bangles-studio-manashops|riyas-bangles-studio)\\.vercel\\.app"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest)(.*)"
+        }
+      ],
+      "destination": "/api/preview?slug=riya-bangles-studio&root=1"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "riyasbangles-studio.vercel.app"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "riyabangles-studio.vercel.app"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "riyasbanglesstudio.vercel.app"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "riyas-bangles-studio-manashops.vercel.app"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "riyas-bangles-studio.vercel.app"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "[a-z0-9-]+\\.vercel\\.app"
+        },
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest)(.*)"
+        }
+      ],
+      "missing": [
+        {
+          "type": "host",
+          "value": "^manashops(-[a-z0-9-]+)?\\.vercel\\.app$"
+        }
+      ],
+      "destination": "/api/preview"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "[a-z0-9-]+\\.vercel\\.app"
+        }
+      ],
+      "missing": [
+        {
+          "type": "host",
+          "value": "^manashops(-[a-z0-9-]+)?\\.vercel\\.app$"
+        }
+      ],
+      "destination": "/shop"
+    },
+    {
+      "source": "/",
+      "destination": "/home"
+    },
+    {
+      "source": "/:slug([a-z0-9-]+)",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": "(.*)(WhatsApp|facebookexternalhit|Facebot|Twitterbot|TelegramBot|Slackbot|LinkedInBot|Discordbot|SkypeUriPreview|Pinterest)(.*)"
+        }
+      ],
+      "destination": "/api/preview?slug=:slug"
+    },
+    {
+      "source": "/:slug",
+      "destination": "/shop"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline' https://js.sentry-cdn.com https://browser.sentry-cdn.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https://bukxbchcxbgvujlxvyin.supabase.co https://detnfqaqdiptorozexpg.supabase.co https://praavicandles.github.io; connect-src 'self' https://bukxbchcxbgvujlxvyin.supabase.co https://*.ingest.sentry.io https://*.ingest.us.sentry.io; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    },
+    {
+      "source": "/(app|admin)",
+      "headers": [
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ]
+    }
+  ],
+  "functions": {
+    "api/preview.js": {
+      "includeFiles": "shop.html",
+      "maxDuration": 10
+    }
+  }
+}
