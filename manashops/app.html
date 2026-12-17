@@ -1349,7 +1349,7 @@ document.addEventListener("click",async e=>{
     if(!o)return say("Type your current passcode.");if(a.length<8||!/[a-z]/i.test(a)||!/[0-9]/.test(a))return say("New passcode: 8 or more, with both letters and numbers.");if(a.length>30)return say("New passcode: 30 letters or numbers at most.");if(a!==c)return say("The two new passcodes are not the same.");if(a===o)return say("The new passcode is the same as the current one.");
     b.disabled=true;b.textContent="Saving…";
     try{const j=await rpc("owner_change_pass",{p_pass:api.pass,p_old:o,p_new:a});
-      if(j.ok){closeSheet();toast("New passcode saved ✓ · కొత్త పాస్‌కోడ్ సేవ్ అయింది");return}
+      if(j.ok){closeSheet();toast("New passcode saved ✓ · కొత్త పాస్‌కోడ్ సేవ్ అయింది");NAT.register();return} // keep new-order alerts on this phone (other phones are logged out and stop)
       if(j.err==="expired"){closeSheet();logout();$("#l-err").textContent=ERR.expired;$("#l-err").hidden=false;return}
       say(j.err==="bad"?"Current passcode is wrong. · ఇప్పటి పాస్‌కోడ్ తప్పు.":j.err==="locked"?ERR.locked:"Could not save. Try again.")}
     catch(e){say("No internet. Try again.")}
