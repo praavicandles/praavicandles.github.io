@@ -870,7 +870,7 @@ async function rpc(fn,args){
   const j=await rawRpc(name,a);
   if(!j||!j.ok)return j;
   switch(fn){
-    case "owner_orders":(j.data||[]).concat(j.pending||[]).forEach(o=>{o.status=S2U[o.status]||o.status;if(o.kind==="bulk")o.kind="custom"});break;
+    case "owner_orders":(j.data||[]).concat(j.pending||[]).forEach(o=>{o.status=S2U[o.status]||o.status;if(o.kind==="bulk")o.kind="custom"});store.more=!!j.more;break; // more: the shop has more orders than the list holds
     case "owner_enquiries":(j.data||[]).forEach(e=>{e.status=E2U[e.status]||e.status;e.product=e.need;e.needed=e.wanted_by;e.addr=e.place;e.specs="";ENQ[e.code]=e});break;
     case "owner_convert_enquiry":j.order=j.code;break;
     case "owner_invoice_cfg":return{ok:true,data:{gst_incl:j.gst_incl,addr:j.addr,hsn:j.hsn}};
@@ -1102,7 +1102,9 @@ function renderDash(){
   const todayN=os.filter(o=>o.createdAt>=today.getTime()).length;
     $("#mode").className="dx-live"+(api.err?"":" on");
   $("#mode").textContent=api.err?"Offline · old data":"Live · updated "+(api.at?agoEn(api.at):"");
-  $("#sb-bar").hidden=!api.err;$("#sb-msg").textContent=api.err;
+  // Audit 11 Dec: the server sends only the newest orders (2000). If there are more, say so, because every total here is worked out from this list.
+  const moreMsg=!api.err&&store.more?"పాత orders కొన్ని ఇక్కడ లేవు. చివరి 2000 orders మాత్రమే చూపిస్తున్నాం, లెక్కలు కూడా వాటి వరకే.":"";
+  $("#sb-bar").hidden=!(api.err||moreMsg);$("#sb-msg").textContent=api.err||moreMsg;$("#sb-retry").hidden=!api.err;
   dashTiles();
   // to make
   const agg={};open.forEach(o=>(o.items||[]).forEach(it=>{const k=it.id||it.name;agg[k]=agg[k]||{name:it.name,id:it.id,q:0};agg[k].q+=+it.qty||0}));
