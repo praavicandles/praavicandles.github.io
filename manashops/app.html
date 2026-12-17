@@ -283,6 +283,50 @@ body{margin:0}
 .thumbs span{position:relative;flex:none;width:58px;height:58px;border-radius:8px;overflow:hidden;background:var(--surface-2)}
 .thumbs img{width:100%;height:100%;object-fit:cover}
 .thumbs i,.brow .num{position:absolute;left:3px;top:3px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:rgba(0,0,0,.65);color:#fff;font-style:normal;font-size:.72rem;font-weight:700;display:grid;place-items:center;z-index:1}
+/* simple add sheet (one or many products on one screen) */
+.ad-q{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.08rem;margin-top:4px}
+.ad-q i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--brand);color:var(--brand-ink);display:grid;place-items:center;font-size:.9rem}
+.ad-q small,.sheet-head h2 small,.ad-more small,.ad-save small,.ad-link small,.ad-done~.big small,.ad-card label small,.ad-newcat small{font-weight:600;font-size:.78em;opacity:.75}
+.ad-save small,.ad-done~.big small{display:block;font-size:.76rem}
+.ad-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ad-chips button{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);font-weight:700;font-size:.95rem}
+.ad-chips button[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.ad-newcat,.ad-card label{display:grid;gap:4px;font-weight:700;font-size:.95rem}
+.ad-newcat input,.ad-card input{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px;min-width:0}
+.ad-newcat input:focus,.ad-card input:focus{border-color:var(--brand);outline:none}
+.ad-cards{display:grid;gap:12px}
+.ad-card{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:12px;display:grid;grid-template-columns:112px minmax(0,1fr);gap:12px;position:relative;border:2px solid transparent}
+.ad-card.bad{border-color:var(--st-cancel)}
+.ad-ph{width:112px;height:112px;border-radius:14px;border:2px dashed var(--line);background:var(--surface-2);display:grid;place-content:center;justify-items:center;gap:2px;overflow:hidden;position:relative;color:inherit}
+.ad-ph b{font-size:2rem;line-height:1}.ad-ph em{font-style:normal;font-weight:800;font-size:.95rem}.ad-ph small{font-size:.72rem;opacity:.7}
+.ad-ph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ad-ph:has(img){border-style:solid}
+.ad-ph .chg,.ad-ph .st{position:absolute;inset:auto 0 0 0;background:rgba(0,0,0,.6);color:#fff;font-size:.75rem;font-weight:700;padding:3px 0;text-align:center}
+.ad-ph .num{position:absolute;left:4px;top:4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:rgba(0,0,0,.65);color:#fff;font-style:normal;font-size:.75rem;font-weight:800;display:grid;place-items:center;z-index:1}
+.ad-f{display:grid;gap:8px;min-width:0;align-content:start}
+.ad-money{display:flex;align-items:center;gap:6px}.ad-money b{font-size:1.1rem}
+.ad-err{color:var(--st-cancel);font-weight:700;font-size:.85rem;margin:0}
+.ad-rm{position:absolute;right:-6px;top:-6px;min-width:32px;height:32px;padding:0 8px;border-radius:16px;background:var(--surface-2);border:1px solid var(--line);font-size:1.1rem;font-weight:700}
+.ad-rm.armed{background:var(--st-cancel);color:#fff;font-size:.8rem}
+.ad-more{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ad-more .ghost{min-height:56px;white-space:normal;font-size:.92rem;display:grid;gap:2px;place-content:center}
+.ad-save{flex-direction:column;gap:2px;min-height:60px;font-size:1.08rem}
+.ad-save:disabled{opacity:.7}
+.ad-prog{font-weight:700;text-align:center;margin:0}
+.ad-link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:.88rem;padding:8px;text-align:center}
+.ad-link small{display:block;text-decoration:none}
+.ad-entry{display:grid;gap:8px}
+.ad-entry .big{display:grid;gap:2px;min-height:58px;font-size:1.05rem}.ad-entry .big small{font-size:.76rem;font-weight:600;opacity:.8}
+.ad-entry .ad-link{justify-self:center}
+.ad-done{text-align:center;display:grid;gap:6px;justify-items:center}
+.ad-ok{width:64px;height:64px;border-radius:50%;background:var(--wa);color:var(--wa-ink);display:grid;place-items:center;font-size:2rem;font-weight:800}
+.ad-done h3{font-size:1.2rem;margin:4px 0 0}
+.ad-done ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;width:100%;text-align:left}
+.ad-done li{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--surface);border-radius:12px;padding:6px 10px 6px 6px}
+.ad-done li img,.ad-done li .ph{width:48px;height:48px;border-radius:8px;object-fit:cover;display:grid;place-items:center;background:var(--surface-2);color:var(--amber)}
+.ad-done li b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ad-done~.big{display:grid;gap:2px;text-align:center;text-decoration:none;min-height:54px;place-content:center}
+@media (max-width:420px){.ad-card{grid-template-columns:96px minmax(0,1fr)}.ad-ph{width:96px;height:96px}}
 .prog{height:8px;border-radius:999px;background:var(--surface-2);overflow:hidden}
 .prog i{display:block;height:100%;background:var(--st-ready);width:0;transition:width .2s}
 .crow{background:var(--surface);border-radius:12px;box-shadow:var(--shadow);padding:10px;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:8px;align-items:center}
@@ -661,6 +705,7 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
     <div class="dx-head">
       <h1>Owner dashboard<small id="d-date"></small></h1>
       <span class="dx-live" id="mode">Loading…</span>
+      <button class="primary" id="d-add" type="button">＋ Product</button>
       <button class="ghost" id="sb-refresh" type="button">Refresh</button>
     </div>
     <p class="note-box" id="sb-bar" hidden><span id="sb-msg"></span> <button class="ghost" id="sb-retry" type="button">మళ్ళీ ప్రయత్నించు</button></p>
@@ -712,6 +757,8 @@ header{background:var(--brand);border-bottom:1px solid var(--line)}
 <input type="file" id="w-file-many" accept="image/*" multiple hidden>
 <input type="file" id="w-file-pics" accept="image/*" multiple hidden>
 <input type="file" id="w-file-csv" accept=".csv,text/csv,text/plain,text/comma-separated-values" hidden>
+<input type="file" id="w-file-add" accept="image/*" hidden>
+<input type="file" id="w-file-addmany" accept="image/*" multiple hidden>
 <main id="view-all" class="gut" hidden><div class="wrap ax">
   <div class="ax-h"><span class="hic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d='M4 20V11M10 20V5M16 20v-6M21 20H3'/></svg></span><h1>Total orders<small>అన్ని ఆర్డర్లు · count, sales and money received</small></h1></div>
   <div class="seg" id="all-per" role="group" aria-label="Period"></div>
@@ -1312,7 +1359,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#scrim").hidden
 
 /* ===== Website section: products, bulk add, categories, site text (all saved to Supabase, the website reads it) ===== */
 const W={loaded:false,busy:false,err:"",products:[],cats:[],settings:{},dirty:{},tab:"products",q:"",cat:"",bulk:[],bulkCat:"",photoFor:null,seq:0};
-const W_ERR={bad:"Passcode is wrong. Please log in again.",locked:"Too many wrong passcodes. Wait 10 minutes.",name:"Every product needs a name.",cat:"Every product needs a category.",price:"Price must be a whole number (₹).",img:"Photo link is not allowed.",missing:"A product was not found. Refresh and try again.",rows:"Nothing to save.",phone:"Phone must be a 10-digit Indian mobile number.",upi:"UPI ID looks wrong. It should look like name@bank, e.g. 9493735855@ybl.",code:"Coupon code: 3 to 20 letters or numbers, no spaces.",value:"Discount: % must be 1 to 90, ₹ must be 1 or more.",taken:"A coupon with this code already exists.",kind:"Choose % or ₹.",exists:"A category with that name already exists.",not_empty:"This category still has products. Move them to another category first."};
+const W_ERR={bad:"Passcode is wrong. Please log in again.",locked:"Too many wrong passcodes. Wait 10 minutes.",name:"Every product needs a name.",cat:"Every product needs a category.",price:"Price must be a whole number (₹).",img:"Photo link is not allowed.",missing:"A product was not found. Refresh and try again.",rows:"Nothing to save.",phone:"Phone must be a 10-digit Indian mobile number.",upi:"UPI ID looks wrong. It should look like name@bank, e.g. 9493735855@ybl.",code:"Coupon code: 3 to 20 letters or numbers, no spaces.",value:"Discount: % must be 1 to 90, ₹ must be 1 or more.",taken:"A coupon with this code already exists.",kind:"Choose % or ₹.",exists:"A category with that name already exists.",not_empty:"This category still has products. Move them to another category first.",limit:"Your shop has reached its product limit. · ఇంకా products పెట్టడానికి చోటు లేదు."};
 const wErrText=e=>W_ERR[e]||(typeof e==="string"&&e.startsWith("http")?"Server error ("+e+"). Try again.":"Could not save. Check internet and try again.");
 function imgUrl(src){src=String(src||"");if(/^https:\/\//.test(src))return src;if(/^images\//.test(src))return"../"+src;return""}
 function wThumb(src){const u=imgUrl(src);return u?`<img src="${esc(u)}" alt="" loading="lazy">`:FLAME}
@@ -1375,7 +1422,9 @@ function wProducts(){
   const all=W.products.map(eff),L=wFiltered();
   const oos=all.filter(p=>p.stock===false).length,hid=all.filter(p=>!p.active).length;
   box.innerHTML=`<div style="display:grid;gap:12px">
-    <button class="primary big" type="button" id="w-bulk">＋ Add new products (many at once)</button>
+    <div class="ad-entry"><button class="primary big" type="button" id="w-add">＋ కొత్త product పెట్టండి<small>Add a product</small></button>
+      <button class="ghost big" type="button" id="w-addmany">📷 చాలా products ఒకేసారి<small>Add many at once</small></button>
+      <button class="ad-link" type="button" id="w-bulk">List లేదా Excel sheet నుంచి<small>Paste a list or upload a sheet</small></button></div>
     <div class="ws-bar"><input type="search" id="w-q" placeholder="Search products" value="${esc(W.q)}" aria-label="Search">
       <select id="w-cat" aria-label="Filter by category"><option value="">All categories</option>${catOpts(W.cat)}</select></div>
     <div class="ws-stats"><span>${all.length} products</span><span>${oos} out of stock</span><span>${hid} hidden</span>${L.length!==all.length?`<span>Showing ${L.length}</span>`:""}</div>
@@ -1685,6 +1734,8 @@ vs.addEventListener("click",async e=>{
     if(d.cpdel!==undefined){if(!b.dataset.armed){b.dataset.armed="1";b.textContent="Sure?";setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="Delete"}},3000);return}
       try{const j=await rpc("owner_delete_coupon",{p_pass:api.pass,p_code:c.code});if(!j.ok&&j.err){toast(wErrText(j.err));return}if(CP.edit===c.code)CP.edit=null;await cpLoad();toast("Coupon deleted")}catch(e){toast("No internet. Try again.")}return}}
   if(b.id==="w-bulk"){openBulk();return}
+  if(b.id==="w-add"){openAdd(false);return}
+  if(b.id==="w-addmany"){openAdd(true);return}
   if(d.wt){const row=b.closest(".prow"),p=eff(W.products.find(x=>String(x.id)===row.dataset.pid));const nv=d.wt==="stock"?!(p.stock!==false):!p.active;setDirty(row.dataset.pid,d.wt,nv);
     b.setAttribute("aria-pressed",String(nv));b.lastChild.textContent=d.wt==="stock"?(nv?"In stock":"Out of stock"):(nv?"On website":"Hidden");return}
   if(d.wphoto){openPics(d.wphoto);return}
@@ -1731,7 +1782,141 @@ sh.addEventListener("click",e=>{if(sheetKind!=="bulk")return;const b=e.target.cl
 });
 $("#w-file-many").addEventListener("change",e=>{if(e.target.files&&e.target.files.length)bulkAdd(e.target.files)});
 $("#w-file-csv").addEventListener("change",e=>{if(e.target.files&&e.target.files[0])bulkCSV(e.target.files[0])});
-window.addEventListener("beforeunload",e=>{if(dirtyN()||W.bulk.length){e.preventDefault();e.returnValue=""}});
+/* ---- Simple add: one or many products on one screen (photo, name, price). Made for owners new to phones:
+   big Telugu words, a category picked for them, no list or sheet needed. The old list / CSV sheet stays behind a small link. ---- */
+const AD={rows:[],cat:"",newCat:"",askNew:false,busy:false,done:null,pickFor:null,prog:""};
+const adCatKey=()=>"addCat:"+(SHOP.code||MODE);
+const adCats=()=>catNames().filter(c=>String(c||"").trim());
+const adEg=()=>isCandleShop()?"ఉదా: Santa candle":"ఉదా: Silk thread bangles";
+function adDefCat(){const L=adCats();let c="";try{c=localStorage.getItem(adCatKey())||""}catch(e){}return L.includes(c)?c:(L[0]||"")}
+function adRow(f){return{key:++W.seq,file:f||null,preview:f?URL.createObjectURL(f):"",name:"",price:"",url:"",err:"",st:""}}
+function adNoCats(){return!adCats().length}
+function adCat(){return(AD.askNew||adNoCats()?AD.newCat:AD.cat).trim().slice(0,40)}
+function adFilled(r){return!!(r.file||String(r.name).trim()||String(r.price).trim())}
+function adCardHTML(r,i,n){
+  return `<div class="ad-card${r.err?" bad":""}" data-ak="${r.key}">
+    <button type="button" class="ad-ph" data-aph="${r.key}" aria-label="${r.preview?"Change photo":"Add photo"} ${i+1}"${AD.busy?" disabled":""}>${r.preview?`<img src="${esc(r.preview)}" alt=""><span class="chg">మార్చు</span>`:`<b aria-hidden="true">📷</b><em>ఫోటో</em><small>Photo</small>`}${n>1?`<i class="num">${i+1}</i>`:""}${r.st?`<span class="st">${esc(r.st)}</span>`:""}</button>
+    <div class="ad-f">
+      <label>పేరు <small>Name</small><input type="text" data-af="name" value="${esc(r.name)}" maxlength="80" placeholder="${esc(adEg())}" autocomplete="off" enterkeyhint="next"></label>
+      <label>ధర <small>Price ₹</small><span class="ad-money"><b>₹</b><input type="text" inputmode="numeric" pattern="[0-9]*" data-af="price" value="${esc(r.price)}" maxlength="9" placeholder="150" autocomplete="off" enterkeyhint="done"></span></label>
+      ${r.err?`<p class="ad-err" role="alert">${esc(r.err)}</p>`:""}
+    </div>
+    ${n>1&&!AD.busy?`<button type="button" class="ad-rm" data-arm="${r.key}" aria-label="Remove product ${i+1}">×</button>`:""}
+  </div>`;
+}
+function adHTML(){
+  if(AD.done)return adDoneHTML();
+  const L=adCats(),none=!L.length,n=AD.rows.length;
+  return `<div class="sheet-head"><h2>కొత్త product <small>Add product</small></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+   <div class="ad-q"><i>1</i><span>ఏ రకం? <small>Category</small></span></div>
+   ${none?"":`<div class="ad-chips" role="group" aria-label="Category">${L.map(c=>`<button type="button" data-acat="${esc(c)}" aria-pressed="${!AD.askNew&&c===AD.cat}">${esc((W.cats.find(x=>x.name===c)||{}).icon||"")} ${esc(c)}</button>`).join("")}<button type="button" data-acat="__new" aria-pressed="${AD.askNew}">＋ కొత్త రకం</button></div>`}
+   ${AD.askNew||none?`<label class="ad-newcat">కొత్త రకం పేరు <small>New category name</small><input id="a-newcat" maxlength="40" value="${esc(AD.newCat)}" placeholder="${isCandleShop()?"ఉదా: Christmas Candles":"ఉదా: Festival Collection"}" autocomplete="off"></label>`:""}
+   <div class="ad-q"><i>2</i><span>ఫోటో, పేరు, ధర <small>Photo, name, price</small></span></div>
+   <div class="ad-cards">${AD.rows.map((r,i)=>adCardHTML(r,i,n)).join("")}</div>
+   ${AD.busy?"":`<div class="ad-more"><button type="button" class="ghost" id="a-one">＋ ఇంకో product <small>Add one more</small></button><button type="button" class="ghost" id="a-many">📷 చాలా ఫోటోలు ఒకేసారి <small>Pick many photos</small></button></div>
+   <p class="hint">ఫోటో మీద నొక్కితే camera లేదా gallery వస్తుంది. ఫోటో లేకపోయినా పెట్టొచ్చు, తర్వాత మార్చొచ్చు.<br>Tap the photo box to take or choose a photo.</p>`}
+   ${AD.prog?`<p class="ad-prog" role="status">${esc(AD.prog)}</p>`:""}
+   <button class="wa-btn big ad-save" type="button" id="a-save"${AD.busy?" disabled":""}>${adSaveInner()}</button>
+   ${AD.busy?"":`<button type="button" class="ad-link" id="a-list">పెద్ద list లేదా Excel sheet ఉందా? <small>Paste a list or upload a sheet →</small></button>`}`;
+}
+function adSaveInner(){if(AD.busy)return"పెడుతున్నాం… <small>Saving</small>";const cnt=AD.rows.filter(adFilled).length||1,cat=adCat();
+  return `✓ ${cnt>1?cnt+" products ":""}వెబ్‌సైట్‌లో పెట్టండి <small>${cnt>1?"Add "+cnt+" products":"Add to website"}${cat?" · "+esc(cat):""}</small>`}
+function adDoneHTML(){
+  const L=AD.done,n=L.length;
+  return `<div class="sheet-head"><h2>అయిపోయింది <small>Done</small></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+   <div class="ad-done"><div class="ad-ok" aria-hidden="true">✓</div>
+     <h3>${n} ${n===1?"product":"products"} వెబ్‌సైట్‌లో వచ్చాయి</h3><p class="small">${n===1?"It is":"They are"} on your website now${AD.cat?" · "+esc(AD.cat):""}</p>
+     <ul>${L.map(p=>`<li>${p.img?`<img src="${esc(imgUrl(p.img))}" alt="">`:`<span class="ph">${FLAME}</span>`}<b>${esc(p.name)}</b><span>${rs(p.price)}</span></li>`).join("")}</ul></div>
+   <button class="primary big" type="button" id="a-again">＋ ఇంకో product పెట్టండి <small>Add another</small></button>
+   ${siteUrl()?`<a class="ghost big ad-view" href="${esc(siteUrl())}" target="_blank" rel="noopener">వెబ్‌సైట్‌లో చూడండి ↗ <small>See it on your website</small></a>`:""}
+   <button class="ghost big" type="button" data-close>మూసేయండి <small>Close</small></button>`;
+}
+function adRefresh(){if(sheetKind!=="add")return;const s=$("#sheet"),y=s.scrollTop;s.innerHTML=adHTML();s.scrollTop=y}
+function adReset(){AD.rows.forEach(r=>r.preview&&URL.revokeObjectURL(r.preview));AD.rows=[];AD.done=null;AD.prog="";AD.askNew=false;AD.newCat=""}
+function openAdd(many){
+  if(AD.done)adReset();
+  if(!AD.rows.length)AD.rows=[adRow()];
+  if(!AD.askNew&&!adCats().includes(AD.cat))AD.cat=adDefCat();
+  if(adNoCats()&&!AD.newCat)AD.newCat=isCandleShop()?"Candles":"Products";
+  openSheet("add",adHTML());
+  if(many){$("#w-file-addmany").value="";$("#w-file-addmany").click()}
+}
+function adAddFiles(files){
+  const L=[...files].filter(f=>/^image\//.test(f.type||"image/")).sort((a,b)=>natCmp(a.name,b.name));
+  if(!L.length)return;
+  // photos go into empty boxes first (no photo yet), then new boxes, so typed names stay with their row
+  L.forEach(f=>{const r=AD.rows.find(x=>!x.file&&!x.url);if(r){r.file=f;r.preview=URL.createObjectURL(f);r.err=""}else AD.rows.push(adRow(f))});
+  adRefresh();
+  if(L.length>1)toast(`${L.length} ఫోటోలు వచ్చాయి. ఇప్పుడు ఒక్కోదానికి పేరు, ధర రాయండి`);
+  const first=document.querySelector(`.ad-card [data-af="name"]`);
+  const empty=[...document.querySelectorAll(".ad-card")].find(c=>!c.querySelector('[data-af="name"]').value.trim());
+  if(empty)empty.scrollIntoView({block:"center",behavior:"smooth"});else if(first)first.scrollIntoView({block:"center"});
+}
+async function adSave(){
+  if(AD.busy)return;
+  let rows=AD.rows.filter(adFilled);
+  if(!rows.length){toast("ముందు ఫోటో లేదా పేరు పెట్టండి · Add a product first");const i=document.querySelector('.ad-card [data-af="name"]');if(i)i.focus();return}
+  AD.rows.filter(r=>!adFilled(r)).forEach(r=>r.preview&&URL.revokeObjectURL(r.preview));AD.rows=rows;
+  const cat=adCat();
+  if(!cat){adRefresh();toast("ఏ రకం (category)? పైన ఒకటి ఎంచుకోండి");const c=$("#a-newcat");if(c)c.focus();else $("#sheet").scrollTop=0;return}
+  let bad=0;
+  rows.forEach(r=>{const p=money(r.price);
+    r.err=!String(r.name).trim()?"పేరు రాయండి · Type a name":!/^\d{1,6}$/.test(p)||+p<1?"ధర రాయండి, అంకెలు మాత్రమే (ఉదా: 150) · Type the price":"";
+    if(!r.err)r.price=p;else bad++});
+  if(bad){adRefresh();const el=document.querySelector(".ad-card.bad");if(el){el.scrollIntoView({block:"center",behavior:"smooth"});const i=el.querySelector(String(el.querySelector('[data-af="name"]').value).trim()?'[data-af="price"]':'[data-af="name"]');if(i)i.focus({preventScroll:true})}toast(bad===1?"ఒక product లో పేరు లేదా ధర లేదు":`${bad} products లో పేరు లేదా ధర లేదు`);return}
+  AD.busy=true;
+  const todo=rows.filter(r=>r.file&&!r.url);
+  for(const [i,r] of todo.entries()){
+    AD.prog=todo.length>1?`ఫోటో ${i+1} / ${todo.length} పంపుతున్నాం… · Uploading photo ${i+1} of ${todo.length}`:"ఫోటో పంపుతున్నాం… · Uploading photo";r.st="…";adRefresh();
+    try{r.url=await uploadPhoto(r.file);r.st="✓"}
+    catch(e){r.st="";r.err=e==="photo"?"ఈ ఫోటో తెరవలేదు. ఫోటో మీద నొక్కి వేరేది ఎంచుకోండి · This photo could not be read":"ఫోటో పంపలేదు. Internet చూసి మళ్ళీ నొక్కండి · Photo did not upload, try again";
+      AD.busy=false;AD.prog="";adRefresh();const el=document.querySelector(".ad-card.bad");if(el)el.scrollIntoView({block:"center"});return}
+  }
+  AD.prog="వెబ్‌సైట్‌లో పెడుతున్నాం… · Saving";adRefresh();
+  try{
+    const j=await rpc("owner_save_products",{p_pass:api.pass,p_rows:rows.map(r=>({name:String(r.name).trim(),price:String(r.price),cat,img:r.url||"",imgs:[],d:"",tag:"New",stock:true,active:true}))});
+    if(!j.ok){AD.busy=false;AD.prog="";adRefresh();toast(wErrText(j.err));return}
+    try{localStorage.setItem(adCatKey(),cat)}catch(e){}
+    AD.done=rows.map(r=>({name:String(r.name).trim(),price:+r.price,img:r.url}));
+    rows.forEach(r=>r.preview&&URL.revokeObjectURL(r.preview));
+    AD.rows=[];AD.busy=false;AD.prog="";AD.askNew=false;AD.newCat="";AD.cat=cat;
+    W.tab="products";W.q="";W.cat=cat;
+    if(sheetKind==="add")adRefresh();else toast(`${rows.length} ${rows.length===1?"product":"products"} వెబ్‌సైట్‌లో వచ్చాయి ✓`);
+    await wLoad();
+  }catch(e){AD.busy=false;AD.prog="";adRefresh();toast(wErrText(e&&e.status?"http"+e.status:""))}
+}
+sh.addEventListener("input",e=>{if(sheetKind!=="add")return;const t=e.target;
+  const s=$("#a-save");
+  if(t.id==="a-newcat"){AD.newCat=t.value;if(s&&!AD.busy)s.innerHTML=adSaveInner();return}
+  const c=t.closest(".ad-card");if(!c||!t.dataset.af)return;const r=AD.rows.find(x=>String(x.key)===c.dataset.ak);if(!r)return;
+  let v=t.value;if(t.dataset.af==="price"){v=v.replace(/[^\d]/g,"");if(v!==t.value)t.value=v}r[t.dataset.af]=v;
+  if(r.err&&String(r.name).trim()&&/^\d+$/.test(r.price)){r.err="";c.classList.remove("bad");const p=c.querySelector(".ad-err");if(p)p.remove()}
+  if(s&&!AD.busy)s.innerHTML=adSaveInner()});
+sh.addEventListener("keydown",e=>{if(sheetKind!=="add"||e.key!=="Enter")return;const t=e.target;if(!t.dataset||!t.dataset.af)return;e.preventDefault();
+  if(t.dataset.af==="name"){const p=t.closest(".ad-card").querySelector('[data-af="price"]');if(p)p.focus()}else t.blur()});
+sh.addEventListener("click",e=>{if(sheetKind!=="add")return;const b=e.target.closest("button");if(!b||b.disabled)return;const d=b.dataset;
+  if(d.aph){AD.pickFor=d.aph;$("#w-file-add").value="";$("#w-file-add").click();return}
+  if(d.acat){if(d.acat==="__new"){AD.askNew=true;adRefresh();const c=$("#a-newcat");if(c)c.focus();return}AD.askNew=false;AD.cat=d.acat;adRefresh();return}
+  if(d.arm){const i=AD.rows.findIndex(x=>String(x.key)===d.arm);if(i>-1){const r=AD.rows[i];
+    if(adFilled(r)&&!b.dataset.armed){b.dataset.armed="1";b.textContent="తీసేయాలా?";b.classList.add("armed");setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent="×";b.classList.remove("armed")}},3000);return}
+    if(r.preview)URL.revokeObjectURL(r.preview);AD.rows.splice(i,1)}if(!AD.rows.length)AD.rows=[adRow()];adRefresh();return}
+  if(b.id==="a-one"){AD.rows.push(adRow());adRefresh();const L=document.querySelectorAll('.ad-card [data-af="name"]');const i=L[L.length-1];if(i){i.scrollIntoView({block:"center"});i.focus({preventScroll:true})}return}
+  if(b.id==="a-many"){$("#w-file-addmany").value="";$("#w-file-addmany").click();return}
+  if(b.id==="a-save"){adSave();return}
+  if(b.id==="a-again"){adReset();openAdd(false);return}
+  if(b.id==="a-list"){openBulk();return}
+});
+$("#w-file-add").addEventListener("change",e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+  const r=AD.rows.find(x=>String(x.key)===String(AD.pickFor));if(!r){adAddFiles([f]);return}
+  if(r.preview)URL.revokeObjectURL(r.preview);r.file=f;r.preview=URL.createObjectURL(f);r.url="";r.st="";if(/ఫోటో/.test(r.err))r.err="";adRefresh();
+  const c=document.querySelector(`.ad-card[data-ak="${r.key}"] [data-af="name"]`);if(c&&!c.value.trim())c.focus({preventScroll:true})});
+$("#w-file-addmany").addEventListener("change",e=>{if(e.target.files&&e.target.files.length)adAddFiles(e.target.files)});
+// Dashboard shortcut: open the Website tab and the add screen in one tap
+async function goAdd(){if(location.hash!=="#website")location.hash="#website";
+  for(let i=0;i<60&&!W.loaded&&!W.err;i++){if(!W.busy&&!W.loaded)wLoad();await new Promise(r=>setTimeout(r,250))}
+  if(W.loaded)openAdd(false);else toast(W.err||"Internet చూసి మళ్ళీ నొక్కండి")}
+$("#d-add").addEventListener("click",goAdd);
+window.addEventListener("beforeunload",e=>{if(dirtyN()||W.bulk.length||AD.busy||AD.rows.some(adFilled)){e.preventDefault();e.returnValue=""}});
 window.addEventListener("hashchange",()=>{if(!api.pass)return;const v=viewFromHash();show(v);renderView(v,true)});
 
 
