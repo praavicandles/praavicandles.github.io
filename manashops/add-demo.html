@@ -1382,7 +1382,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#scrim").hidden
 const W={loaded:false,busy:false,err:"",products:[],cats:[],settings:{},dirty:{},tab:"products",q:"",cat:"",bulk:[],bulkCat:"",photoFor:null,seq:0};
 const W_ERR={bad:"Passcode is wrong. Please log in again.",locked:"Too many wrong passcodes. Wait 10 minutes.",name:"Every product needs a name.",cat:"Every product needs a category.",price:"Price must be a whole number (₹).",img:"Photo link is not allowed.",missing:"A product was not found. Refresh and try again.",rows:"Nothing to save.",phone:"Phone must be a 10-digit Indian mobile number.",upi:"UPI ID looks wrong. It should look like name@bank, e.g. 9493735855@ybl.",code:"Coupon code: 3 to 20 letters or numbers, no spaces.",value:"Discount: % must be 1 to 90, ₹ must be 1 or more.",taken:"A coupon with this code already exists.",kind:"Choose % or ₹.",exists:"A category with that name already exists.",not_empty:"This category still has products. Move them to another category first.",limit:"Your shop has reached its product limit. · ఇంకా products పెట్టడానికి చోటు లేదు."};
 const wErrText=e=>W_ERR[e]||(typeof e==="string"&&e.startsWith("http")?"Server error ("+e+"). Try again.":"Could not save. Check internet and try again.");
-function imgUrl(src){src=String(src||"");if(/^https:\/\//.test(src))return src;if(/^images\//.test(src))return"../"+src;return""}
+function imgUrl(src){src=String(src||"");if(/^(https:\/\/|blob:)/.test(src))return src;if(/^images\//.test(src))return"../"+src;return""}
 function wThumb(src){const u=imgUrl(src);return u?`<img src="${esc(u)}" alt="" loading="lazy">`:FLAME}
 function eff(p){return Object.assign({},p,W.dirty[p.id]||{})}
 function catNames(){const s=W.cats.map(c=>c.name);W.products.forEach(p=>{if(!s.includes(p.cat))s.push(p.cat)});return s}
@@ -1819,7 +1819,7 @@ function adCardHTML(r,i,n){
     <button type="button" class="ad-ph" data-aph="${r.key}" aria-label="${r.preview?"Change photo":"Add photo"} ${i+1}"${AD.busy?" disabled":""}>${r.preview?`<img src="${esc(r.preview)}" alt=""><span class="chg">మార్చు</span>`:`<b aria-hidden="true">📷</b><em>ఫోటో</em><small>Photo</small>`}${n>1?`<i class="num">${i+1}</i>`:""}${r.st?`<span class="st">${esc(r.st)}</span>`:""}</button>
     <div class="ad-f">
       <label>పేరు <small>Name</small><input type="text" data-af="name" value="${esc(r.name)}" maxlength="80" placeholder="${esc(adEg())}" autocomplete="off" enterkeyhint="next"></label>
-      <label>ధర <small>Price ₹</small><span class="ad-money"><b>₹</b><input type="text" inputmode="numeric" pattern="[0-9]*" data-af="price" value="${esc(r.price)}" maxlength="9" placeholder="150" autocomplete="off" enterkeyhint="done"></span></label>
+      <label>ధర <small>Price ₹</small><span class="ad-money"><b>₹</b><input type="text" inputmode="numeric" pattern="[0-9]*" data-af="price" value="${esc(r.price)}" maxlength="9" placeholder="ఉదా: 150" autocomplete="off" enterkeyhint="done"></span></label>
       ${r.err?`<p class="ad-err" role="alert">${esc(r.err)}</p>`:""}
     </div>
     ${n>1&&!AD.busy?`<button type="button" class="ad-rm" data-arm="${r.key}" aria-label="Remove product ${i+1}">×</button>`:""}
@@ -1847,7 +1847,7 @@ function adDoneHTML(){
   return `<div class="sheet-head"><h2>అయిపోయింది <small>Done</small></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
    <div class="ad-done"><div class="ad-ok" aria-hidden="true">✓</div>
      <h3>${n} ${n===1?"product":"products"} వెబ్‌సైట్‌లో వచ్చాయి</h3><p class="small">${n===1?"It is":"They are"} on your website now${AD.cat?" · "+esc(AD.cat):""}</p>
-     <ul>${L.map(p=>`<li>${p.img?`<img src="${esc(imgUrl(p.img))}" alt="">`:`<span class="ph">${FLAME}</span>`}<b>${esc(p.name)}</b><span>${rs(p.price)}</span></li>`).join("")}</ul></div>
+     <ul>${L.map(p=>`<li>${imgUrl(p.img)?`<img src="${esc(imgUrl(p.img))}" alt="">`:`<span class="ph">${FLAME}</span>`}<b>${esc(p.name)}</b><span>${rs(p.price)}</span></li>`).join("")}</ul></div>
    <button class="primary big" type="button" id="a-again">＋ ఇంకో product పెట్టండి <small>Add another</small></button>
    ${siteUrl()?`<a class="ghost big ad-view" href="${esc(siteUrl())}" target="_blank" rel="noopener">వెబ్‌సైట్‌లో చూడండి ↗ <small>See it on your website</small></a>`:""}
    <button class="ghost big" type="button" data-close>మూసేయండి <small>Close</small></button>`;
@@ -2372,6 +2372,5 @@ document.addEventListener("change",e=>{if(e.target.id==="fu-date"){CU.fuDate=e.t
 boot();
 })();
 </script>
-<script>imgUrl=(o=>src=>/^blob:/.test(String(src||""))?String(src):o(src))(imgUrl);</script>
 </body>
 </html>
