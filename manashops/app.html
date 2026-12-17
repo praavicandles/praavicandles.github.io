@@ -380,6 +380,11 @@ main:not([hidden]) .wrap{animation:rise .25s ease}
 .inv-acts>*{display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none;color:inherit;padding:12px}
 .inv-acts .wa-btn{color:var(--wa-ink)}
 .pay-amt{display:flex;gap:8px}.pay-amt input{flex:1;font-size:1.3rem;font-weight:700}
+.p-ret{background:#FFF3D6;color:#8A5A00}
+.rt-list{display:grid;gap:8px;margin:12px 0}.rt-row{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.rt-row.on{border-color:var(--accent)}.rt-row .th{width:40px;height:40px;display:grid;place-items:center;overflow:hidden;border-radius:8px}.rt-row .th img{width:100%;height:100%;object-fit:cover}
+.rt-row .n{display:grid;gap:2px;font-weight:600;min-width:0}.rt-row .n small{font-weight:400;color:var(--muted);font-size:.78rem}
+.rt-q{display:flex;align-items:center;gap:8px}.rt-q .act{min-width:40px;min-height:40px;font-size:1.1rem}.rt-q b{min-width:18px;text-align:center}
 .pline{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:center;font-size:.86rem;border-bottom:1px solid var(--line);padding-bottom:6px}
 .switch{display:flex;gap:12px;align-items:center;justify-content:space-between;background:var(--surface-2);border-radius:12px;padding:10px 12px}
 .switch b{display:block}.switch span{font-size:.78rem;color:var(--muted)}
@@ -839,6 +844,10 @@ if(MODE!=="praavi"){try{const s=JSON.parse(sessionStorage.getItem(SHOP_KEY)||"nu
 document.addEventListener("DOMContentLoaded",brand);
 
 const store={orders:[]};
+const RET={}; // original order code -> its return row (kind "return", linked by ref_code)
+// Returns (17 Dec): a return is its own row; it is not an order, so it stays out of the lists and is shown on its order instead.
+function setOrders(data){const all=(data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
+  store.orders=all.filter(o=>o.kind!=="return");Object.keys(RET).forEach(k=>delete RET[k]);all.forEach(o=>{if(o.kind==="return"&&o.ref_code)RET[o.ref_code]=o})}
 const api={pass:"",err:"",at:0,busy:false,timer:null};
 function getPass(){try{return sessionStorage.getItem(PASS_KEY)||""}catch(e){return""}}
 function setPass(p){try{p?sessionStorage.setItem(PASS_KEY,p):sessionStorage.removeItem(PASS_KEY)}catch(e){}}
@@ -895,7 +904,7 @@ async function load(){
   try{
     const j=await rpc("owner_orders",{p_pass:api.pass});
     if(!j.ok){api.busy=false;if(j.err==="bad"||j.err==="expired"){logout();$("#l-err").textContent=ERR[j.err];$("#l-err").hidden=false;NAT.boot();return}api.err=ERR[j.err]||"Error";renderDash();return}
-    store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
+    setOrders(j.data);store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));
     api.err="";api.at=Date.now();await Promise.all([loadEnq(),loadVis(),loadCrm()]); // side lists together, not one after another (each call is a trip to the server)
   }catch(e){api.err="Internet లేదు లేదా server చేరలేదు. కాసేపాగి Refresh నొక్కండి."}
   api.busy=false;renderCurrent();renderVis();NAT.orders();
@@ -922,7 +931,7 @@ async function login(){
     offerSave(p);
     const j=await rpc("owner_orders",{p_pass:s.token});
     if(!j.ok){er.textContent=ERR[j.err]||"Error";er.hidden=false}
-    else{api.pass=s.token;setPass(s.token);store.orders=(j.data||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());loadVis().then(renderVis);wLoad(true);aLoadCfg();startPolling();NAT.afterLogin(true)}
+    else{api.pass=s.token;setPass(s.token);setOrders(j.data);store.pending=(j.pending||[]).map(o=>Object.assign({},o,{_id:o.code,createdAt:Date.parse(o.created_at)||Date.now()}));api.at=Date.now();api.err="";const v=viewFromHash();show(v);renderView(v);loadEnq().then(()=>renderCurrent());loadCrm().then(()=>renderCurrent());loadVis().then(renderVis);wLoad(true);aLoadCfg();startPolling();NAT.afterLogin(true)}
   }catch(e){er.textContent="Internet లేదు లేదా server చేరలేదు.";er.hidden=false}
   btn.disabled=false;btn.textContent="Open";
 }
@@ -1107,7 +1116,7 @@ function renderDash(){
   $("#sb-bar").hidden=!(api.err||moreMsg);$("#sb-msg").textContent=api.err||moreMsg;$("#sb-retry").hidden=!api.err;
   dashTiles();
   // to make
-  const agg={};open.forEach(o=>(o.items||[]).forEach(it=>{const k=it.id||it.name;agg[k]=agg[k]||{name:it.name,id:it.id,q:0};agg[k].q+=+it.qty||0}));
+  const agg={};open.forEach(o=>keptItems(o).forEach(it=>{const k=it.id||it.name;agg[k]=agg[k]||{name:it.name,id:it.id,q:0};agg[k].q+=+it.qty||0}));
   const tm=Object.values(agg).sort((a,b)=>b.q-a.q);
   $("#tomake").innerHTML=tm.length?tm.map(x=>`<div class="tm"><span class="th">${thumb(byId[x.id])}</span><span class="n">${esc(x.name)}</span><span class="q">× ${x.q}</span></div>`).join("")
     :`<p class="small" style="margin:0">ఇప్పుడు తయారు చేయాల్సినవి ఏమీ లేవు.</p>`;
@@ -1136,15 +1145,62 @@ function orderCard(o){
    ${o.note?`<div class="o-meta">Note: ${esc(o.note)}</div>`:""}
    ${payRow(o)}
    ${moneyRow(o)}
+   ${retRow(o)}
    ${shipBox(o,ph)}
    <div class="o-foot"><span class="tot">${rs(o.total)}</span>${paidBtn(o)}${acctBtns(o)}
     ${o.status==="new"?`<button class="act ok" type="button" data-accept="${id}">✓ Accept</button><button class="act no" type="button" data-reject="${id}">✕ Reject</button>`:st.next?`<button class="act" type="button" data-next="${id}">${esc(st.btn)}</button>`:""}
     ${ph.length>=10&&!o.held?`<a class="act wa" href="${waLink("91"+ph.slice(-10),statusMsg(o))}" target="_blank" rel="noopener">📲 Status పంపు</a>`:""}
+    ${canReturn(o)?`<button class="act alt" type="button" data-ret="${esc(o.code)}">↩ Return</button>`:""}
     ${o.status==="making"?`<button class="act link" type="button" data-cancel="${id}">Cancel</button>`:""}
     <button class="act link" type="button" data-del="${id}">Delete</button>
    </div></article>`;
 }
 function findOrder(id){return store.orders.find(o=>(o._id||o.code)===id)}
+/* ---- Returns (Dinesh, 17 Dec) ----
+   The owner marks what the customer gave back. The server (shop_add_return) checks every line against the order,
+   puts the pieces back in stock, and records any money given back as a Refund payment on the order.
+   One return per order, and it cannot be changed after saving. */
+const RT={code:"",q:{},refund:null,note:"",armed:false};
+function retOf(o){return o&&o.code?RET[o.code]||null:null}
+const lineKey=it=>/^\d{1,9}$/.test(String(it.id??""))?"i"+(+it.id):"n"+String(it.name||"").trim().toLowerCase();
+function keptItems(o,ret){const r=ret||retOf(o);if(!r)return o.items||[];const back={};
+  (r.items||[]).forEach(it=>{const k=lineKey(it);back[k]=(back[k]||0)+(+it.qty||0)});
+  return (o.items||[]).map(it=>{const k=lineKey(it),q=+it.qty||0,t=Math.min(back[k]||0,q);back[k]=(back[k]||0)-t;return Object.assign({},it,{qty:q-t})}).filter(it=>it.qty>0)}
+function retLines(o){return (o.items||[]).map((it,i)=>({i,id:/^\d{1,9}$/.test(String(it.id??""))?+it.id:null,name:String(it.name||"").trim(),qty:Math.max(Math.round(+it.qty||0),0),price:Math.max(Math.round(+it.price||0),0),it}))
+  .filter(l=>l.qty>0&&(l.id!=null||l.name))}
+function canReturn(o){return MODE!=="praavi"&&(o.kind||"order")==="order"&&["making","ready","delivered"].includes(o.status)&&!retOf(o)&&retLines(o).length>0}
+function retRow(o){const r=retOf(o);if(!r)return"";const n=(r.items||[]).reduce((a,it)=>a+(+it.qty||0),0),ref=(o.payments||[]).filter(x=>x.ref===r.code).reduce((a,x)=>a-(+x.amt||0),0);
+  return `<div class="o-money"><span class="pill p-ret">↩ Returned ${n} ${n===1?"item":"items"} · ${rs(Math.abs(+r.total||0))}${ref>0?" · Refund "+rs(ref):""}</span>${(r.items||[]).map(it=>`<span class="small">${esc(it.name)} × ${esc(it.qty)}</span>`).join(" ")}</div>`}
+function openRet(code){const o=findOrder(code);if(!o||!canReturn(o))return;Object.assign(RT,{code:o.code,q:{},refund:null,note:"",armed:false});openSheet("ret",retSheetHTML())}
+function retPick(o){return retLines(o).filter(l=>(RT.q[l.i]||0)>0).map(l=>({id:l.id,name:l.name,qty:RT.q[l.i],price:l.price}))}
+function retValue(o,pick){if(!pick.length)return 0;const before=PI.due(o,A.cfg.gst_incl),after=PI.due(Object.assign({},o,{items:keptItems(o,{items:pick})}),A.cfg.gst_incl);return Math.max(before-after,0)}
+function retSheetHTML(){const o=findOrder(RT.code);if(!o)return"";const L=retLines(o),pick=retPick(o),val=retValue(o,pick),paid=paidOf(o),n=pick.reduce((a,x)=>a+x.qty,0);
+  const ref=RT.refund==null?Math.min(val,paid):RT.refund;
+  return `<div class="sheet-head"><h2>↩ Return <span class="te">రిటర్న్</span></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
+  <p class="small"><b>${esc(o.name||"Customer")}</b> · ${esc(o.code)}</p>
+  <p class="note-box">కస్టమర్ తిరిగి ఇచ్చినవి ఎన్నో + తో ఎంచుకోండి. అవి stock లోకి తిరిగి వెళ్తాయి.</p>
+  <div class="rt-list">${L.map(l=>{const q=RT.q[l.i]||0;return `<div class="rt-row${q?" on":""}"><span class="th">${thumb(itemProd(l.it))}</span><span class="n">${esc(l.name||"Item")}${l.it.size||l.it.colour?`<small>${esc([l.it.colour,l.it.size].filter(Boolean).join(" · "))}</small>`:""}<small>${rs(l.price)} · ordered × ${l.qty}</small></span>
+    <span class="rt-q"><button class="act" type="button" data-rtq="${l.i}:-1" aria-label="One less" ${q?"":"disabled"}>−</button><b aria-live="polite">${q}</b><button class="act" type="button" data-rtq="${l.i}:1" aria-label="One more" ${q>=l.qty?"disabled":""}>+</button></span></div>`}).join("")}</div>
+  <div class="stats">${stat(n,"Items back · తిరిగి వచ్చినవి")}${stat(rs(val),"Return value · విలువ")}${stat(rs(paid),"Paid · వచ్చింది")}</div>
+  ${paid>0?`<div class="field"><label for="rt-ref">Money given back ₹ <span class="te">తిరిగి ఇచ్చిన డబ్బు</span></label><input id="rt-ref" type="number" inputmode="numeric" min="0" max="${paid}" step="1" value="${ref}"><small class="small">ఇంకా ఇవ్వకపోతే 0 పెట్టండి. ${rs(paid)} కంటే ఎక్కువ కుదరదు.</small></div>`:""}
+  <div class="field"><label for="rt-note">Reason <span class="te">కారణం (వద్దనుకుంటే ఖాళీ)</span></label><input id="rt-note" type="text" maxlength="300" value="${esc(RT.note)}" placeholder="ఉదా: పగిలిపోయింది"></div>
+  <button class="primary big" type="button" id="rt-save" ${n?"":"disabled"}>${RT.armed?"నిజంగా సేవ్ చేయాలా? మళ్ళీ నొక్కండి":"Save return · సేవ్ చేయి"}</button>
+  <p class="small">ఒక order కి ఒక్కసారే return చేయొచ్చు. సేవ్ చేశాక మార్చలేం.</p>`}
+function retRefresh(){if(sheetKind!=="ret")return;const sh=$("#sheet"),y=sh.scrollTop;sh.innerHTML=retSheetHTML();sh.scrollTop=y}
+function retStep(v){const [i,d]=v.split(":").map(Number);const o=findOrder(RT.code);if(!o)return;const l=retLines(o).find(x=>x.i===i);if(!l)return;
+  RT.q[i]=Math.min(Math.max((RT.q[i]||0)+d,0),l.qty);RT.armed=false;RT.refund=null;retRefresh()}
+const RET_ERR={already:"ఈ order కి return ఇప్పటికే సేవ్ అయింది.",not_in_order:"Items order తో సరిపోలలేదు. Refresh చేసి మళ్ళీ చూడండి.",too_many:"Order చేసిన దానికంటే ఎక్కువ ఎంచుకున్నారు.",price:"ధర order తో సరిపోలలేదు. Refresh చేసి మళ్ళీ చూడండి.",
+  too_much:"Return విలువ order total కంటే ఎక్కువ.",refund:"తిరిగి ఇచ్చిన డబ్బు, వచ్చిన డబ్బు కంటే ఎక్కువ ఉండకూడదు.",cancelled:"Cancel అయిన order కి return కుదరదు.",missing:"ఈ order దొరకలేదు. Refresh చేయండి.",items:"కనీసం ఒక item ఎంచుకోండి."};
+async function saveRet(btn){const o=findOrder(RT.code);if(!o)return;const pick=retPick(o);if(!pick.length){toast(RET_ERR.items);return}
+  const paid=paidOf(o),val=retValue(o,pick),refund=RT.refund==null?Math.min(val,paid):Math.round(+RT.refund||0);
+  if(refund<0||refund>paid){toast(RET_ERR.refund);return}
+  if(!RT.armed){RT.armed=true;retRefresh();return}
+  btn.disabled=true;btn.textContent="Saving…";
+  try{const j=await rpc("owner_add_return",{p_pass:api.pass,p_ref:o.code,p_items:pick,p_refund:refund,p_note:String(RT.note||"").trim()});
+    if(j&&j.err==="expired"){closeSheet();logout();$("#l-err").textContent=ERR.expired;$("#l-err").hidden=false;return}
+    if(!j||!j.ok){RT.armed=false;retRefresh();toast(RET_ERR[j&&j.err]||"Could not save. Try again.");if(j&&j.err==="already")load();return}
+    closeSheet();toast("Return saved · సేవ్ అయింది"+(refund?" · Refund "+rs(refund):""));await load();if(W.loaded)wLoad(true)}
+  catch(e){RT.armed=false;retRefresh();toast("Internet లేదు. మళ్ళీ ప్రయత్నించండి.")}}
 async function loadEnq(){try{const e=await rpc("owner_enquiries",{p_pass:api.pass});if(e&&e.ok)store.enq=e.data||[]}catch(x){}}
 const ENQ_ST={new:["కొత్తది","p-new"],contacted:["మాట్లాడాను","p-making"],closed:["Closed","p-cancelled"],converted:["Order అయింది","p-ready"]};
 function enqCard(e){const c=esc(e.code),ph=String(e.phone||""),st=ENQ_ST[e.status]||ENQ_ST.new,open=e.status==="new"||e.status==="contacted";
@@ -1748,7 +1804,7 @@ const LOW=3;
 const istDay=ms=>new Date(ms).toLocaleDateString("en-CA",{timeZone:"Asia/Kolkata"});
 const invLink=o=>MODE==="praavi"?new URL("../invoice/",location.href).href+"?t="+encodeURIComponent(o.inv_token||""):SHOP.invUrl&&o.inv_token?SHOP.invUrl+encodeURIComponent(o.inv_token):location.origin+"/bill?k="+encodeURIComponent(o.bill_key||"");
 const billable=o=>o.status!=="cancelled"&&(+o.total||0)>0;
-const dueOf=o=>billable(o)?PI.due(o,A.cfg.gst_incl):0;
+const dueOf=o=>billable(o)?PI.due(retOf(o)?Object.assign({},o,{items:keptItems(o)}):o,A.cfg.gst_incl):0; // after a return, the bill is for the items kept
 const paidOf=o=>+o.paid||0;
 const balOf=o=>billable(o)?Math.max(dueOf(o)-paidOf(o),0):0;
 const ph10=o=>String(o.phone||"").replace(/\D/g,"").slice(-10);
@@ -1834,7 +1890,7 @@ function dxTop(inMon){
   ${T.length?`<div class="dx-bars">${T.map(([n,c])=>{const pc=Math.round(c*100/all);return `<div class="dx-bar"><span>${esc(n)}</span><em>${c} pcs · ${pc}%</em><i><u style="--w:${Math.max(pc,3)}%"></u></i></div>`}).join("")}</div>`:`<p class="dx-empty">No candles sold this month yet.</p>`}`;
 }
 function moneyRow(o){if(!billable(o))return"";const d=dueOf(o),p=paidOf(o),b=Math.max(d-p,0);
-  return `<div class="o-money">${o.inv_no?`<span class="pill p-inv">${esc(o.inv_no)}</span>`:""}${d!==+o.total?`<span class="pill p-inv">Bill ${rs(d)} with GST</span>`:""}${p?`<span class="pill p-paid">Paid ${rs(p)}</span>`:""}${b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Fully paid</span>`}</div>`}
+  return `<div class="o-money">${o.inv_no?`<span class="pill p-inv">${esc(o.inv_no)}</span>`:""}${d!==+o.total&&!retOf(o)?`<span class="pill p-inv">Bill ${rs(d)} with GST</span>`:""}${p?`<span class="pill p-paid">Paid ${rs(p)}</span>`:""}${b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Fully paid</span>`}</div>`}
 function acctBtns(o){if(!billable(o))return"";const c=esc(o.code);
   return `<button class="act alt" type="button" data-pay="${c}">${svg("bal")}Payment</button>`} // Invoice only in the Invoice tab
 
@@ -1847,7 +1903,7 @@ function inPer(o,k){const d=istDay(+o.createdAt),td=istDay(Date.now());
 function arow(o){const d=new Date(+o.createdAt),st=STATUS[o.status]||STATUS.new,b=balOf(o),its=o.items||[];
   return `<article class="arow s-${esc(o.status)}"><div class="dt"><b>${d.getDate()}</b>${MON[d.getMonth()]}<small>${esc(istClock(d))}</small></div>
    <div><div class="who">${esc(o.name||"Customer")}<small>${esc(o.code)}</small></div><div class="it">${its.length?esc(its.map(i=>i.name+" ×"+i.qty).join(", ")):esc(o.note||"Custom request")}</div></div>
-   <div class="r"><b>${rs(dueOf(o)||o.total)}</b><span class="pill p-${esc(o.status)}">${esc(st.te)}</span>${billable(o)?(b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Paid</span>`):""}</div>
+   <div class="r"><b>${rs(dueOf(o)||o.total)}</b><span class="pill p-${esc(o.status)}">${esc(st.te)}</span>${retOf(o)?`<span class="pill p-ret">↩ Returned</span>`:""}${billable(o)?(b?`<span class="pill p-due">Due ${rs(b)}</span>`:`<span class="pill p-paid">Paid</span>`):""}</div>
    ${billable(o)?`<div class="btns"><button class="act alt" type="button" data-pay="${esc(o.code)}">${svg("bal")}Payment</button></div>`:""}</article>`}
 const arowInv=o=>arow(o).replace('<div class="btns">',`<div class="btns"><button class="act alt" type="button" data-inv="${esc(o.code)}">${svg("inv")}Make invoice</button>`);
 function rAll(){
@@ -2005,6 +2061,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
     if(v==="stock")A.sf=arg||"all";goTo(v);return}
   if(d.inv){openInv(d.inv);return}
   if(d.pay){openPay(d.pay);return}
+  if(d.ret){openRet(d.ret);return}
+  if(d.rtq){retStep(d.rtq);return}
+  if(b.id==="rt-save"){saveRet(b);return}
   if(b.id==="i-make"){makeInv(b);return}
   if(b.id==="i-copy"){const o=findOrder(A.invCode);if(o)copyText(invLink(o));return}
   if(b.id==="y-full"){$("#y-amt").value=d.amt;return}
@@ -2021,7 +2080,9 @@ document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)r
 });
 document.addEventListener("input",e=>{const t=e.target;
   if(t.id==="all-q"){A.q=t.value;rAll()}else if(t.id==="bal-q"){A.bq=t.value;rBal()}else if(t.id==="st-q"){A.sq=t.value;rStock(true)}
-  else if(t.id==="i-gst")A.invGstin=t.value});
+  else if(t.id==="i-gst")A.invGstin=t.value
+  else if(t.id==="rt-ref"){RT.refund=t.value===""?0:Math.round(+t.value||0);if(RT.armed){RT.armed=false;const b=$("#rt-save");if(b)b.textContent="Save return · సేవ్ చేయి"}}
+  else if(t.id==="rt-note")RT.note=t.value});
 document.addEventListener("change",e=>{const t=e.target;
   if(t.id==="all-st"){A.st=t.value;rAll()}else if(t.id==="inv-mon"){A.month=t.value;rInv()}
   else if(t.id==="i-st"){A.invState=t.value;const o=findOrder(A.invCode);if(o)$("#i-prev").innerHTML=PI.html(invData(o,A.invState))}
