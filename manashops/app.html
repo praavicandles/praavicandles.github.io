@@ -1825,7 +1825,7 @@ function adDoneHTML(){
   const L=AD.done,n=L.length;
   return `<div class="sheet-head"><h2>అయిపోయింది <small>Done</small></h2><button class="x" type="button" data-close aria-label="Close">×</button></div>
    <div class="ad-done"><div class="ad-ok" aria-hidden="true">✓</div>
-     <h3>${n} ${n===1?"product":"products"} వెబ్‌సైట్‌లో వచ్చాయి</h3><p class="small">${n===1?"It is":"They are"} on your website now${AD.cat?" · "+esc(AD.cat):""}</p>
+     <h3>${n===1?"1 product వెబ్‌సైట్‌లో వచ్చింది":n+" products వెబ్‌సైట్‌లో వచ్చాయి"}</h3><p class="small">${n===1?"It is":"They are"} on your website now${AD.cat?" · "+esc(AD.cat):""}</p>
      <ul>${L.map(p=>`<li>${imgUrl(p.img)?`<img src="${esc(imgUrl(p.img))}" alt="">`:`<span class="ph">${FLAME}</span>`}<b>${esc(p.name)}</b><span>${rs(p.price)}</span></li>`).join("")}</ul></div>
    <button class="primary big" type="button" id="a-again">＋ ఇంకో product పెట్టండి <small>Add another</small></button>
    ${siteUrl()?`<a class="ghost big ad-view" href="${esc(siteUrl())}" target="_blank" rel="noopener">వెబ్‌సైట్‌లో చూడండి ↗ <small>See it on your website</small></a>`:""}
@@ -1881,7 +1881,7 @@ async function adSave(){
     rows.forEach(r=>r.preview&&URL.revokeObjectURL(r.preview));
     AD.rows=[];AD.busy=false;AD.prog="";AD.askNew=false;AD.newCat="";AD.cat=cat;
     W.tab="products";W.q="";W.cat=cat;
-    if(sheetKind==="add")adRefresh();else toast(`${rows.length} ${rows.length===1?"product":"products"} వెబ్‌సైట్‌లో వచ్చాయి ✓`);
+    if(sheetKind==="add")adRefresh();else toast(rows.length===1?"1 product వెబ్‌సైట్‌లో వచ్చింది ✓":`${rows.length} products వెబ్‌సైట్‌లో వచ్చాయి ✓`);
     await wLoad();
   }catch(e){AD.busy=false;AD.prog="";adRefresh();toast(wErrText(e&&e.status?"http"+e.status:""))}
 }
