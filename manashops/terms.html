@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="te">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terms &amp; Refunds</title>
+<link rel="icon" href="/icon.svg">
+<style>
+:root{--b:#8e1b4a;--ink:#1c1c1e;--mu:#5d5d66;--line:#e6e1da}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,"Noto Serif Telugu",serif;background:#fbf8f3;color:var(--ink);font-size:16px;line-height:1.65}
+.w{max-width:660px;margin:0 auto;padding:26px 20px 60px}
+a{color:var(--b)}
+.back{font:14px system-ui,sans-serif;text-decoration:none}
+h1{font-size:28px;margin:16px 0 2px;color:var(--b)}
+.sub{font:13px system-ui,sans-serif;color:var(--mu);margin:0 0 20px}
+h2{font:600 15px system-ui,sans-serif;margin:24px 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line);color:var(--b)}
+p,li{margin:4px 0}
+.en{font:14px/1.6 system-ui,sans-serif;color:var(--mu)}
+ul{padding-left:20px;margin:6px 0}
+.box{margin-top:28px;padding:14px 16px;background:#fff;border:1px solid var(--line);border-radius:6px;font:14px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div class="w">
+<a class="back" id="back" href="/">← Shop</a>
+<h1><span id="sn">ఈ షాప్</span> · నిబంధనలు</h1>
+<p class="sub">Terms &amp; Refunds · 24 December 2026</p>
+
+<h2>ఆర్డర్ · Orders</h2>
+<ul>
+<li>ప్రతి షాప్‌కి విడి యజమాని ఉంటారు. వస్తువు, ధర, డెలివరీ బాధ్యత ఆ షాప్‌దే. <span class="en">Each shop is run by its own owner, who is responsible for the items, price and delivery.</span></li>
+<li>షాప్ WhatsApp లో confirm చేశాకే ఆర్డర్ ఖాయం. <span class="en">An order is confirmed once the shop confirms it on WhatsApp.</span></li>
+<li>UPI డబ్బు షాప్ ఖాతాలో కనిపించాకే పంపుతాము. <span class="en">UPI orders are sent after the money reaches the shop.</span></li>
+<li>చేతితో చేసిన వస్తువుల్లో రంగు, ఆకారంలో చిన్న తేడాలు ఉండవచ్చు. <span class="en">Handmade items may differ slightly in colour and shape.</span></li>
+<li>మీ వివరాలు మీ ఆర్డర్ కోసమే వాడతాము. <span class="en">Your details are used only for your order.</span></li>
+</ul>
+
+<h2 id="refund">Return, Refund</h2>
+<ul>
+<li>పగిలిన లేదా తప్పు వస్తువు వస్తే <b>24 గంటల్లో</b> photo లేదా unboxing video ని షాప్ WhatsApp కి పంపండి. <span class="en">Report a damaged or wrong item within 24 hours with a photo or unboxing video on the shop's WhatsApp.</span></li>
+<li>సరైనదే అయితే కొత్తది పంపుతాము లేదా డబ్బు తిరిగి ఇస్తాము. <span class="en">We will then replace it or refund you.</span></li>
+<li>మీ కోసం చేసిన (custom) ఆర్డర్లకు return లేదు, పగిలి వస్తే తప్ప. <span class="en">Custom orders cannot be returned unless they arrive damaged.</span></li>
+<li>పంపకముందు cancel చేయవచ్చు; చెల్లించిన డబ్బు తిరిగి వస్తుంది. Custom ఆర్డర్ పని మొదలయ్యాక cancel లేదు. <span class="en">You may cancel before dispatch and get your money back, but not after work starts on a custom order.</span></li>
+<li>Refund <b>7 పని రోజుల్లో</b> UPI ద్వారా. <span class="en">Refunds are paid by UPI within 7 working days.</span></li>
+</ul>
+
+<div class="box" id="ct">Contact: the shop's WhatsApp number is on its website.</div>
+</div>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const slug = (new URLSearchParams(location.search).get("s") || "").toLowerCase().replace(/[^a-z0-9-]/g, "");
+  if (!slug) return;
+  $("#back").href = "/" + slug;
+  const d = await rpc("shop_public", { p_slug: slug });
+  if (!d?.ok || !d.shop) return;
+  const s = d.shop, c = s.settings?.color;
+  if (c && /^#[0-9a-f]{6}$/i.test(c)) document.documentElement.style.setProperty("--b", c);
+  document.title = "Terms · " + s.name;
+  $("#sn").textContent = s.name; $("#back").textContent = "← " + s.name;
+  if (s.whatsapp) $("#ct").innerHTML = `${esc(s.name)} · WhatsApp: <a href="https://wa.me/91${esc(s.whatsapp)}">+91 ${esc(s.whatsapp)}</a>`;
+})();
+</script>
+</body>
+</html>
