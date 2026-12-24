@@ -4,7 +4,7 @@
 // and the newest one is saved for next time. Orders and other data always come live from the server: nothing else is kept.
 const CACHE = "orders-shell-v1";
 const FAST_MS = 1500;
-const SHELL = { "/app": "/app", "/app.html": "/app", "/inv.js": "/inv.js" }; // request path -> cache key
+const SHELL = { "/app": "/app", "/app.html": "/app", "/inv.js": "/inv.js", "/lang.js": "/lang.js" }; // request path -> cache key
 
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil((async () => {
