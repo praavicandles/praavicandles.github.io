@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Bill</title>
+<link rel="icon" id="favi" href="/icon.svg">
+<style>
+:root{--b:#8e1b4a;--ink:#1d1a1c;--mu:#6d6569;--line:#ece4e6;--ok:#1f8a4c}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f6f1ee;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Noto Sans Telugu",sans-serif}
+.w{max-width:520px;margin:0 auto;padding:18px 14px 40px}
+.bill{background:#fff;border-radius:18px;box-shadow:0 2px 14px rgba(0,0,0,.06);overflow:hidden}
+.hd{display:flex;gap:12px;align-items:center;padding:18px 18px 14px;border-bottom:3px solid var(--b)}
+.hd img{width:54px;height:54px;border-radius:50%;object-fit:cover;flex:none}
+.hd h1{margin:0;font-size:19px;line-height:1.2;color:var(--b)}
+.hd .mu{font-size:12.5px}
+.mu{color:var(--mu)}
+.meta{display:flex;justify-content:space-between;gap:10px;padding:12px 18px;font-size:13.5px;background:#fbf8f6}
+.meta b{display:block;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--mu);font-weight:600;text-align:left;padding:10px 18px 6px}
+td{padding:8px 18px;border-top:1px solid var(--line);vertical-align:top}
+th:last-child,td:last-child{text-align:right;white-space:nowrap}
+td .o{display:block;font-size:12.5px;color:var(--mu)}
+.sum{padding:8px 18px 14px;border-top:1px solid var(--line)}
+.sum div{display:flex;justify-content:space-between;padding:3px 0}
+.sum .tot{font-size:19px;font-weight:700;border-top:1px dashed var(--line);margin-top:6px;padding-top:9px}
+.sum .due{color:#b3261e;font-weight:700}
+.pay{margin-top:14px;background:#fff;border-radius:18px;padding:18px;text-align:center;box-shadow:0 2px 14px rgba(0,0,0,.06)}
+.pay h2{margin:0 0 4px;font-size:17px}
+.pay .amt{font-size:28px;font-weight:800;color:var(--b);margin:2px 0 10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:14px;border-radius:14px;background:var(--b);color:#fff;font-weight:700;font-size:16px;text-decoration:none;border:0}
+.qr img{width:220px;height:220px;image-rendering:pixelated;margin:14px auto 6px;display:block}
+.id{display:inline-flex;gap:8px;align-items:center;background:#f6f1ee;border-radius:10px;padding:6px 10px;font-weight:600;font-size:14px;margin-top:4px}
+.id button{border:0;background:none;color:var(--b);font-weight:700;cursor:pointer;font:inherit}
+.paid{margin-top:14px;background:#e8f5ee;color:var(--ok);border-radius:18px;padding:18px;text-align:center;font-weight:700;font-size:18px}
+.paid small{display:block;font-weight:500;color:#2f6b49;font-size:13px}
+.note{font-size:12.5px;color:var(--mu);margin:10px 0 0}
+.foot{text-align:center;font-size:12.5px;color:var(--mu);margin-top:16px}
+.foot a{color:var(--b)}
+.center{min-height:70vh;display:grid;place-items:center;text-align:center;padding:20px}
+.pr{margin-top:12px;background:none;border:1px solid var(--line);border-radius:12px;padding:10px;width:100%;font:inherit;color:var(--mu);cursor:pointer}
+@media print{body{background:#fff}.pay,.pr,.foot a{display:none}.bill{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="w" id="app"><div class="center"><p class="mu">Loading your bill…</p></div></div>
+<script src="/common.js"></script>
+<script src="/qr.js" defer></script>
+<script>
+const KEY = (new URLSearchParams(location.search).get("k") || "").toLowerCase().replace(/[^0-9a-f]/g, "").slice(0, 32);
+
+function fail(t, s) { $("#app").innerHTML = `<div class="center"><div><div style="font-size:44px">🧾</div><h2 style="margin:6px 0">${esc(t)}</h2><p class="mu">${esc(s)}</p></div></div>`; }
+function opts(i) { return [i.set, i.size && "Size " + i.size, i.colour].filter(Boolean).join(" · "); }
+function upiOk(u) { return /^[A-Za-z0-9._-]{2,64}@[A-Za-z0-9]{2,32}$/.test(u || ""); }
+function qr(text) { try { const q = qrcode(0, "M"); q.addData(text); q.make(); return q.createDataURL(5, 8); } catch (e) { return ""; } }
+async function main() {
+  if (KEY.length !== 32) return fail("Bill not found", "Please check the link the shop sent you.");
+  const r = await rpc("order_bill", { p_key: KEY }, 3);
+  if (!r) return fail("No internet", "Please check your connection and open the link again.");
+  if (!r.ok) return fail("Bill not found", "This bill may have been removed. Please ask the shop on WhatsApp.");
+  const s = r.shop, o = r.order;
+  if (/^#[0-9a-f]{6}$/i.test(s.color || "")) document.documentElement.style.setProperty("--b", s.color);
+  const logo = IMG_OK.test(s.logo || "") ? s.logo : "";
+  if (logo) $("#favi").href = logo;
+  document.title = `Bill ${o.code} · ${s.name}`;
+  const items = Array.isArray(o.items) ? o.items : [];
+  const sub = o.subtotal || items.reduce((a, i) => a + i.price * i.qty, 0);
+  const due = Math.max(0, (o.total || 0) - (o.paid || 0));
+  const cancelled = o.status === "cancelled";
+  $("#app").innerHTML = `<div class="bill">
+    <div class="hd">${logo ? `<img src="${esc(logo)}" alt="">` : ""}<div><h1>${esc(s.name)}</h1>${s.address ? `<div class="mu">${esc(s.address)}</div>` : ""}<div class="mu">WhatsApp +91 ${esc(String(s.whatsapp || "").replace(/(\d{5})(\d{5})/, "$1 $2"))}</div></div></div>
+    <div class="meta"><div><span class="mu">Bill for</span><b>${esc(o.name)}</b></div><div style="text-align:right"><span class="mu">Order ${esc(o.code)}</span><b>${fmtDate(o.created_at)}</b></div></div>
+    <table><thead><tr><th>Item</th><th>Qty</th><th>Amount</th></tr></thead><tbody>
+      ${items.map(i => `<tr><td>${esc(i.name)}${opts(i) ? `<span class="o">${esc(opts(i))}</span>` : ""}<span class="o">${rs(i.price)} each</span></td><td>${Number(i.qty) || 1}</td><td>${rs(i.price * i.qty)}</td></tr>`).join("")}
+    </tbody></table>
+    <div class="sum">
+      ${o.discount ? `<div><span>Items total</span><span>${rs(sub)}</span></div><div><span>Coupon ${esc(o.coupon || "")}</span><span>− ${rs(o.discount)}</span></div>` : ""}
+      <div class="tot"><span>Total</span><span>${rs(o.total)}</span></div>
+      ${o.paid && !cancelled ? `<div><span>Paid</span><span>${rs(o.paid)}</span></div>` : ""}
+      ${due && !cancelled ? `<div class="due"><span>Balance to pay</span><span>${rs(due)}</span></div>` : ""}
+      ${cancelled ? `<div class="due"><span>This order was cancelled</span><span></span></div>` : ""}
+    </div></div>
+    <div id="payarea"></div>
+    <button class="pr" type="button" onclick="print()">Print or save as PDF</button>
+    <p class="foot">Delivery charges, if any, are told by the shop on WhatsApp.</p>`;
+  const pa = $("#payarea");
+  if (cancelled) return;
+  if (!due) { pa.innerHTML = `<div class="paid">✓ Paid<small>Thank you! This bill is fully paid.</small></div>`; return; }
+  if (!upiOk(s.upi)) { pa.innerHTML = `<div class="pay"><h2>Balance ${rs(due)}</h2><p class="note">Please pay the shop as told on WhatsApp${o.pay_method === "cod" ? " (Cash on Delivery)" : ""}.</p></div>`; return; }
+  const link = "upi://pay?pa=" + s.upi + "&pn=" + encodeURIComponent(s.name) + "&am=" + due.toFixed(2) + "&cu=INR&tn=" + encodeURIComponent("Order " + o.code);
+  const draw = () => { const q = window.qrcode ? qr(link) : "";
+    pa.innerHTML = `<div class="pay"><h2>Pay by UPI</h2><div class="amt">${rs(due)}</div>
+      <a class="btn" href="${esc(link)}">Pay ${rs(due)} with UPI app</a>
+      <div class="qr">${q ? `<img src="${q}" alt="UPI QR code for ${rs(due)}">` : ""}<p class="note">${q ? "On another phone or a computer? Scan this with Google Pay, PhonePe, Paytm or any UPI app." : "Pay to this UPI ID from any UPI app."}</p>
+      <span class="id">${esc(s.upi)} <button type="button" data-u="${esc(s.upi)}" onclick="navigator.clipboard?.writeText(this.dataset.u).then(()=>this.textContent='Copied')">Copy</button></span></div>
+      <p class="note">After paying, tell the shop on WhatsApp. The shop marks your bill as paid.</p></div>`; };
+  if (window.qrcode) draw(); else { draw(); window.addEventListener("load", draw); }
+}
+main();
+</script>
+</body>
+</html>
