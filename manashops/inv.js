@@ -1,7 +1,7 @@
 /* GST invoice: maths + printable layout. Used by the Orders app (preview) and /invoice/ (customer link).
    Praavi Candles by default. A Manashops shop sets SELLER from its own details; a shop with no GSTIN gets a plain Bill (no GST lines). */
 (function(g){
-const SELLER={trade:"Praavi Candles",legal:"ROWTHU PRAVALIKA",gstin:"37EBKPA2557M1ZB",state:"Andhra Pradesh",code:"37",phone:"+91 94937 35855",web:"praavicandles.github.io"};
+const SELLER={trade:"Praavi Candles",legal:"ROWTHU PRAVALIKA",gstin:"37EBKPA2557M1ZB",state:"Andhra Pradesh",code:"37",phone:"+91 94937 35855",web:"praavi-candles.vercel.app"};
 const RATE_GST=5;
 const STATES=[["Andhra Pradesh","37"],["Telangana","36"],["Karnataka","29"],["Tamil Nadu","33"],["Kerala","32"],["Odisha","21"],["Maharashtra","27"],["Delhi","07"],["Gujarat","24"],["West Bengal","19"],["Uttar Pradesh","09"],["Rajasthan","08"],["Madhya Pradesh","23"],["Chhattisgarh","22"],["Bihar","10"],["Jharkhand","20"],["Punjab","03"],["Haryana","06"],["Himachal Pradesh","02"],["Jammu and Kashmir","01"],["Ladakh","38"],["Uttarakhand","05"],["Chandigarh","04"],["Goa","30"],["Puducherry","34"],["Assam","18"],["Arunachal Pradesh","12"],["Nagaland","13"],["Manipur","14"],["Mizoram","15"],["Tripura","16"],["Meghalaya","17"],["Sikkim","11"],["Andaman and Nicobar Islands","35"],["Lakshadweep","31"],["Dadra and Nagar Haveli and Daman and Diu","26"]];
 const ALIAS={"ap":"Andhra Pradesh","andhra":"Andhra Pradesh","ts":"Telangana","hyderabad":"Telangana","bangalore":"Karnataka","bengaluru":"Karnataka","chennai":"Tamil Nadu","tn":"Tamil Nadu","mumbai":"Maharashtra","pune":"Maharashtra","kolkata":"West Bengal","orissa":"Odisha","new delhi":"Delhi"};
