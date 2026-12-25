@@ -135,7 +135,7 @@
   }
 
   function createBirdScene(container, opts) {
-    var o = opts || {}; o.mode = o.mode || 'site'; o.phone = o.phone || '94937 35855'; o.url = o.url || 'praavicandles.github.io';
+    var o = opts || {}; o.mode = o.mode || 'site'; o.phone = o.phone || '94937 35855'; o.url = o.url || 'praavi-candles.vercel.app';
     container.innerHTML = build(o);
     var svg = container.querySelector('svg'), q = function (id) { return svg.querySelector('#' + id); };
     var el = { warm: q('warm'), bokeh: q('bokeh'), flame: q('flame'), fl1: q('fl1'), fl2: q('fl2'), sparks: q('sparks'), bird: q('bird'), flip: q('birdFlip'),
